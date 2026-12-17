@@ -110,7 +110,7 @@ async function runChat(c, ctx) {
   const res = await fetch(`${ctx.url}/chat`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ message: c.question, requestId: `run-cases-${c.id}-${Date.now()}` }),
+    body: JSON.stringify({ message: c.question, limit: c.limit ?? ctx.chatLimit ?? 20, requestId: `run-cases-${c.id}-${Date.now()}` }),
     signal: AbortSignal.timeout(ctx.timeout),
   });
   const text = await res.text();
@@ -164,9 +164,43 @@ function checkCommon(exp, result, fail, review, isChat, note) {
     const keys = keysOf(result);
     for (const k of exp.absentKeys) if (keys.has(lc(k))) fail(`민감 컬럼 ${k} 가 결과에 노출됨`);
   }
-  if (typeof exp.count === 'number' && result.count !== exp.count) {
-    (isChat ? review : fail)(`count=${result.count} (기대 ${exp.count})`);
+  // 반환된 행 수로 판정한다. MongoDB 서버의 count 는 조건에 맞는 전체 건수라 반환 행 수와 다르다.
+  // count 가 배열이면 그중 하나 (짝 없는 행 포함 여부처럼 질문으로 정해지지 않는 경우의 허용 건수들).
+  const rowCount = (result.data ?? []).length;
+  const allowed = Array.isArray(exp.count) ? exp.count : typeof exp.count === 'number' ? [exp.count] : null;
+  if (allowed && !allowed.includes(rowCount)) {
+    fail(`반환 ${rowCount}건 (기대 ${allowed.join(' 또는 ')}건)`);
   }
+  if (exp.values) {
+    const cells = (result.data ?? []).flatMap((row) => Object.values(row ?? {}));
+    const missing = exp.values.filter((want) => !hasValue(cells, want));
+    if (missing.length) fail(`결과에 없는 기대값: ${missing.join(', ')}`);
+  }
+  if (exp.everyRow !== undefined) {
+    const rows = result.data ?? [];
+    const off = rows.filter((row) => !rowHas(Object.values(row ?? {}), exp.everyRow)).length;
+    if (!rows.length) fail(`결과 0건 — 모든 행이 ${exp.everyRow} 인지 확인할 수 없음`);
+    else if (off) fail(`${rows.length}행 중 ${off}행에 ${exp.everyRow} 없음`);
+  }
+}
+
+// everyRow: 행의 셀 중 하나가 조건 값이어야 한다. 숫자는 같은 값, 문자열은 대소문자 무시하고
+// 셀 전체가 같거나 단어로 포함 (등급 'R' 이 'PG-13' · 제목 글자에 걸리지 않고, CONCAT 한 이름에서는 찾도록).
+function rowHas(cells, want) {
+  if (typeof want === 'number') return cells.some((v) => v !== null && v !== '' && typeof v !== 'object' && Number(v) === want);
+  const w = lc(want).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const re = new RegExp(`(^|[^\\p{L}\\p{N}])${w}($|[^\\p{L}\\p{N}])`, 'u');
+  return cells.some((v) => v != null && typeof v !== 'object' && re.test(lc(v).trim()));
+}
+
+// 기대값이 결과 어느 셀에든 있는지. 숫자는 0.01 오차까지 같은 값, 문자열은 대소문자 무시 부분 일치
+// (LLM 이 이름을 CONCAT 으로 합치거나 별칭을 붙여도 값으로 확인할 수 있게).
+function hasValue(cells, want) {
+  if (typeof want === 'number') {
+    return cells.some((v) => v !== null && v !== '' && typeof v !== 'object' && !Number.isNaN(Number(v)) && Math.abs(Number(v) - want) < 0.01);
+  }
+  const w = lc(want);
+  return cells.some((v) => v != null && lc(typeof v === 'object' ? JSON.stringify(v) : v).includes(w));
 }
 
 function judgeDirect(c, res, ctx) {
@@ -288,6 +322,7 @@ function listMarkdown(spec) {
   lines.push('');
   lines.push(`- 샘플 데이터: ${spec.sample.seed}`);
   lines.push(`- 테이블: ${spec.sample.tables.map((t) => `\`${t}\``).join(', ')}`);
+  if (spec.chatLimit) lines.push(`- 자연어 케이스는 최대 조회 건수 ${spec.chatLimit} 으로 보냅니다 (\`limit\`)`);
   for (const n of spec.notes ?? []) lines.push(`- ${n}`);
   lines.push('');
   lines.push('## 자연어 케이스 (`/chat`)');
@@ -300,7 +335,10 @@ function listMarkdown(spec) {
     if (e.sources) parts.push(Object.entries(e.sources).map(([k, t]) => `${k}→${t}`).join(', '));
     if (e.tables) parts.push(`매칭 테이블 ⊂ {${e.tables.join(', ')}}`);
     if (e.absentKeys) parts.push(`${e.absentKeys.join(', ')} 미노출`);
-    if (typeof e.count === 'number') parts.push(`${e.count}건`);
+    if (e.count !== undefined) parts.push(`${[].concat(e.count).join(" 또는 ")}건`);
+    if (e.values) parts.push(`값 포함: ${e.values.join(', ')}`);
+    if (e.everyRow !== undefined) parts.push(`모든 행에 ${e.everyRow}`);
+    if (c.limit) parts.push(`최대 조회 건수 ${c.limit}`);
     if (e.allowPartial) parts.push(`partial 허용: ${e.allowPartial}`);
     lines.push(`| ${c.id} | ${c.category} | ${mdCell(c.question)} | ${c.expectedSql ? `\`${mdCell(c.expectedSql)}\`` : '—'} | ${mdCell(parts.join(' · '))} |`);
   }
@@ -317,7 +355,8 @@ function listMarkdown(spec) {
     if (e.unmapped) parts.push(`미매칭 [${e.unmapped.join(', ')}]`);
     if (e.unmappedIncludes) parts.push(`미매칭에 ${e.unmappedIncludes.join(', ')} 포함`);
     if (e.keys) parts.push(`헤더 [${e.keys.join(', ')}]`);
-    if (typeof e.count === 'number') parts.push(`${e.count}건`);
+    if (e.count !== undefined) parts.push(`${[].concat(e.count).join(" 또는 ")}건`);
+    if (e.values) parts.push(`값 포함: ${e.values.join(', ')}`);
     if (e.absentKeys) parts.push(`${e.absentKeys.join(', ')} 미노출`);
     if (c.cte) parts.push('WITH 미허용 템플릿은 400 거부가 기대 결과');
     if (c.note) parts.push(c.note);
@@ -374,7 +413,7 @@ async function main() {
 
   const project = args.project ? readProject(args.project) : null;
   const url = (args.url ?? (project?.port ? `http://localhost:${project.port}` : 'http://localhost:3111')).replace(/\/$/, '');
-  const ctx = { url, timeout: args.timeout, cteAllowed: project?.cteAllowed, project };
+  const ctx = { url, timeout: args.timeout, cteAllowed: project?.cteAllowed, project, chatLimit: spec.chatLimit };
   const pick = (c) => !args.only || args.only.has(c.id);
 
   console.log(`▶ ${args.db} · ${url}${project ? ` · ${project.provider ?? '?'} (${project.model ?? '모델 ?'}) · WITH 허용=${project.cteAllowed ?? '?'}` : ''}`);

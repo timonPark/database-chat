@@ -5,7 +5,7 @@ import sql from 'mssql';
 import type { Server } from 'http';
 import fs from 'fs';
 import path from 'path';
-import { loadAllSchemas } from './scripts/load-schema-index.js';
+import { loadAllSchemas, getSchema } from './scripts/load-schema-index.js';
 import { analyzeSql } from './scripts/sql-analyze.js';
 import { buildColumnsFromSql, isSensitiveColumn } from './scripts/build-columns.js';
 import { openHistoryDb, HistoryDbValidationError, PROMOTED_REASON_SIZE_CAP, type PromotedAttachmentRef } from './scripts/history-db.js';
@@ -165,6 +165,24 @@ function buildTableGuide(): string {
   }
 }
 
+// [컬럼]: tables/<이름>.md 의 전체 컬럼 이름. 가이드의 "주요 컬럼" 은 schema 생성 때 LLM 이 고른 일부라,
+// 빠진 컬럼 (예: film.rating) 을 LLM 이 없다고 보고 되묻는 일이 생긴다. 민감 컬럼 이름은 넣지 않는다.
+function buildColumnList(): string {
+  try {
+    return fs.readFileSync(path.resolve(TABLE_MAPPING_FILE), 'utf-8').split('\n')
+      .map((line: string) => line.match(/^\|\s*`([^`]+)`/)?.[1])
+      .filter((name): name is string => Boolean(name))
+      .map((name: string) => {
+        const cols: string[] = (getSchema(name)?.fields ?? []).map((f) => f.key).filter((k: string) => !isSensitiveColumn(k));
+        return cols.length > 0 ? `${name} | ${cols.join(', ')}` : '';
+      })
+      .filter(Boolean)
+      .join('\n');
+  } catch {
+    return '';
+  }
+}
+
 // ADR 0004: 사용자 소유 Business Definition 을 원문 그대로 시스템 프롬프트에 넣는다.
 // 요청마다 읽고 (파일 수정이 재시작 없이 반영), 파일이 없거나 비어 있으면 섹션을 생략한다.
 let definitionsOverflowWarnedLength: number = 0;
@@ -215,7 +233,7 @@ function buildSystemPrompt(limit: number = 20): string {
 
 {"kind":"sql","sql":"SELECT TOP ${limit} col1, col2 FROM schema.table WHERE ... ORDER BY ..."}
 
-요청한 개념이 [테이블] · [테이블 선택 가이드] · [비즈니스 정의] 어디에도 없어 SQL 을 만들 수 없을 때만 (예: 이 DB 에 없는 데이터):
+요청한 개념이 [테이블] · [테이블 선택 가이드] · [컬럼] · [비즈니스 정의] 어디에도 없어 SQL 을 만들 수 없을 때만 (예: 이 DB 에 없는 데이터):
 
 {"kind":"clarify","message":"무엇이 없는지 알리고, 대신 조회할 수 있는 것을 제안하는 한국어 문장"}
 
@@ -224,12 +242,15 @@ ${buildTableSummary()}
 
 [테이블 선택 가이드: 테이블명 | 자연어 키워드 | 주요 컬럼 | 설명]
 ${buildTableGuide()}
+
+[컬럼: 테이블 | 전체 컬럼 (가이드의 주요 컬럼은 일부)]
+${buildColumnList()}
 ${buildBusinessDefinitions()}
 규칙:
 - 이름에 password · passwd · pwd · secret 이 들어간 컬럼 (PasswordHash · PasswordSalt · user_password 등) 은 반드시 SELECT 에서 제외
 - SELECT · EXPLAIN · SHOW · DESCRIBE · DESC 만 허용 (INSERT · UPDATE · DELETE · DROP · ALTER · CREATE · TRUNCATE · REPLACE · MERGE · EXEC · EXECUTE · CALL · GRANT · REVOKE · BULK 절대 금지)
 - **반드시 스키마 포함 테이블명 사용** (예: SalesLT.Product, dbo.ErrorLog) — 스키마 없이 쓰면 오류
-- **LIMIT 문법 없음** — 상위 N 은 \`SELECT TOP ${limit} ...\` 또는 \`OFFSET 0 ROWS FETCH NEXT ${limit} ROWS ONLY\` (ORDER BY 필수)
+- **LIMIT 문법 없음** — 상위 N 은 \`SELECT TOP N ...\` 또는 \`OFFSET 0 ROWS FETCH NEXT N ROWS ONLY\` (ORDER BY 필수). N 은 사용자가 건수를 말하면 그 수 (단 ${limit} 이하), 말하지 않으면 ${limit}
 - LLM 이 TOP 를 안 붙였을 때 서버는 강제 주입하지 않으므로 반드시 프롬프트에서 명시
 - JOIN 시 alias 는 짧게 (t1, t2 등). SELECT 컬럼 라벨링은 서버가 처리
 - 컬럼은 원본 그대로 SELECT. 이름 등 여러 컬럼을 + · CONCAT 로 합친 계산 컬럼을 만들지 말 것 (예: first_name, last_name 을 각각 SELECT — 화면 라벨이 스키마 컬럼에 매칭되어야 함). COUNT · SUM 등 집계는 허용
@@ -306,6 +327,15 @@ interface SqlResultBody {
   columnConfidence: 'full' | 'partial';
   unmappedKeys: string[];
   message?: string;
+}
+
+// LLM 은 사용자가 말한 건수를 그대로 쓰므로 프롬프트만으로는 최대 조회 건수 (limit) 가 지켜지지 않는다.
+// 행 수를 정하는 절의 숫자가 limit 을 넘으면 limit 으로 깎는다. 서브쿼리 안의 건수는 건드리지 않는다.
+function capRowLimit(sql: string, limit: number): string {
+  const cap = (_m: string, head: string, n: string): string => head + Math.min(Number(n), limit);
+  return sql
+    .replace(/^(\s*SELECT\s+(?:DISTINCT\s+)?TOP\s*\(?\s*)(\d+)(?!\d|\s*\)?\s*PERCENT)/i, cap)
+    .replace(/(\bFETCH\s+(?:FIRST|NEXT)\s+)(\d+)(?=\s+ROWS?\s+ONLY\s*;?\s*$)/i, cap);
 }
 
 async function executeSqlInternal(rawSql: string): Promise<{ body: SqlResultBody; effectiveSql: string; table: string }> {
@@ -785,6 +815,7 @@ app.post('/chat', (req: Request<object, object, ChatBody>, res: Response) => {
       : [];
     if (applied.length > 0) parsed.applied = applied;
     else delete parsed.applied;
+    parsed.sql = capRowLimit(parsed.sql, limit);
 
     send('query', { endpoint: '/db-query', requestBody: parsed as unknown as Record<string, unknown> } satisfies QueryEventPayload);
     send('log', JSON.stringify(parsed));

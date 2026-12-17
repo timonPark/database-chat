@@ -2,7 +2,7 @@
 
 운영체제(mac · Windows) × LLM provider(claude · codex · gemini) × DB(MySQL · PostgreSQL · Oracle · MSSQL · MongoDB) **30개 조합**을 같은 기준으로 검증하기 위한 케이스와 실행기입니다.
 
-검증 대상은 서버가 조회 결과에 붙이는 컬럼 정보입니다 (`columns[].source` · `columnConfidence` · `unmappedKeys`). 화면에서는 표 헤더 라벨과 "일부 컬럼은 자동 매핑되지 않았습니다" 배지로 나타납니다.
+검증 대상은 서버가 조회 결과에 붙이는 컬럼 정보입니다 (`columns[].source` · `columnConfidence` · `unmappedKeys`). 화면에서는 표 헤더 라벨과 "일부 컬럼은 자동 매핑되지 않았습니다" 배지로 나타납니다. 여기에 더해 결과 **건수**와 결과에 반드시 있어야 할 **값**도 판정합니다 (`expect.count` · `expect.values`).
 
 - 에픽: #190 · 이 문서: #189 · 배경: #179 (Windows SQL 결과 컬럼 매칭 수정)
 
@@ -64,6 +64,21 @@ docs/test-cases/
 | 자연어 (`TC-xx`) | `POST /chat {message}` | LLM 이 쿼리를 매번 다르게 만들므로 **느슨한 판정** — 매칭된 테이블이 기대 범위 안인지, 기대한 테이블이 한 번은 나오는지, 같은 이름 컬럼의 source 가 맞는지 |
 
 자연어 케이스에서 LLM 이 별칭을 붙이면 (`c.name AS genre`) 컬럼 이름으로는 찾지 않고, 기대한 테이블(`category`) 로 매칭된 컬럼이 있는지로 확인합니다.
+
+### 건수 · 값은 두 종류 모두 엄격 판정
+
+`expect.count` (반환된 행 수) 와 `expect.values` (결과 어느 셀에든 있어야 할 값) 가 다르면 직접 · 자연어 모두 FAIL 입니다. 값은 숫자면 0.01 오차까지 같은 값, 문자열이면 대소문자 무시 부분 일치로 찾습니다 (LLM 이 이름을 `CONCAT` 으로 합치거나 별칭을 붙여도 값으로 확인됨).
+
+기대값은 seed 샘플 데이터에 케이스의 `sql` (직접) · `expectedSql` (자연어, MongoDB 는 같은 뜻의 쿼리) 을 **DB 에 직접** 실행한 결과에서 뽑았습니다. 자연어 케이스는 최대 조회 건수 500 (`chatLimit`) 으로 보내고, 기대 건수도 500 까지입니다.
+
+- 짝 없는 행 포함 여부처럼 질문으로 정해지지 않아 건수가 갈리면, 두 해석의 건수를 모두 DB 에서 계산해 `count` 를 배열로 적습니다 (예: oracle `TC-04` 직원 이름과 부서명 `[106, 107]` — 부서 없는 직원 1명). 그 밖의 건수는 FAIL
+- 조건으로 거른 질문은 질문에 조건 필드를 넣어 화면에 보이게 하고, `everyRow` 로 모든 행이 그 값인지 판정합니다 (예: "R 등급 영화 … 제목, 상영시간, 등급" → 모든 행 `R`)
+
+다음은 질문만으로 답이 정해지지 않아 값으로 넣지 않았습니다.
+
+- 정렬 조건이 없어 어떤 행이 나올지 정해지지 않는 질문의 값 (예: "영화 제목과 장르 보여줘" 는 건수 500 만)
+- 순위 경계의 동점 행 (예: mssql `TC-02` 의 3399.99 동점 8개)
+- LLM 이 반올림할 수 있는 평균값
 
 ### 집계 · 계산 컬럼은 `partial` 이 정상
 
@@ -157,7 +172,10 @@ node docs/test-cases/run-cases.mjs --db mssql --list > docs/test-cases/cases/mss
 | `expect.allFrom` | 직접 | 모든 컬럼의 source |
 | `expect.unmapped` / `unmappedIncludes` | 직접 | 미매칭 key 정확히 일치 / 포함 |
 | `expect.keys` | 직접 | 결과 컬럼 key 목록 (0건 헤더 확인용) |
-| `expect.count` | 공통 | 결과 건수 |
+| `expect.count` | 공통 | 반환된 행 수. 배열이면 그중 하나 (MongoDB 응답의 `count` 는 전체 건수라 쓰지 않음) |
+| `expect.values` | 공통 | 결과 어느 셀에든 있어야 할 값 목록 |
+| `expect.everyRow` | 공통 | 모든 행의 셀 중 하나가 이 값 (문자열은 셀 전체 또는 단어 단위 일치) |
+| `chatLimit` | 파일 | 자연어 케이스의 최대 조회 건수 (`/chat` 의 `limit`). 케이스별 `limit` 이 있으면 그 값 |
 | `expect.absentKeys` | 공통 | 결과에 나오면 안 되는 key (민감 컬럼) |
 | `cte: true` | 직접 | `WITH` 쿼리 — 미허용 템플릿은 400 거부를 기대 |
 

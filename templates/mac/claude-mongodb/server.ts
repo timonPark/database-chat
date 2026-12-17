@@ -5,7 +5,7 @@ import { MongoClient, ObjectId, Decimal128, Document, Filter, Sort, Db, FindCurs
 import type { Server } from 'http';
 import fs from 'fs';
 import path from 'path';
-import { loadAllSchemas } from './scripts/load-schema-index.js';
+import { loadAllSchemas, getSchema } from './scripts/load-schema-index.js';
 import { analyzePipeline } from './scripts/pipeline-analyze.js';
 import { buildColumnsFromQuery, buildColumnsFromPipeline } from './scripts/build-columns.js';
 import { openHistoryDb, HistoryDbValidationError, PROMOTED_REASON_SIZE_CAP, type PromotedAttachmentRef } from './scripts/history-db.js';
@@ -22,6 +22,8 @@ const COLLECTION_MAPPING_FILE: string = process.env.COLLECTION_MAPPING_FILE ?? '
 const CLAUDE_MODEL: string = process.env.CLAUDE_MODEL ?? 'claude-haiku-4-5-20251001';
 const CLAUDE_MAX_TURNS: string = process.env.CLAUDE_MAX_TURNS ?? '10';
 const COLLECTION_INDEX_FILE: string = './index.md';
+const DEFINITIONS_FILE: string = './definitions.md';
+const DEFINITIONS_MAX_CHARS: number = 8000;
 const COLLECTIONS_DIR: string = path.resolve(import.meta.dirname, 'collections');
 
 // Claude 자식 프로세스에 상속시키지 않을 민감 키
@@ -215,6 +217,63 @@ function buildCollectionGuide(): string {
   }
 }
 
+// [필드]: collections/<이름>.md 의 전체 필드 이름. 가이드의 "주요 필드" 는 schema 생성 때 LLM 이 고른 일부라,
+// 빠진 필드를 LLM 이 없다고 보고 되묻는 일이 생긴다. 민감 필드 이름은 넣지 않는다.
+function buildFieldList(): string {
+  try {
+    return fs.readFileSync(path.resolve(COLLECTION_MAPPING_FILE), 'utf-8').split('\n')
+      .map((line: string) => line.match(/^\|\s*`([^`]+)`/)?.[1])
+      .filter((name): name is string => Boolean(name))
+      .map((name: string) => {
+        const fields: string[] = (getSchema(name)?.fields ?? []).map((f) => f.key)
+          .filter((k: string) => !SENSITIVE_FIELDS.includes(k.split('.').pop() ?? k));
+        return fields.length > 0 ? `${name} | ${fields.join(', ')}` : '';
+      })
+      .filter(Boolean)
+      .join('\n');
+  } catch {
+    return '';
+  }
+}
+
+// ADR 0004: 사용자 소유 Business Definition 을 원문 그대로 시스템 프롬프트에 넣는다.
+// 요청마다 읽고 (파일 수정이 재시작 없이 반영), 파일이 없거나 비어 있으면 섹션을 생략한다.
+let definitionsOverflowWarnedLength: number = 0;
+
+// LLM 이 볼 수 있는 정의 원문 (상한 적용). 없거나 비어 있으면 ''.
+function readDefinitions(): string {
+  let content: string;
+  try {
+    content = fs.readFileSync(path.resolve(DEFINITIONS_FILE), 'utf-8').trim();
+  } catch {
+    return '';
+  }
+  if (content.length > DEFINITIONS_MAX_CHARS) {
+    if (content.length !== definitionsOverflowWarnedLength) {
+      console.warn(`${DEFINITIONS_FILE} 가 ${content.length}자로 상한 ${DEFINITIONS_MAX_CHARS}자를 넘어 앞부분만 사용합니다`);
+      definitionsOverflowWarnedLength = content.length;
+    }
+    content = content.slice(0, DEFINITIONS_MAX_CHARS);
+  }
+  return content;
+}
+
+// 정의 이름 = `###` 헤딩 텍스트 (ADR 0004). LLM 이 보고한 applied 이름을 이 목록과 대조해 걸러낸다.
+function listDefinitionNames(): Set<string> {
+  const names = new Set<string>();
+  for (const line of readDefinitions().split('\n')) {
+    const m = line.match(/^###\s+(.+?)\s*$/);
+    if (m) names.add(m[1]);
+  }
+  return names;
+}
+
+function buildBusinessDefinitions(): string {
+  const content = readDefinitions();
+  if (!content) return '';
+  return `\n[비즈니스 정의: 사용자가 정한 지표 계산식·용어 의미. 지표는 이 계산식을 그대로 따르고, [컬렉션 선택 가이드] 와 충돌하면 이쪽이 우선. 질문이 정의의 이름·동의어를 쓰거나 쿼리가 정의의 계산식·매핑을 따랐다면 쿼리 JSON 에 "applied":["정의 이름"] 을 추가하고 (이름은 ### 헤딩 텍스트 그대로), 해당하는 정의가 없으면 applied 를 생략]\n${content}\n`;
+}
+
 function buildSystemPrompt(limit: number = 20): string {
   return `MongoDB 조회 쿼리 생성기. 사용자 자연어 요청 → **정확히 하나의 JSON 객체** 만 출력하고 종료.
 
@@ -223,7 +282,7 @@ function buildSystemPrompt(limit: number = 20): string {
 - 도구 · 명령 실행 없음. curl · bash · cat 등 사용 금지 (도구가 제공되지 않음)
 - 서버가 이 JSON 을 파싱해 DB 를 조회하고 결과를 UI 에 직접 그린다. 너는 결과를 볼 수 없고, 결과를 안내할 필요도 없다
 
-**출력 형식** (둘 중 하나):
+**출력 형식** (셋 중 하나):
 
 단일 컬렉션 조회:
 {"kind":"query","collection":"<이름>","filter":{...},"projection":{...},"limit":${limit}}
@@ -231,12 +290,19 @@ function buildSystemPrompt(limit: number = 20): string {
 집계 (조인·그룹):
 {"kind":"aggregate","collection":"<이름>","pipeline":[{"$match":{...}}, ...]}
 
+요청한 개념이 [컬렉션] · [컬렉션 선택 가이드] · [필드] · [비즈니스 정의] 어디에도 없어 쿼리를 만들 수 없을 때만 (예: 이 DB 에 없는 데이터):
+
+{"kind":"clarify","message":"무엇이 없는지 알리고, 대신 조회할 수 있는 것을 제안하는 한국어 문장"}
+
 [컬렉션]
 ${buildCollectionSummary()}
 
 [컬렉션 선택 가이드: 컬렉션명 | 자연어 키워드 | 주요 필드 | 설명]
 ${buildCollectionGuide()}
 
+[필드: 컬렉션 | 전체 필드 (가이드의 주요 필드는 일부)]
+${buildFieldList()}
+${buildBusinessDefinitions()}
 규칙:
 - password · passHash 는 반드시 제외
 - Date · ObjectId · Decimal128 조건은 MongoDB Extended JSON: {"$date":"2020-01-01T00:00:00.000Z"}, {"$oid":"..."}, {"$numberDecimal":"123.45"}
@@ -246,7 +312,8 @@ ${buildCollectionGuide()}
 - $lookup 사용 시 반드시 $group 으로 중복 제거 (1:N 조인 시 중복 발생)
 - $lookup 대상은 같은 database, foreignField 타입 (ObjectId · Number · String) 확인
 - $group 에서 조인 대상 필드는 $first 로 전체 수집 후 $replaceRoot 로 루트 교체 — 필드 개별 나열 금지
-- kind:"query" 의 limit 및 kind:"aggregate" 파이프라인 마지막 stage 는 반드시 { "$limit": ${limit} }. aggregate 에서 누락 시 서버가 강제 주입`;
+- kind:"query" 의 limit 및 kind:"aggregate" 파이프라인 마지막 stage 는 반드시 { "$limit": N }. N 은 사용자가 건수를 말하면 그 수 (단 ${limit} 이하), 말하지 않으면 ${limit}. aggregate 에서 누락 시 서버가 강제 주입
+- 없는 개념을 비슷해 보이는 다른 필드로 대신해 쿼리를 지어내지 말고 kind:"clarify" 로 되물을 것. 단, 스키마에 있는 개념의 질문은 반드시 kind:"query" 또는 kind:"aggregate" 로 답하고 clarify 를 남용하지 말 것`;
 }
 
 // ── MongoDB 클라이언트 ─────────────────────────────────────────────────────────
@@ -676,12 +743,24 @@ interface LlmQueryPayload {
   sort?: Sort;
   limit?: number;
   pipeline?: Document[];
+  applied?: unknown;
 }
 
 function isLlmQueryPayload(v: unknown): v is LlmQueryPayload {
   if (v === null || typeof v !== 'object') return false;
   const kind = (v as { kind?: unknown }).kind;
   return kind === 'query' || kind === 'aggregate';
+}
+
+// 스키마 · 비즈니스 정의에 없는 개념이라 쿼리를 만들 수 없을 때 LLM 이 사용자에게 되묻는 응답.
+interface LlmClarifyPayload {
+  kind: 'clarify';
+  message?: string;
+}
+
+function isLlmClarifyPayload(v: unknown): v is LlmClarifyPayload {
+  if (v === null || typeof v !== 'object') return false;
+  return (v as { kind?: unknown }).kind === 'clarify';
 }
 
 // ── Express 앱 ────────────────────────────────────────────────────────────────
@@ -1072,6 +1151,33 @@ app.post('/chat', (req: Request<object, object, ChatBody>, res: Response) => {
 
     // LLM 이 뱉은 텍스트에서 JSON 추출 → 서버가 직접 실행 → SSE 로 브라우저에 결과 전송.
     const parsed = extractJsonFromText(finalResult);
+    if (isLlmClarifyPayload(parsed)) {
+      const clarifyText: string = parsed.message?.trim() ?? '';
+      if (!clarifyText) {
+        send('error', 'LLM 이 되묻는 문장을 비워서 반환했습니다. 다시 시도해 주세요.');
+      } else {
+        console.log(`${ts()} [되묻기]    ${clarifyText}`);
+        send('result', clarifyText);
+        // Generated Query 도 Attachment 도 없는 text 만의 assistant 메시지로 저장 (복원 시 text 로 렌더).
+        if (sessionId) {
+          try {
+            const assistantMessageId = historyDb.insertMessage(sessionId, { role: 'assistant', text: clarifyText });
+            send('assistant-saved', { messageId: assistantMessageId });
+            if (historyDb.listMessages(sessionId).length === 2) {
+              summarizeAndRenameSession(sessionId, message.trim()).catch((err) => {
+                console.error('[title summary] 실패:', err);
+              });
+            }
+          } catch (e) {
+            console.error('[history-db] assistant 메시지 저장 실패:', e);
+          }
+        }
+      }
+      res.write('data: [DONE]\n\n');
+      res.end();
+      console.log(`${'─'.repeat(60)}\n`);
+      return;
+    }
     if (!isLlmQueryPayload(parsed)) {
       console.error(`[오류] LLM 출력에서 유효한 쿼리 JSON 을 찾지 못함. 원문 앞머리: ${finalResult.slice(0, 200)}`);
       send('error', 'LLM 이 쿼리 JSON 을 만들지 못했습니다. 다시 시도해 주세요.');
@@ -1079,6 +1185,22 @@ app.post('/chat', (req: Request<object, object, ChatBody>, res: Response) => {
       res.end();
       console.log(`${'─'.repeat(60)}\n`);
       return;
+    }
+
+    // LLM 이 보고한 applied 중 정의 파일의 ### 헤딩과 일치하는 이름만 남긴다 (지어낸 이름 제거).
+    // query 이벤트 · log · generated_query 모두 걸러진 parsed 를 쓰므로 UI 표시와 복원이 같은 값을 본다.
+    const definitionNames: Set<string> = listDefinitionNames();
+    const applied: string[] = Array.isArray(parsed.applied)
+      ? [...new Set(parsed.applied.filter((n): n is string => typeof n === 'string').map((n) => n.trim()).filter((n) => definitionNames.has(n)))]
+      : [];
+    if (applied.length > 0) parsed.applied = applied;
+    else delete parsed.applied;
+
+    // LLM 은 사용자가 말한 건수를 그대로 쓰므로 프롬프트만으로는 최대 조회 건수 (limit) 가 지켜지지 않는다. 넘으면 limit 으로 깎는다.
+    if (typeof parsed.limit === 'number' && parsed.limit > limit) parsed.limit = limit;
+    if (Array.isArray(parsed.pipeline)) {
+      const terminal: Document | undefined = [...parsed.pipeline].reverse().find((s: Document) => !('$project' in s));
+      if (terminal && typeof terminal.$limit === 'number' && terminal.$limit > limit) terminal.$limit = limit;
     }
 
     // 구조화된 query 이벤트 (UI 로그·에디터에서 활용)

@@ -5,7 +5,7 @@ import oracledb from 'oracledb';
 import type { Server } from 'http';
 import fs from 'fs';
 import path from 'path';
-import { loadAllSchemas } from './scripts/load-schema-index.js';
+import { loadAllSchemas, getSchema } from './scripts/load-schema-index.js';
 import { analyzeSql } from './scripts/sql-analyze.js';
 import { buildColumnsFromSql, isSensitiveColumn } from './scripts/build-columns.js';
 import { openHistoryDb, HistoryDbValidationError, PROMOTED_REASON_SIZE_CAP, type PromotedAttachmentRef } from './scripts/history-db.js';
@@ -21,6 +21,8 @@ const DB_USER_PASSWORD: string | undefined = process.env.DB_USER_PASSWORD;
 const TABLE_MAPPING_FILE: string = process.env.TABLE_MAPPING_FILE ?? './table-mapping.md';
 const CLAUDE_MODEL: string = process.env.CLAUDE_MODEL ?? 'claude-haiku-4-5-20251001';
 const TABLE_INDEX_FILE: string = './index.md';
+const DEFINITIONS_FILE: string = './definitions.md';
+const DEFINITIONS_MAX_CHARS: number = 8000;
 const TABLES_DIR: string = path.resolve(import.meta.dirname, 'tables');
 
 // Claude 자식 프로세스에 상속시키지 않을 민감 키
@@ -162,6 +164,62 @@ function buildTableGuide(): string {
   }
 }
 
+// [컬럼]: tables/<이름>.md 의 전체 컬럼 이름. 가이드의 "주요 컬럼" 은 schema 생성 때 LLM 이 고른 일부라,
+// 빠진 컬럼 (예: film.rating) 을 LLM 이 없다고 보고 되묻는 일이 생긴다. 민감 컬럼 이름은 넣지 않는다.
+function buildColumnList(): string {
+  try {
+    return fs.readFileSync(path.resolve(TABLE_MAPPING_FILE), 'utf-8').split('\n')
+      .map((line: string) => line.match(/^\|\s*`([^`]+)`/)?.[1])
+      .filter((name): name is string => Boolean(name))
+      .map((name: string) => {
+        const cols: string[] = (getSchema(name)?.fields ?? []).map((f) => f.key).filter((k: string) => !isSensitiveColumn(k));
+        return cols.length > 0 ? `${name} | ${cols.join(', ')}` : '';
+      })
+      .filter(Boolean)
+      .join('\n');
+  } catch {
+    return '';
+  }
+}
+
+// ADR 0004: 사용자 소유 Business Definition 을 원문 그대로 시스템 프롬프트에 넣는다.
+// 요청마다 읽고 (파일 수정이 재시작 없이 반영), 파일이 없거나 비어 있으면 섹션을 생략한다.
+let definitionsOverflowWarnedLength: number = 0;
+
+// LLM 이 볼 수 있는 정의 원문 (상한 적용). 없거나 비어 있으면 ''.
+function readDefinitions(): string {
+  let content: string;
+  try {
+    content = fs.readFileSync(path.resolve(DEFINITIONS_FILE), 'utf-8').trim();
+  } catch {
+    return '';
+  }
+  if (content.length > DEFINITIONS_MAX_CHARS) {
+    if (content.length !== definitionsOverflowWarnedLength) {
+      console.warn(`${DEFINITIONS_FILE} 가 ${content.length}자로 상한 ${DEFINITIONS_MAX_CHARS}자를 넘어 앞부분만 사용합니다`);
+      definitionsOverflowWarnedLength = content.length;
+    }
+    content = content.slice(0, DEFINITIONS_MAX_CHARS);
+  }
+  return content;
+}
+
+// 정의 이름 = `###` 헤딩 텍스트 (ADR 0004). LLM 이 보고한 applied 이름을 이 목록과 대조해 걸러낸다.
+function listDefinitionNames(): Set<string> {
+  const names = new Set<string>();
+  for (const line of readDefinitions().split('\n')) {
+    const m = line.match(/^###\s+(.+?)\s*$/);
+    if (m) names.add(m[1]);
+  }
+  return names;
+}
+
+function buildBusinessDefinitions(): string {
+  const content = readDefinitions();
+  if (!content) return '';
+  return `\n[비즈니스 정의: 사용자가 정한 지표 계산식·용어 의미. 지표는 이 계산식을 그대로 따르고, [테이블 선택 가이드] 와 충돌하면 이쪽이 우선. 질문이 정의의 이름·동의어를 쓰거나 SQL 이 정의의 계산식·매핑을 따랐다면 sql JSON 에 "applied":["정의 이름"] 을 추가하고 (이름은 ### 헤딩 텍스트 그대로), 해당하는 정의가 없으면 applied 를 생략]\n${content}\n`;
+}
+
 function buildSystemPrompt(limit: number = 20): string {
   return `Oracle 조회 쿼리 생성기. 사용자 자연어 요청 → **정확히 하나의 JSON 객체** 만 출력하고 종료.
 
@@ -170,9 +228,13 @@ function buildSystemPrompt(limit: number = 20): string {
 - 도구 · 명령 실행 없음. curl · bash · cat 등 사용 금지 (도구가 제공되지 않음)
 - 서버가 이 JSON 을 파싱해 DB 를 조회하고 결과를 UI 에 직접 그린다. 너는 결과를 볼 수 없고, 결과를 안내할 필요도 없다
 
-**출력 형식** (하나만):
+**출력 형식** (둘 중 하나만):
 
 {"kind":"sql","sql":"SELECT col1, col2 FROM SCHEMA.TABLE WHERE ... ORDER BY ... FETCH FIRST ${limit} ROWS ONLY"}
+
+요청한 개념이 [테이블] · [테이블 선택 가이드] · [컬럼] · [비즈니스 정의] 어디에도 없어 SQL 을 만들 수 없을 때만 (예: 이 DB 에 없는 데이터):
+
+{"kind":"clarify","message":"무엇이 없는지 알리고, 대신 조회할 수 있는 것을 제안하는 한국어 문장"}
 
 [테이블]
 ${buildTableSummary()}
@@ -180,15 +242,19 @@ ${buildTableSummary()}
 [테이블 선택 가이드: 테이블명 | 자연어 키워드 | 주요 컬럼 | 설명]
 ${buildTableGuide()}
 
+[컬럼: 테이블 | 전체 컬럼 (가이드의 주요 컬럼은 일부)]
+${buildColumnList()}
+${buildBusinessDefinitions()}
 규칙:
 - 이름에 password · passwd · pwd · secret 이 들어간 컬럼 (PasswordHash · PasswordSalt · user_password 등) 은 반드시 제외
 - SELECT · WITH · EXPLAIN PLAN FOR · SHOW · DESCRIBE · DESC 만 허용 (DML/DDL 절대 금지)
-- **LIMIT 문법 없음** — 반드시 \`FETCH FIRST ${limit} ROWS ONLY\` (12c+) 또는 \`WHERE ROWNUM <= ${limit}\` (레거시) 사용
+- **LIMIT 문법 없음** — 반드시 \`FETCH FIRST N ROWS ONLY\` (12c+) 또는 \`WHERE ROWNUM <= N\` (레거시) 사용. N 은 사용자가 건수를 말하면 그 수 (단 ${limit} 이하), 말하지 않으면 ${limit}
 - ORDER BY 와 FETCH FIRST 는 함께 (ORDER BY 없이 FETCH 는 결과 순서 비결정)
 - 대문자 오브젝트가 기본. 소문자 · 특수문자 이름은 \`"\` 로 감쌈
 - JOIN 시 alias 는 짧게 (t1, t2 등). SELECT 컬럼 라벨링은 서버가 처리
 - 컬럼은 원본 그대로 SELECT. 이름 등 여러 컬럼을 || · CONCAT 로 합친 계산 컬럼을 만들지 말 것 (예: first_name, last_name 을 각각 SELECT — 화면 라벨이 스키마 컬럼에 매칭되어야 함). COUNT · SUM 등 집계는 허용
-- 단순 WHERE · ORDER BY 든 JOIN · GROUP BY · 서브쿼리 · HAVING 이든 동일하게 kind:"sql" 하나로 처리`;
+- 단순 WHERE · ORDER BY 든 JOIN · GROUP BY · 서브쿼리 · HAVING 이든 동일하게 kind:"sql" 하나로 처리
+- 없는 개념을 비슷해 보이는 다른 컬럼으로 대신해 SQL 을 지어내지 말고 kind:"clarify" 로 되물을 것. 단, 스키마에 있는 개념의 질문은 반드시 kind:"sql" 로 답하고 clarify 를 남용하지 말 것`;
 }
 
 // ── SQL 보안 검증 ─────────────────────────────────────────────────────────────
@@ -237,6 +303,15 @@ interface SqlResultBody {
   columnConfidence: 'full' | 'partial';
   unmappedKeys: string[];
   message?: string;
+}
+
+// LLM 은 사용자가 말한 건수를 그대로 쓰므로 프롬프트만으로는 최대 조회 건수 (limit) 가 지켜지지 않는다.
+// 행 수를 정하는 절의 숫자가 limit 을 넘으면 limit 으로 깎는다. 서브쿼리 안의 건수는 건드리지 않는다.
+function capRowLimit(sql: string, limit: number): string {
+  const cap = (_m: string, head: string, n: string): string => head + Math.min(Number(n), limit);
+  return sql
+    .replace(/(\bFETCH\s+(?:FIRST|NEXT)\s+)(\d+)(?=\s+ROWS?\s+ONLY\s*;?\s*$)/i, cap)
+    .replace(/(\bROWNUM\s*<=\s*)(\d+)/gi, cap);
 }
 
 async function executeSqlInternal(rawSql: string): Promise<{ body: SqlResultBody; effectiveSql: string; table: string }> {
@@ -317,12 +392,24 @@ interface LlmSqlPayload {
   kind: 'sql';
   sql?: string;
   limit?: number;
+  applied?: unknown;
 }
 
 function isLlmSqlPayload(v: unknown): v is LlmSqlPayload {
   if (v === null || typeof v !== 'object') return false;
   const kind = (v as { kind?: unknown }).kind;
   return kind === 'sql';
+}
+
+// 스키마 · 비즈니스 정의에 없는 개념이라 SQL 을 만들 수 없을 때 LLM 이 사용자에게 되묻는 응답.
+interface LlmClarifyPayload {
+  kind: 'clarify';
+  message?: string;
+}
+
+function isLlmClarifyPayload(v: unknown): v is LlmClarifyPayload {
+  if (v === null || typeof v !== 'object') return false;
+  return (v as { kind?: unknown }).kind === 'clarify';
 }
 
 // ── Claude 이벤트 핸들러 ──────────────────────────────────────────────────────
@@ -673,6 +760,33 @@ app.post('/chat', (req: Request<object, object, ChatBody>, res: Response) => {
     }
 
     const parsed = extractJsonFromText(finalResult);
+    if (isLlmClarifyPayload(parsed)) {
+      const clarifyText: string = parsed.message?.trim() ?? '';
+      if (!clarifyText) {
+        send('error', 'LLM 이 되묻는 문장을 비워서 반환했습니다. 다시 시도해 주세요.');
+      } else {
+        console.log(`${ts()} [되묻기]    ${clarifyText}`);
+        send('result', clarifyText);
+        // Generated Query 도 Attachment 도 없는 text 만의 assistant 메시지로 저장 (복원 시 text 로 렌더).
+        if (sessionId) {
+          try {
+            const assistantMessageId = historyDb.insertMessage(sessionId, { role: 'assistant', text: clarifyText });
+            send('assistant-saved', { messageId: assistantMessageId });
+            if (historyDb.listMessages(sessionId).length === 2) {
+              summarizeAndRenameSession(sessionId, message.trim()).catch((err) => {
+                console.error('[title summary] 실패:', err);
+              });
+            }
+          } catch (e) {
+            console.error('[history-db] assistant 메시지 저장 실패:', e);
+          }
+        }
+      }
+      res.write('data: [DONE]\n\n');
+      res.end();
+      console.log(`${'─'.repeat(60)}\n`);
+      return;
+    }
     if (!isLlmSqlPayload(parsed)) {
       console.error(`[오류] LLM 출력에서 유효한 kind:"sql" JSON 을 찾지 못함. 원문 앞머리: ${finalResult.slice(0, 200)}`);
       send('error', 'LLM 이 쿼리 JSON 을 만들지 못했습니다. 다시 시도해 주세요.');
@@ -688,6 +802,16 @@ app.post('/chat', (req: Request<object, object, ChatBody>, res: Response) => {
       console.log(`${'─'.repeat(60)}\n`);
       return;
     }
+
+    // LLM 이 보고한 applied 중 정의 파일의 ### 헤딩과 일치하는 이름만 남긴다 (지어낸 이름 제거).
+    // query 이벤트 · log · generated_query 모두 걸러진 parsed 를 쓰므로 UI 표시와 복원이 같은 값을 본다.
+    const definitionNames: Set<string> = listDefinitionNames();
+    const applied: string[] = Array.isArray(parsed.applied)
+      ? [...new Set(parsed.applied.filter((n): n is string => typeof n === 'string').map((n) => n.trim()).filter((n) => definitionNames.has(n)))]
+      : [];
+    if (applied.length > 0) parsed.applied = applied;
+    else delete parsed.applied;
+    parsed.sql = capRowLimit(parsed.sql, limit);
 
     send('query', { endpoint: '/db-query', requestBody: parsed as unknown as Record<string, unknown> } satisfies QueryEventPayload);
     send('log', JSON.stringify(parsed));

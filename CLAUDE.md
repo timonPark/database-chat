@@ -67,7 +67,7 @@
 ## Git과 GitHub
 
 - 커밋 작성자 이메일은 `m05214@naver.com`이다. `m05214@idstrust.com`으로는 절대 커밋하지 않는다. 커밋 전에 `git config user.email`을 확인하고, 다르면 저장소 로컬 설정만 고친다.
-- GitHub 작업은 `timonPark` 계정으로 한다. `ParkJH0514`는 쓰지 않는다. `.claude/settings.json`의 훅이 세션의 `gh`와 `git push`를 활성 계정과 상관없이 `timonPark`로 실행하므로 앞에 토큰을 붙이지 않는다. 확인은 `gh api user --jq .login`이고, `timonPark`가 아니면 쓰기 작업을 하지 않고 알린다.
+- GitHub 작업은 `timonPark` 계정으로 한다. `ParkJH0514`는 쓰지 않는다. 이슈 등록, push, PR, 머지 같은 쓰기 작업 전에 `gh api user --jq .login`이 `timonPark`인지 확인하고, 아니면 멈추고 알린다.
 - 활성 `gh` 계정과 전역 git 설정은 바꾸지 않는다. 토큰을 출력·파일·커밋에 남기지 않는다.
 - **"취소"의 범위.** 사용자가 PR 흐름 뒤에 "취소해"라고 하면 공유 상태만 되돌린다(PR 닫기, 원격 브랜치 삭제, 머지 되돌리기). `branch -D`, `reset --hard`, `checkout -- .` 같은 로컬 파괴 명령은 "로컬도 지워"처럼 명시했을 때만 하고, 애매하면 먼저 확인한다. 머지가 끝난 뒤 하네스가 하는 정리는 여기에 들지 않는다.
 

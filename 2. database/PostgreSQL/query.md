@@ -30,7 +30,7 @@
 
 ```ts
 const ALLOWED_SQL_PREFIXES = ['SELECT', 'WITH', 'EXPLAIN'];
-const BLOCKED_SQL_KEYWORDS = /\b(INSERT|UPDATE|DELETE|DROP|TRUNCATE|ALTER|CREATE|REPLACE|GRANT|REVOKE|COPY|VACUUM|ANALYZE)\b/i;
+const BLOCKED_SQL_KEYWORDS = /\b(INSERT|UPDATE|DELETE|DROP|TRUNCATE|ALTER|CREATE|REPLACE|GRANT|REVOKE|COPY|VACUUM|ANALYZE)\b|\b(?:\d\w*)?INTO\b/i;
 
 function validateSql(sql: string): void {
   const trimmed = sql.trim().toUpperCase();
@@ -45,7 +45,7 @@ function validateSql(sql: string): void {
 ```
 
 - **접두어 화이트리스트**: `SELECT` / `WITH`(CTE) / `EXPLAIN`. `WITH`가 허용되므로 CTE 시작 SQL을 그대로 실행할 수 있습니다.
-- **금지 키워드 블랙리스트**: 위 정규식 매칭 시 즉시 실패. PostgreSQL 특유의 `COPY`·`VACUUM`·`ANALYZE`도 차단 대상 — 데이터 유출(`COPY TO`)과 유지보수 명령을 원천 봉쇄.
+- **금지 키워드 블랙리스트**: 위 정규식 매칭 시 즉시 실패. PostgreSQL 특유의 `COPY`·`VACUUM`·`ANALYZE`도 차단 대상 — 데이터 유출(`COPY TO`)과 유지보수 명령을 원천 봉쇄. `INTO`는 `SELECT * INTO 새테이블`이 테이블을 만들기 때문에 막습니다. 숫자에 붙은 `1INTO`도 함께 막습니다.
 - 검증 실패 시 400 + 사유 반환.
 
 이 검증은 계정 권한(읽기 전용, [`connection.md`](./connection.md#계정-권한-grant) 참고)과 함께 이중 방어를 구성합니다. 계정에 쓰기 권한이 없더라도 프리플라이트 단계에서 즉시 차단하는 것이 목적.

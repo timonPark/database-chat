@@ -198,7 +198,7 @@ ${buildTableGuide()}
 
 규칙:
 - 이름에 password · passwd · pwd · secret 이 들어간 컬럼 (PasswordHash · PasswordSalt · user_password 등) 은 반드시 SELECT 에서 제외
-- SELECT · WITH · EXPLAIN · SHOW · DESCRIBE · DESC 만 허용 (INSERT · UPDATE · DELETE · DROP · ALTER · CREATE · TRUNCATE · REPLACE · MERGE · EXEC · EXECUTE · CALL · GRANT · REVOKE · COPY 절대 금지)
+- SELECT · WITH · EXPLAIN · SHOW · DESCRIBE · DESC 만 허용 (INSERT · UPDATE · DELETE · DROP · ALTER · CREATE · TRUNCATE · REPLACE · MERGE · EXEC · EXECUTE · CALL · GRANT · REVOKE · COPY · INTO 절대 금지)
 - LIMIT 은 반드시 ${limit} 로 명시 (누락 시 서버가 강제 부착)
 - 스키마 접두사 권장 (예: public.users, sales.orders). 대소문자·특수문자 이름은 \`"\` 로 감쌈
 - JOIN 시 alias 는 짧게 (t1, t2 등). SELECT 컬럼 라벨링은 서버가 처리
@@ -216,7 +216,8 @@ ${message}`;
 // ── SQL 보안 검증 ─────────────────────────────────────────────────────────────
 
 const ALLOWED_SQL_PREFIXES: string[] = ['SELECT', 'WITH', 'EXPLAIN', 'SHOW', 'DESCRIBE', 'DESC'];
-const BLOCKED_SQL_KEYWORDS: RegExp = /\b(INSERT|UPDATE|DELETE|DROP|ALTER|CREATE|TRUNCATE|REPLACE|MERGE|EXEC|EXECUTE|CALL|GRANT|REVOKE|COPY\s+.*(FROM|TO))\b/i;
+// SELECT INTO 는 테이블을 만든다. 숫자에 붙은 `1INTO` 도 INTO 를 따로 읽는 DB 가 있어 함께 막는다
+const BLOCKED_SQL_KEYWORDS: RegExp = /\b(INSERT|UPDATE|DELETE|DROP|ALTER|CREATE|TRUNCATE|REPLACE|MERGE|EXEC|EXECUTE|CALL|GRANT|REVOKE|COPY)\b|\b(?:\d\w*)?INTO\b/i;
 
 function validateSql(sqlStr: string): void {
   const trimmed: string = sqlStr.trim().toUpperCase();

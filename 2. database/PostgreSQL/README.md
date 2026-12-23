@@ -8,7 +8,7 @@
 
 - **`pg` (node-postgres) 커넥션 풀을 사용한다.** ORM은 도입하지 않고, `pool.connect()` → `client.query()`로 직접 SQL을 실행합니다.
 - **엔드포인트는 `/db-query` 하나로 통합한다.** MongoDB/MySQL 템플릿이 `/db-query`와 `/db-aggregate`를 나눈 것과 달리, PostgreSQL 템플릿은 단순 SELECT·CTE·JOIN·집계·윈도우 함수를 모두 같은 엔드포인트에서 처리합니다.
-- **읽기 전용을 강제한다.** LLM이 보낸 SQL은 서버가 검사해 `SELECT`·`WITH`·`EXPLAIN` 접두어만 통과시키고, `INSERT`·`UPDATE`·`DELETE`·`DROP`·`TRUNCATE`·`ALTER`·`CREATE`·`REPLACE`·`GRANT`·`REVOKE`·`COPY`·`VACUUM`·`ANALYZE`는 키워드 단위로 차단합니다.
+- **읽기 전용을 강제한다.** LLM이 보낸 SQL은 서버가 검사해 `SELECT`·`WITH`·`EXPLAIN` 접두어만 통과시키고, `INSERT`·`UPDATE`·`DELETE`·`DROP`·`TRUNCATE`·`ALTER`·`CREATE`·`REPLACE`·`GRANT`·`REVOKE`·`COPY`·`VACUUM`·`ANALYZE`·`INTO`는 키워드 단위로 차단합니다.
 - **민감 컬럼은 서버가 지워서 응답한다.** `password`, `pass_hash`, `passwd`, `pwd`, `secret`은 응답 rows에서 강제 제거합니다.
 - **파라미터 바인딩을 우선한다.** 사용자 입력·동적 값은 `$1`, `$2` placeholder + `params: []`로 전달해 SQL 인젝션 벡터를 원천 차단합니다.
 

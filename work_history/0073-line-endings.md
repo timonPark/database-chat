@@ -142,3 +142,9 @@ FIX. 이슈에 카테고리 라벨이 없어 `FIX` 라벨을 붙인다.
 - `process.platform` 만 `darwin` 으로 바꿔 Docker, 샘플 데이터로 스캐폴드(패키지에 없는 `seeds`, `docker` 는 넣어 줌): `.bat` 2개는 CRLF, `.sh` 4개는 LF. CRLF 로 넣은 `seed.sh` 도 LF 로 나왔다. FIX 3 의 같은 확인에서도 `seeds`, `docker` 를 넣어 주었다
 - 바로잡음: before 6 의 구현 방법과 FIX 2 의 "두 곳에서 부른다"는 더는 맞지 않는다. 이제 `writeTemplateBatFiles()`, `toCrlf()`, `toLf()` 로 파일을 쓰는 곳에서 맞춘다
 - 단계가 끝나지 않음. 뒤에 바뀐 것의 확인이 남았다.
+
+### 2026-12-24 08:34 after 1. 테스트·검사와 검토
+
+뒤에 바뀐 것의 확인(`git diff 24bcede`): Claude Code 서브에이전트(claude-opus-5-6), 걸린 시간은 알림에 없어 적지 못함. 지적 없음.
+- 그 확인에서 `toLf` 를 아무 일도 하지 않게 바꾸면 "줄 끝이 섞여 있어도 한 가지로 맞춘다"가 실패하는 것을 보았다고 한다. 테스트 셋 모두 깨뜨리면 실패하는 것을 본 셈이다(git 설정 테스트는 FIX 1 의 실패).
+- `src/index.ts` 가 `toCrlf`, `toLf` 를 부르는 것은 자동 테스트가 보지 않는다. 근거는 위의 직접 스캐폴드한 확인이다.

@@ -125,3 +125,11 @@ DOCS. 이슈의 라벨과 같다.
 
 - schema · erd 스크립트 설명이 틀렸다. SQL DB 의 erd 는 LLM 을 부르지 않고, gemini 는 LLM 이 파일을 쓰지 않는다. "LLM 이 도구를 쓸 수 있는 설정으로 실행한다"로 고침
 - Mac gemini 템플릿 README 5개에 `agy login` 안내가 빠져 있었다
+
+### 2026-12-23 16:51 after 1. 뒤에 바뀐 것의 확인 (2차)
+
+새 서브에이전트(Claude Opus 5.6): 지적 없음. 검토를 마쳤다.
+
+### 2026-12-23 16:51 after 2. 커밋 · 푸시 · PR
+
+PR: https://github.com/timonPark/database-chat/pull/295 (`risk:low`)

@@ -32,10 +32,11 @@ changed_template_files() {
   git -c core.quotePath=false ls-files --others --exclude-standard -- 'templates/*/*/*'
 }
 
+# 지운 템플릿에는 git 이 무시하는 node_modules 만 남을 수 있다
 existing_templates() {
   local template
   cut -d/ -f1-3 | sort -u | while read -r template; do
-    if [ -f "$template/package.json" ]; then echo "$template"; fi
+    if ls -A "$template" 2>/dev/null | grep -v '^node_modules$' >/dev/null; then echo "$template"; fi
   done
 }
 

@@ -63,6 +63,11 @@ test_deleted_template_is_skipped() {
   expect pass "달라진 템플릿이 없습니다" templates
 }
 
+test_template_without_package_json_fails() {
+  rm templates/mac/claude-mysql/package.json
+  expect fail "실패: templates/mac/claude-mysql" templates
+}
+
 test_missing_origin_main_fails() {
   git update-ref -d refs/remotes/origin/main
   expect fail "origin/main" templates

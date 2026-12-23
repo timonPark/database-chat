@@ -101,3 +101,14 @@ CHORE. 이슈의 라벨과 같다.
 | Claude Code | 1부 상황 1, 2 | CLI 만 바꾼 경우, 돌리지 못하는 경우, REVIEW 등급 | 부적합 | 첫째는 이슈가 정한 문구가 템플릿의 동작만 말한다. 나머지는 after 1단계의 "확인하지 못함"과 docs/test-cases/README.md 의 판정 기준이 답한다 |
 
 반영 뒤: `scripts/tests/check.test.sh` 13개 통과. 두 명령 통과(템플릿은 달라진 것이 없어 검사한 것 없음). `CLAUDE.md` 합계 149줄. 브레인스토밍의 "넓히는 대신 이름으로 알린다"는 이 반영으로 바뀌었다. 기존 오류가 있는 tsconfig 밖 파일(`windows` 의 claude-mssql, claude-oracle, codex-mssql, gemini-mssql)도 고치면 검사가 실패할 수 있다.
+
+### 2026-12-23 15:35 after 1. 테스트·검사와 검토
+
+뒤에 바뀐 것의 확인 1: 새 서브에이전트(Claude Opus 5.6), 4b96350 뒤의 차이, 175초. 지적 2개.
+
+| 지적한 도구 | 곳 | 내용 | 판정 | 확인한 것 / 부적합 이유 |
+|---|---|---|---|---|
+| Claude Code | scripts/check.sh:38 | `package.json` 만 지워진 템플릿을 검사 없이 통과시킨다. 앞의 반영이 만든 문제다 | 적합 | `node_modules` 말고 남은 것이 있는지로 본다. 더한 `test_template_without_package_json_fails` 는 고치기 전 스크립트에서 "결과: pass" 로 실패했고 고친 뒤 통과 |
+| Claude Code | scripts/tests/check.test.sh:88, 91 | 실패를 본 기록이 없는 기대 둘 | 적합 | 확인한 쪽이 깨뜨려 보았다: 파일 경로를 틀리게 하면 `test_changed_file_outside_tsconfig_passes`, 새 파일 찾기를 지우면 `new-file.ts` 기대가 실패 |
+
+반영 뒤: `scripts/tests/check.test.sh` 14개 통과. 두 명령 통과(달라진 템플릿 없음).

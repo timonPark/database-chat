@@ -30,7 +30,7 @@
 | 결정 기록 | `docs/adr/` |
 | 확인하지 못한 사실 | `docs/windows-platform-spec.md` 의 "10. 미해결" |
 | worktree 준비 | `npm ci && find "<원래 폴더>/work_history" -maxdepth 1 -name '[0-9][0-9][0-9]-*.md' -exec cp {} work_history/ \;` |
-| 실행과 검사 | `npm run build` |
+| 실행과 검사 | `scripts/check.sh && scripts/check.sh templates` |
 | 확인용 서버 | `scripts/dev-servers.sh start <llm>-<db>` / `scripts/dev-servers.sh stop`. Mac 템플릿만 띄운다. worktree 를 지우기 전에 `stop` 한다 |
 | 코드 규칙 | `docs/issue-workflow/code-rules.md` 와 이 문서의 "코드 규칙" 절 |
 | 사용자만 정하는 것 | 지원할 provider·DB·OS, 채팅 화면의 흐름과 문구, 인증 방식, LLM 에 보내는 정보의 범위, Mac 과 Windows 를 한 이슈에서 함께 고칠지 |
@@ -48,6 +48,7 @@
 - **단순함이 먼저다.** 문제를 푸는 최소한의 코드만 쓴다. 요청하지 않은 기능·설정 옵션, 한 번 쓰는 코드의 추상화, 일어날 수 없는 상황의 오류 처리를 만들지 않는다. 200줄이 50줄로 되면 다시 쓴다.
 - **외과적으로 수정한다.** 바뀐 모든 줄이 요청과 직접 이어져야 한다. 인접한 코드·주석·서식을 "개선"하지 않고, 기존 스타일을 맞춘다. 관련 없는 죽은 코드는 지우지 않고 알린다. 내 변경 때문에 안 쓰게 된 import·변수·함수는 지운다.
 - **위험도 라벨.** ① 파급 범위, ② 변경 주기(오래 안정적이던 핵심 코드인지), ③ 민감도(provider 인증, DB 자격증명, 서버 내부 엔드포인트) 가운데 해당하는 개수로 PR 에 `risk:low`(1), `risk:medium`(2), `risk:high`(3) 를 붙인다. 근거는 PR 의 "지금 머지하면 생기는 위험"에 적는다. 참고용이며 작업이나 머지를 막지 않는다.
+- 템플릿의 동작을 바꾼 이슈는 고친 템플릿으로 새로 스캐폴드한 앱에서 `docs/test-cases/run-cases.mjs` 도 돌린다.
 - 문서끼리 어긋나면 임의로 정하지 않고 사용자에게 알린다.
 
 ## LLM provider 인증

@@ -256,7 +256,7 @@ Docker 모드 + 샘플 데이터 선택 시 스캐폴더가 `addSeedScript()` �
 ## 11. 표준 입력이 파이프이면 CLI 의 질문 화면이 뜨지 않는다
 
 ### 특성
-Windows 에서 표준 입력으로 파이프를 주고 CLI(`dist/index.js`)를 돌리면 첫 질문에서 `TTY initialization failed: uv_tty_init returned EBADF` 로 끝난다(종료 코드 1). 2026-12-24 에 Windows 11, Node v26.15.0, Git Bash 에서 확인했다. Linux(CI)에서는 같은 방법으로 시작 화면이 나온다.
+Windows 에서 표준 입력으로 파이프를 주고 CLI(`dist/index.js`)를 돌리면 첫 질문에서 `TTY initialization failed: uv_tty_init returned EBADF` 로 끝난다(종료 코드 1). 2026-12-24 에 Windows 11, Node v26.15.0, Git Bash 에서 확인했다. 배너(`create-database-chat`)까지는 나온다. Mac 과 Linux 에서는 첫 질문까지 나오고 0 으로 끝난다(`work_history/0288-check-script.md`, CI).
 
 ### 영향
 `scripts/check.sh` 는 빈 파이프로 시작 화면을 확인하므로 Windows 에서 실패한다. 빌드와 실행 권한 확인은 지난다. 터미널에서 직접 실행하는 사용자에게는 영향이 없다.

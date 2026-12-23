@@ -95,3 +95,15 @@ FIX. 이슈의 라벨과 같다.
 - 두 서버를 Mac 의 MySQL 에 붙여 `1.0INTO OUTFILE`, `into  outfile`, `LOAD DATA` 400, `SELECT`, `WITH` 200.
 - `run-cases.mjs --skip-chat` 두 템플릿 모두 12 통과. 프롬프트는 검토 뒤에 바뀌지 않아 자연어 케이스는 다시 돌리지 않았다.
 뒤에 바뀐 것의 확인을 맡긴다. 단계가 끝나지 않음.
+
+### 2026-12-24 00:32 after 1. 테스트·검사와 검토
+
+뒤에 바뀐 것의 확인: Claude Code 서브에이전트(Claude Opus 5.6, claude-opus-5-6), 커밋 7ed22b89dba7ecc2d362dbae6b5df44d40584ff4. 걸린 시간은 받지 못함. 낮음 3개이고 코드 지적은 없다. 테스트 26 통과와 새 테스트 4개가 앞 커밋에서 실패하는 것을 확인받았다.
+
+| 지적한 도구 | 곳 | 내용 | 판정 | 확인한 것 / 부적합 이유 |
+|---|---|---|---|---|
+| Claude Code | docs/windows-platform-spec.md:259 | Windows 에서도 배너는 나온다. 차이는 첫 질문과 종료 코드다 | 적합, 반영 | FIX 3 에서 돌린 출력에도 배너가 있다. 문장을 고침 |
+| Claude Code | 2. database/MySQL/query.md:33 | 예시 차단식이 `1.0INTO OUTFILE` 을 놓치는 예전 식이다 | 적합, 반영 | 새 템플릿이 베끼는 예시라 두 템플릿의 식으로 바꿈. before 6 의 "문서를 고치지 않는다"를 이 한 줄만 바꿈 |
+| Claude Code | 이 기록의 검토 표 첫 행 | 다른 MySQL 템플릿 넷을 알린다는 말이 없다 | 적합, 여기서 바로잡음 | Mac 셋과 Windows gemini-mysql 은 `1.0INTO OUTFILE` 을 막지 않는다. PR 확인에서 알린다. FIX 2 의 "Windows gemini-mysql 의 것과 같다"는 첫 커밋까지만 맞다 |
+
+바뀐 것은 문서뿐이라 테스트는 다시 돌리지 않았다. 이 차이를 한 번 더 확인받는다. 단계가 끝나지 않음.

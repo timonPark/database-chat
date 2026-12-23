@@ -256,16 +256,20 @@ Docker 모드 + 샘플 데이터 선택 시 스캐폴더가 `addSeedScript()` �
 ## 11. 표준 입력이 파이프이면 CLI 의 질문 화면이 뜨지 않는다
 
 ### 특성
-Windows 에서 표준 입력으로 파이프를 주고 CLI(`dist/index.js`)를 돌리면 첫 질문에서 `TTY initialization failed: uv_tty_init returned EBADF` 로 끝난다(종료 코드 1). 2026-12-24 에 Windows 11, Node v26.15.0, Git Bash 에서 확인했다. 배너(`create-database-chat`)까지는 나온다. Mac 과 Linux 에서는 첫 질문까지 나오고 0 으로 끝난다(`work_history/0288-check-script.md`, CI).
+Windows 에서 표준 입력으로 파이프를 주고 CLI(`dist/index.js`)를 돌리면 첫 질문에서 `TTY initialization failed: uv_tty_init returned EBADF` 로 끝난다(종료 코드 1). 2026-12-24 에 Windows 11, Node v26.15.0, Git Bash 에서 확인했다. 배너(`create-database-chat`)까지는 나온다. Mac 과 Linux 에서는 0 으로 끝난다(Mac 은 `work_history/0288-check-script.md`, Linux 는 CI).
 
 ### 영향
-`scripts/check.sh` 는 빈 파이프로 시작 화면을 확인하므로 Windows 에서 실패한다. 빌드와 실행 권한 확인은 지난다. 터미널에서 직접 실행하는 사용자에게는 영향이 없다.
+`scripts/check.sh` 는 빈 파이프로 시작 화면을 확인하므로 Windows 에서는 이름까지만 볼 수 있다. 터미널에서 직접 실행하는 사용자에게는 영향이 없다.
+
+같은 스크립트를 Git Bash 에서 돌릴 때 다른 것이 둘 더 있다.
+- `chmod -x` 를 해도 셔뱅이 있는 파일은 `[ -x ]` 가 참이라, 실행 권한 누락을 잡지 못한다.
+- `perl` 의 `alarm` 뒤에 셔뱅(`#!/usr/bin/env node`)이 있는 파일을 `exec` 하면 제한 시간이 지나도 끊기지 않는다. `node <파일>` 로 바로 띄우면 끊긴다. Git Bash 의 `timeout` 은 어느 쪽이든 끊는다.
 
 ### 규칙
-Windows 에서 CLI 를 자동으로 돌려 볼 때는 파이프 대신 가상 터미널(ConPTY)을 쓴다. `scripts/check.sh` 의 대응은 아직 정하지 않았다.
+`scripts/check.sh` 는 Windows 에서만, 이름이 나왔고 이 오류 하나로 끝났을 때(종료 코드 1) 통과로 본다. 첫 질문과 실행 권한은 확인하지 못했다고 출력한다. 시간 제한은 Windows 면 `timeout`, 아니면 `perl` 로 건다. 첫 질문 뒤까지 자동으로 돌려 볼 때는 파이프 대신 가상 터미널(ConPTY)을 쓴다.
 
 ### 레퍼런스 구현
-없음.
+`scripts/check.sh` 의 `on_windows`, `with_time_limit`, `ended_by_windows_pipe`. 테스트는 `scripts/tests/check.test.sh`.
 
 ### 검증 방법
 Git Bash 에서 `npm run build` 뒤 빈 폴더로 가서 `: | node <저장소>/dist/index.js` 를 돌리면 위 오류가 나온다. `node-pty` 로 띄우면 프로젝트 생성까지 된다.

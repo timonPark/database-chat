@@ -81,3 +81,18 @@ CHORE. 이슈의 라벨과 같다.
 - `scripts/check.sh` 통과(0), `scripts/check.sh templates` 통과(0, 달라진 템플릿 없음). 건너뛴 테스트 없음.
 - 지우거나 이름을 바꾼 것 없음. 이슈의 내놓는 것은 "없음". 더한 결정 기록과 용어 없음.
 - 단계가 끝나지 않음.
+
+### 2026-12-23 17:59 after 1. 테스트·검사와 검토
+
+검토: 새 서브에이전트(Claude Opus 5.6), 검토한 커밋 23aba1dc79a70162ee56af4f0c5689ec41522039, 약 1분 5초. 지적 6개(1부에서 짐작한 곳은 지적 2, 3, 4 와 같다).
+
+| 지적한 도구 | 곳 | 내용 | 판정 | 확인한 것 / 부적합 이유 |
+|---|---|---|---|---|
+| Claude Code | work_history/0265-ci-check.md:53 | 되돌린 커밋이 푸시 전이라 GitHub 에서 다시 통과하는 것을 보지 못했고, 기록에 그 말이 없다 | 적합 | 사실이다. 검토 전에는 푸시하지 않는 순서라서다. after 2 에서 푸시한 뒤 확인해 적는다 |
+| Claude Code | CLAUDE.md:72 | 실행이 시작되기 전과 실행되지 않은 것을 `gh pr checks` 로 구별할 수 없다 | 적합 | "no checks reported" 면 잠시 뒤 다시 보고, `paths` 로 판단하게 했다 |
+| Claude Code | CLAUDE.md:72 | CI 가 실패했을 때 할 일이 없다 | 적합 | "실패하면 고치고 다시 확인한다"를 더했다 |
+| Claude Code | CLAUDE.md:72 | "리뷰를 요청"이 하네스의 "PR 확인"과 다른 말이다 | 적합 | "PR 확인을 받는다"로 바꿨다 |
+| Claude Code | .github/workflows/check.yml:13 | `main` 푸시의 실패를 누가 볼지 정해져 있지 않다 | 규칙은 부적합, 이번 확인은 적합 | 이슈가 정한 규칙은 PR 만 말한다. 이번 머지 뒤의 `main` 실행은 직접 보고 최종 기록에 적는다 |
+| Claude Code | work_history/0265-ci-check.md:20, 65 | 커밋 해시를 줄여 적었다 | 적합 | c0c5516 의 전체 값은 c0c5516371334ee69f47f60f45211156949c44a6. a21ca61 은 CHORE 2 에 있다 |
+
+반영 뒤: `scripts/check.sh`, `scripts/check.sh templates` 통과(달라진 템플릿 없음). `CLAUDE.md` 합계 150줄. 되돌린 뒤의 GitHub 통과는 아직 확인하지 못함.

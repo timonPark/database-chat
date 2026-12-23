@@ -6,6 +6,7 @@ import { existsSync, readFileSync, writeFileSync, chmodSync, copyFileSync } from
 import { execSync, spawnSync } from 'child_process';
 import path from 'path';
 import { fileURLToPath } from 'url';
+import { toCrlf, toLf, writeTemplateBatFiles } from './line-endings.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const TEMPLATES_DIR = path.join(__dirname, '..', 'templates');
@@ -144,7 +145,7 @@ async function generateSeedScript(targetDir: string, database: string, projectNa
   await mkdir(scriptsDir, { recursive: true });
   await writeFile(
     path.join(scriptsDir, 'seed.sh'),
-    scriptRaw.replaceAll('{{PROJECT_NAME}}', projectName),
+    toLf(scriptRaw).replaceAll('{{PROJECT_NAME}}', projectName),
   );
 
   // MongoDB: index.md / collection-mapping.md 는 하드코딩된 시드를 두지 않는다.
@@ -1687,7 +1688,7 @@ async function generateInstallScripts(
   const sh  = buildInstallSh(projectName, provider, database, dbMode);
   const bat = buildInstallBat(projectName, provider, database, dbMode);
   await writeFile(path.join(targetDir, 'install.sh'),  sh,  { mode: 0o755 });
-  await writeFile(path.join(targetDir, 'install.bat'), bat);
+  await writeFile(path.join(targetDir, 'install.bat'), toCrlf(bat));
 }
 
 function buildStartSh(projectName: string): string {
@@ -1732,7 +1733,7 @@ pause
 
 async function generateStartScripts(targetDir: string, projectName: string): Promise<void> {
   await writeFile(path.join(targetDir, 'start.sh'),  buildStartSh(projectName),  { mode: 0o755 });
-  await writeFile(path.join(targetDir, 'start.bat'), buildStartBat(projectName));
+  await writeFile(path.join(targetDir, 'start.bat'), toCrlf(buildStartBat(projectName)));
 }
 
 function buildDockerSeedPrompt(withSeed: boolean, pm: PackageManager = 'npm'): string {
@@ -2188,6 +2189,8 @@ async function main(): Promise<void> {
     // 템플릿 폴더 기준 상대 경로로만 검사 (npx 로 설치된 경로 자체에 node_modules 가 들어 있다)
     filter: (srcPath) => !path.relative(templateDir, srcPath).split(path.sep).includes('node_modules'),
   });
+
+  await writeTemplateBatFiles(templateDir, targetDir);
 
   // _gitignore → .gitignore (git이 template 내 .gitignore를 무시하는 문제 회피)
   const gitignoreSrc = path.join(targetDir, '_gitignore');

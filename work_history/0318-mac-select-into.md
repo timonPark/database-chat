@@ -7,12 +7,13 @@
 | 이슈 카테고리 | FIX |
 | 시작 시간 | 2026-12-24 06:26 |
 | 완료 시간 | |
-| PR | |
+| PR | https://github.com/timonPark/database-chat/pull/325 |
 
 ## 중단
 
 | 중단 시간 | 중단 사유 | 재개 시간 |
 |---|---|---|
+| 2026-12-24 08:00 | PR 확인 대기 | |
 
 ## 이력
 
@@ -97,3 +98,7 @@ FIX 3 의 "실제 DB 조회도 돌리지 않았다"는 이 항목으로 바뀐�
 
 새 서브에이전트(Claude Opus 5.6)가 `644b97dfe3d723cc26c193e258d4e3f8e39f6358` 과 `019f6ed56069cd37cd2fc4beb202fce335226dc6` 의 차이와 실제 DB 보고서를 읽었다. 지적 없음. 걸린 시간은 받지 못했다. 테스트는 다시 돌리지 않았다.
 권한 한 줄을 여기 더한다: 실제 DB 조회에 쓴 Mac 템플릿 복사본에는 #317, #319 때 Windows 앱에서 만든 `tables`, `index.md`, `table-mapping.md` 를 넣었다. Mac 앱의 스키마 추출은 돌리지 않았다.
+
+### 2026-12-24 08:00 after 2. 커밋 · 푸시 · PR
+
+PR https://github.com/timonPark/database-chat/pull/325 를 만들었다. 바뀐 파일이 워크플로의 `paths` 에 들지 않아 CI 는 돌지 않는다. 뒤에 바뀐 것의 확인은 약 46초 걸렸다.

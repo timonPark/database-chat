@@ -1,0 +1,72 @@
+# #318 Mac 의 PostgreSQL, MSSQL 에서 테이블을 만드는 SELECT INTO 막기
+
+| 항목 | 값 |
+|---|---|
+| 이슈 | https://github.com/timonPark/database-chat/issues/318 |
+| 브랜치 | issue/318-mac-select-into |
+| 이슈 카테고리 | FIX |
+| 시작 시간 | 2026-12-24 06:26 |
+| 완료 시간 | |
+| PR | |
+
+## 중단
+
+| 중단 시간 | 중단 사유 | 재개 시간 |
+|---|---|---|
+
+## 이력
+
+### 2026-12-24 06:26 before 5. 이슈 기록 생성 · 진행 표시
+
+1~4 단계: 에픽 #316 의 하위 이슈다. 사용자가 "적절만 이슈에 등록하시고 바로 작업진행해주세요"라고 했고, #317, #319, #321 을 머지하면 이어서 시작한다고 알린 뒤 머지 승인을 받아 시작했다. 막는 이슈가 없다. 원래 폴더는 `C:/Project/database-chat`. worktree 준비는 `npm ci` 종료 코드 0, `git status --short` 가 비었다.
+#318 과 #320 은 고치는 파일이 겹치지 않아 한 세션에서 worktree 를 나눠 함께 처리한다.
+GitHub 프로젝트 설정이 `없음` 이라 진행 표시는 건너뛰었다. 작업 PC 는 Windows 11 이라 Mac 에서는 돌릴 수 없다.
+
+### 2026-12-24 06:26 before 6. 브레인스토밍
+
+- 되짚기: Mac 의 PostgreSQL, MSSQL 템플릿 여섯은 `SELECT * INTO new_t FROM t` 를 막지 않는다. #317 이 Windows 에서 고친 것과 같은 빈틈이다.
+- 닿는 곳: 여섯 `server.ts` 의 `BLOCKED_SQL_KEYWORDS` 와 시스템 프롬프트 금지 목록. `/chat` 과 `/db-query` 는 모두 `executeSqlInternal` → `validateSql` 을 지난다(코드로 확인).
+- 이슈에 없던 것: MSSQL 의 숫자에 붙은 다른 금지 키워드(`SELECT 1DELETE FROM t`)와 PostgreSQL 의 `COPY` 우회도 같은 식에 있다. #317 에서 함께 고쳤고, Mac 도 여기서 막겠다고 PR 확인에서 사용자에게 알렸다.
+- 여쭐 것: 없음. 용어집, 결정 기록과 어긋나는 것 없음.
+- 구현 방법: Windows 템플릿의 차단식과 주석, 프롬프트를 그대로 쓴다.
+- 만들 것: 차단식과 프롬프트, `scripts/tests/select-into.test.mjs` 의 템플릿 목록에 `mac/` 여섯. 내놓는 것: 없음.
+- 만들지 않을 것: Windows 템플릿, MySQL(#320), Oracle, MongoDB, 데이터를 바꾸는 함수를 부르는 `SELECT`.
+- 완료 기준: 이슈의 넷.
+- 확인 수단: 가짜 DB 를 쓰는 위 테스트를 이 PC(Windows 11)에서 돌린다. Mac 템플릿의 서버가 이 PC 에서도 뜨는지는 FIX 1 에서 본다. Mac 에서 돌리는 것과, Mac 에서 새로 만든 앱의 `run-cases.mjs` 는 이 PC 에서 할 수 없어 확인하지 못한 것으로 적는다.
+- 카테고리: FIX.
+
+### 2026-12-24 06:26 before 7. 이슈 카테고리 확정
+
+FIX. 등록 때 붙은 것과 같다.
+
+### 2026-12-24 06:27 before 8. 과거 기록 확인
+
+`0317-windows-select-into.md`(FIX): 같은 버그를 Windows 에서 고친 기록. 차단식, 프롬프트, 테스트를 그대로 이어 쓴다. 검토가 찾은 숫자에 붙은 다른 키워드와 `COPY` 우회도 함께 가져온다. `0306-block-mysql-file-write.md`(FIX): 테스트 구조의 처음.
+
+### 2026-12-24 06:27 before 9. 플랜 작성
+
+1. 테스트의 템플릿 목록에 `mac/` 여섯을 더해 고치기 전에 돌린다. 확인: 막을 쿼리는 실패, 조회는 통과. Windows 여섯은 모두 통과.
+2. 여섯 템플릿의 차단식과 프롬프트를 고친다. 확인: 같은 테스트가 모두 통과, 여섯 프롬프트에 `INTO`, 그 줄이 같은 provider 의 Windows 템플릿과 같음.
+3. `scripts/check.sh && scripts/check.sh templates`. 확인: 둘 다 통과. Mac 실행과 `run-cases.mjs` 는 확인하지 못함으로 적는다.
+
+### 2026-12-24 06:28 FIX 1. 버그 재현
+
+이슈가 테스트로 재현하라고 해 멈추지 않았다. 템플릿 목록에 `mac/` 여섯을 더해 고치기 전에 돌렸다(Windows 11, Node v26.15.0, 93초): 186건 중 111 통과, 75 실패, 건너뜀 0.
+실패 75건은 Mac PostgreSQL 셋의 막을 쿼리 12건씩과 Mac MSSQL 셋의 13건씩으로, 막을 쿼리 전부다. Mac 의 조회 18건과 Windows 93건은 통과했다. Mac 템플릿의 서버는 이 PC 에서도 뜬다.
+
+### 2026-12-24 06:32 FIX 2. 코드 수정
+
+Mac 여섯 템플릿의 차단식과 주석, 프롬프트 금지 줄을 같은 provider 의 Windows 템플릿에서 그대로 옮겼다. 차이는 템플릿마다 세 줄(프롬프트의 `· INTO`, 주석, 차단식)뿐이다. Mac MSSQL 의 `result.columns` 타입은 이미 넓혀져 있어 고칠 것이 없다.
+같은 테스트: 186건 중 186 통과, 0 실패, 건너뜀 0(84초).
+
+### 2026-12-24 06:32 FIX 3. 테스트 · 검사 통과
+
+Windows 11, Node v26.15.0 에서 돌렸다.
+- `node --test scripts/tests/select-into.test.mjs`: 186건 중 186 통과, 건너뜀 0. 고치기 전에는 75 실패.
+- `scripts/check.sh`: 종료 0. `scripts/check.sh templates`: Mac 여섯 모두 통과.
+
+확인하지 못함: 실제 Mac 에서는 아무것도 돌리지 않았다. 새로 만든 Mac 앱의 `run-cases.mjs` 와 실제 DB 조회도 돌리지 않았다. 플랜의 조건은 이것을 뺀 나머지를 채웠다.
+
+### 2026-12-24 06:32 after 1. 테스트 · 검사
+
+검사 결과는 FIX 3 과 같다. 완료 기준: 1, 2 는 `/db-query` 테스트로 채움. 3 은 여섯 프롬프트에서 확인. 4 는 Windows 11 에서만 확인했다고 적음. `/chat` 이 같은 `validateSql` 을 지나는 것은 코드로만 확인했다. 지우거나 이름을 바꾼 것은 없다.

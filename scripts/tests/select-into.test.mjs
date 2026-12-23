@@ -16,6 +16,8 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
 const TEMPLATES = [
   'windows/claude-postgresql', 'windows/codex-postgresql', 'windows/gemini-postgresql',
   'windows/claude-mssql', 'windows/codex-mssql', 'windows/gemini-mssql',
+  'mac/claude-postgresql', 'mac/codex-postgresql', 'mac/gemini-postgresql',
+  'mac/claude-mssql', 'mac/codex-mssql', 'mac/gemini-mssql',
 ];
 const TABLE_WRITES = [
   'SELECT * INTO new_t FROM item',

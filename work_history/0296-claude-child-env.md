@@ -80,3 +80,15 @@ FIX. 이슈에 붙은 것과 같다.
 ### 2026-12-23 17:36 after 1. 테스트·검사와 검토
 
 위 검사가 통과했고 건너뛴 테스트는 없다. 지우거나 이름을 바꾼 것은 없다. 커밋하고 독립 검토를 받는다.
+
+### 2026-12-23 17:38 after 1. 검토 결과 반영
+
+독립 검토(Claude Opus 5.6, 새 서브에이전트, 91초): 높음 0, 중간 0, 낮음 2.
+
+| 지적한 도구 | 곳 | 내용 | 판정 | 확인한 것 / 부적합 이유 |
+|---|---|---|---|---|
+| Claude Code | `scripts/tests/claude-child-env.test.sh` | 셸에 `CLAUDE_MODEL` 이나 다른 `DB_*` 가 있으면 코드가 맞아도 실패 | 적합, 고침 | `CLAUDE_MODEL=other DB_SERVICE_NAME=x` 로 돌려 8개 통과 |
+| Claude Code | 같은 파일 | 함수 밖 코드가 20줄을 넘음 | 적합, 고침 | `report`, `run_all` 로 나눔 |
+
+- 8개를 동시에 돌게 했다. 첫 시도는 `DB_*` 를 지우며 테스트의 `DB_SETTINGS` 까지 지워 실패했고 이름을 `FAKE_CONNECTION` 으로 바꿨다
+- 다시 돌림: 테스트 8개 통과, `origin/main` 의 스크립트로는 8개 실패, `scripts/check.sh` 와 `scripts/check.sh templates` 통과

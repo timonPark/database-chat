@@ -9,7 +9,7 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 WORK=$(mktemp -d)
 trap 'rm -rf "$WORK"' EXIT
 
-DB_SETTINGS='DB_HOST=fake-host
+FAKE_CONNECTION='DB_HOST=fake-host
 DB_PORT=1
 DB_DATABASE=fake-db
 DB_USER_NAME=fake-user
@@ -35,7 +35,7 @@ write_dotenv_stub() {
 make_project() {
   mkdir -p "$1/collections"
   write_dotenv_stub "$1"
-  printf '%s\nCLAUDE_MODEL=fake-model\n' "$DB_SETTINGS" >"$1/.env"
+  printf '%s\nCLAUDE_MODEL=fake-model\n' "$FAKE_CONNECTION" >"$1/.env"
   printf '# users\n\n| 필드 | 타입 | 설명 |\n|---|---|---|\n| _id | ObjectId | id |\n' >"$1/collections/users.md"
   echo '# index' >"$1/index.md"
   echo '# mapping' >"$1/collection-mapping.md"
@@ -53,23 +53,36 @@ check_script() {
   cp "$ROOT/$1" "$project/script.ts"
   cd "$project" || return 1
   if [ "$2" = exported ]; then
-    while read -r setting; do export "${setting?}"; done <<<"$DB_SETTINGS"
+    while read -r setting; do export "${setting?}"; done <<<"$FAKE_CONNECTION"
   fi
   run_script || { echo "스크립트가 실패함"; cat output; return 1; }
   grep -q '^CLAUDE_MODEL=fake-model$' received-env || { echo "가짜 claude 가 환경변수를 받지 못함"; cat output; return 1; }
   ! grep '^DB_' received-env
 }
 
-write_fake_claude
-failed=0
-for script in {seeds/mongodb,templates/windows/claude-mongodb/scripts}/generate-{index,erd}.ts; do
-  for source in env-file exported; do
-    if result=$(check_script "$script" "$source"); then
-      echo "통과: $script ($source)"
-    else
-      printf '실패: %s (%s)\n%s\n' "$script" "$source" "$result"
-      failed=1
-    fi
+report() {
+  local result
+  if result=$(check_script "$1" "$2"); then
+    echo "통과: $1 ($2)"
+  else
+    printf '실패: %s (%s)\n%s\n' "$1" "$2" "$result"
+    return 1
+  fi
+}
+
+run_all() {
+  local script source pid failed=0 pids=()
+  for script in {seeds/mongodb,templates/windows/claude-mongodb/scripts}/generate-{index,erd}.ts; do
+    for source in env-file exported; do
+      report "$script" "$source" &
+      pids+=("$!")
+    done
   done
-done
-exit "$failed"
+  for pid in "${pids[@]}"; do wait "$pid" || failed=1; done
+  return "$failed"
+}
+
+# 돌리는 사람의 셸에 있는 값이 결과를 바꾸지 않게 한다
+unset CLAUDE_MODEL "${!DB_@}"
+write_fake_claude
+run_all

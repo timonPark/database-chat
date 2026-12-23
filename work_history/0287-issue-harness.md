@@ -7,12 +7,13 @@
 | 이슈 카테고리 | CHORE |
 | 시작 시간 | 2026-12-23 14:54 |
 | 완료 시간 | |
-| PR | |
+| PR | https://github.com/timonPark/database-chat/pull/292 |
 
 ## 중단
 
 | 중단 시간 | 중단 사유 | 재개 시간 |
 |---|---|---|
+| 2026-12-23 15:04 | PR 확인을 기다림 | |
 
 ## 이력
 
@@ -145,3 +146,7 @@ CHORE. 이슈의 라벨과 같다.
 
 - 원래 폴더와 worktree 의 `bin/gh` 가 함께 PATH 에 들어가면 서로를 진짜 gh 로 골라 끝없이 부를 수 있다. 머지와 pull 뒤, worktree 를 지우기 전에 훅이 같은 환경 파일로 다시 돌 때다. 추천: 머지 전에 고친다(`bin/gh` 가 모든 `/.claude/hooks/bin/gh` 를 건너뛰게).
 - 원래 폴더에 훅이 아직 없어서, #287 worktree 에서 지금 시작한 세션은 worktree 를 지우면 push 가 실패할 수 있다. 머지 뒤 원래 폴더를 pull 하고 시작한 세션부터는 해당하지 않는다. 추천: 그대로 둔다. 이 이슈의 정리는 원래 폴더의 세션에서 한다.
+
+### 2026-12-23 15:04 after 2. 커밋 · 푸시 · PR
+
+푸시하고 PR 을 만들었다: https://github.com/timonPark/database-chat/pull/292 (risk:medium)

@@ -7,7 +7,7 @@
 | 이슈 카테고리 | FIX |
 | 시작 시간 | 2026-12-24 00:12 |
 | 완료 시간 | |
-| PR | |
+| PR | https://github.com/timonPark/database-chat/pull/315 |
 
 ## 중단
 
@@ -116,3 +116,7 @@ FIX. 이슈의 라벨과 같다.
 |---|---|---|---|---|
 | Claude Code | 2. database/MySQL/query.md:33 | 예시 차단식의 `INTO` 앞에 `\b` 가 없는 이유가 문서에 없다. 5행의 기준 구현 경로는 전부터 낡았다 | 적합, 반영하지 않음 | 이유는 두 템플릿의 주석에 있다 |
 | Claude Code | docs/windows-platform-spec.md:259 | Linux 에서 첫 질문까지 나온다는 것은 CI 가 확인하지 않는다 | 적합, 반영하지 않음 | `scripts/check.sh` 는 종료 코드와 `create-database-chat` 만 본다 |
+
+### 2026-12-24 00:34 after 2. 커밋 · 푸시 · PR
+
+PR https://github.com/timonPark/database-chat/pull/315 을 만들었다. 라벨 `risk:low`(서버 내부 엔드포인트의 검사에 닿음). 처음 쓴 본문의 "5개 반영, 1개 바로잡음"은 틀려 "4개 반영, 2개 바로잡음"으로 고쳤다.

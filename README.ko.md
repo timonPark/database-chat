@@ -20,16 +20,16 @@ $ npx create-database-chat my-app
 ```
 사용자 자연어 입력
        ↓
-   LLM (Claude 등)
-       ↓  curl로 내부 API 호출
-  Express 서버
-       ↓
+  Express 서버  ── 질문 + 스키마 설명 ──→  LLM (Claude 등)
+       ↑                                      │
+       └────────── 쿼리 JSON (텍스트) ────────┘
+       ↓  서버가 JSON 을 읽어 검사하고 실행
    데이터베이스
        ↓
-  HTML 채팅 UI 출력
+  HTML 채팅 UI 에 결과 표시
 ```
 
-LLM은 직접 DB에 접근하지 않고 서버 내부 HTTP 엔드포인트(`/db-query`, `/db-aggregate`)에 curl로 요청합니다. DB 자격증명이 LLM에 노출되지 않으며, 커넥션 풀도 서버가 관리합니다.
+LLM은 쿼리만 쓰고, 실행은 서버가 합니다. LLM은 도구나 명령을 쓰지 않고 쿼리를 담은 JSON 텍스트 하나만 출력하며, 서버가 그 텍스트를 읽어 DB를 조회하고 결과를 화면에 바로 보냅니다. DB 자격증명과 조회한 데이터 행은 LLM에 전달되지 않으며, 커넥션 풀도 서버가 관리합니다.
 
 ---
 
@@ -40,7 +40,7 @@ LLM은 직접 DB에 접근하지 않고 서버 내부 HTTP 엔드포인트(`/db-
 - **OS: macOS, Windows (설정 필요), Linux**
   - 🪟 **Windows 사용자**: [Windows 환경설정 가이드](./WINDOWS_SETUP.ko.md)를 참고하세요. (PowerShell 실행 정책 및 환경변수 설정)
 - macOS / Linux: Node.js 22.13 이상 (채팅 히스토리가 Node 내장 `node:sqlite` 를 쓰므로 컴파일할 네이티브 모듈이 없고 Node 상한 버전도 없습니다). Windows: [Windows 환경설정 가이드](./WINDOWS_SETUP.ko.md) 참고.
-- **구독 플랜으로 사전 로그인된 provider CLI** — Claude Code (Claude), `codex` (ChatGPT), `agy` (Antigravity) 중 하나. 서버 실행 전에 동일 사용자 계정에서 `claude login` / `codex login` / `agy login` 을 **한 번** 실행해두면 됩니다. Node.js 서버가 CLI 를 `spawn` 할 때 사용자 홈의 로그인 세션 (`~/.claude/`, `~/.codex/`, `~/.antigravity/`) 을 자연스럽게 상속받아 동작하며, API 키·요청별 토큰은 필요하지 않습니다. 종량제 API 는 지원하지 않습니다.
+- **구독 플랜으로 사전 로그인된 provider CLI** — Claude Code (Claude), `codex` (ChatGPT), `agy` (Antigravity) 중 하나. 서버 실행 전에 동일 사용자 계정에서 `claude auth login` / `codex login` / `agy login` 을 **한 번** 실행해두면 됩니다. Node.js 서버가 CLI 를 `spawn` 할 때 그 계정의 로그인 세션을 그대로 사용해 동작하며, API 키·요청별 토큰은 필요하지 않습니다. 종량제 API 는 지원하지 않습니다.
 - 연결할 데이터베이스
 
 ### 프로젝트 생성
@@ -49,7 +49,7 @@ LLM은 직접 DB에 접근하지 않고 서버 내부 HTTP 엔드포인트(`/db-
 npx create-database-chat my-app
 ```
 
-> **⚠️ 현재 npm에 배포된 0.1.0은 `dist/index.js`에 실행권한이 빠져 있어 위 명령이 `Permission denied`로 실패합니다.** 다음 패치가 배포되면 정상 동작합니다. 지금 바로 써 보려면 아래 소스 빌드 절차를 사용하세요.
+> **⚠️ 지금은 npm 에서 받을 수 없습니다.** npm 레지스트리에 `create-database-chat` 패키지가 없어(2026-12-23 확인) 위 명령은 실패합니다. 배포([#9](https://github.com/timonPark/database-chat/issues/9))되기 전까지는 아래 소스 빌드 절차를 사용하세요.
 
 ```bash
 git clone https://github.com/timonPark/database-chat.git
@@ -59,23 +59,28 @@ npm run build             # dist/index.js를 실행 가능한 상태로 생성
 node dist/index.js my-app
 ```
 
-대화형 프롬프트에서 LLM 제공자와 데이터베이스를 선택합니다.
+대화형 프롬프트에서 LLM 제공자, 데이터베이스, DB 연동 방식, 패키지 매니저를 선택합니다. Docker 를 고르면 샘플 데이터를 넣을지도 묻습니다.
 
 ```
 ┌  create-database-chat
 │
 ◆  LLM provider:
-│  ● Claude          Anthropic — docs.anthropic.com 에서 모델 목록 실시간 조회
-│  ○ Gemini          Google — `agy models` 로 모델 목록 실시간 조회
-│  ○ Codex           OpenAI — `~/.codex/models_cache.json` 에서 모델 목록 실시간 조회
+│  ● Claude
+│  ○ Gemini
+│  ○ Codex
 └
 
 ◆  Database:
-│  ● MongoDB          document
-│  ○ MySQL            relational
-│  ○ PostgreSQL      relational
-│  ○ Oracle           relational
-│  ○ MSSQL            relational
+│  ● MongoDB
+│  ○ MySQL
+│  ○ PostgreSQL
+│  ○ Oracle Database
+│  ○ Microsoft SQL Server
+└
+
+◆  DB 연동 방식:
+│  ● 기존 DB 연동
+│  ○ Docker로 새 DB 생성
 └
 
 ◆  Package manager:
@@ -93,11 +98,10 @@ cd my-app
 # (선택) 도커로 로컬 DB 기동
 docker compose -f docker/docker-compose.yml up -d
 
-# (선택) 샘플 데이터 마이그레이션
-#   PostgreSQL → dvdrental, Oracle → HR, MongoDB → sample.json 등
-npm run seed
+cp .env.example .env    # DB 접속 정보를 입력
 
-cp .env.example .env    # 이미 seed 를 돌렸다면 자동 채워짐
+# (선택) 샘플 데이터 마이그레이션 — 프로젝트 생성 때 샘플 데이터를 고른 경우
+npm run seed
 
 npm run schema
 # DB에 접속해 컬렉션(테이블) 목록·건수·필드를 추출하고
@@ -109,7 +113,7 @@ npm start
 
 > **`npm run schema` 동작 방식**
 > 1. `scripts/extract-schema.ts` — .env를 읽어 DB에 접속, 스키마 정보만 stdout 출력 (자격증명 미노출)
-> 2. `scripts/generate-schema.sh` — 출력된 스키마를 프롬프트에 주입해 LLM 호출
+> 2. `scripts/generate-schema.sh` (Windows 는 `generate-schema.ts`) — 출력된 스키마를 프롬프트에 주입해 LLM 호출
 > 3. LLM이 `index.md` / `collection-mapping.md` (SQL DB는 `table-mapping.md`) 생성
 
 ---
@@ -128,7 +132,7 @@ npm start
 | **Gemini** | ✅ | ✅ | ✅ | ✅ | ✅ |
 | **Codex**  | ✅ | ✅ | ✅ | ✅[^1] | ✅ |
 
-[^1]: Codex + Oracle: `docker-compose.yml`에서 `.env`로 자동 반영되는 값 목록에 Oracle의 `APP_USER` / `APP_USER_PASSWORD` / `DB_SERVICE_NAME=FREEPDB1`가 아직 포함돼 있지 않아 `docker compose up` 이후 `.env`를 수동 편집해야 합니다. `claude-oracle`도 동일한 갭입니다.
+[^1]: Oracle 은 어느 LLM 이든 `docker-compose.yml` 의 계정(`APP_USER` / `APP_USER_PASSWORD`)과 `DB_SERVICE_NAME=FREEPDB1` 이 `.env` 에 자동으로 들어가지 않습니다. 샘플 데이터를 넣으면 `npm run seed` 가 `hr` 계정으로 채워 주고, 넣지 않으면 `.env` 를 직접 편집해야 합니다.
 
 ### 기존 DB 연동 모드 (검증 완료)
 
@@ -149,16 +153,18 @@ npm start
 | DB | 샘플 세트 | 출처 |
 |---|---|---|
 | **PostgreSQL** | `dvdrental` (15 tables) | postgresqltutorial |
-| **MySQL** | `sample.sql` | 내장 |
+| **MySQL** | Sakila (16 tables) | [MySQL 공식 샘플](https://dev.mysql.com/doc/sakila/en/) |
 | **Oracle** | `HR` schema (7 tables) | [oracle/db-sample-schemas](https://github.com/oracle/db-sample-schemas) |
-| **MongoDB** | `sample.json` | 내장 |
-| **MSSQL** | (준비 중) | — |
+| **MongoDB** | Atlas Sample Datasets (`sample_data` DB 하나로 통합) | MongoDB Atlas |
+| **MSSQL** | `AdventureWorksLT2022` | [microsoft/sql-server-samples](https://github.com/microsoft/sql-server-samples) |
+
+샘플 데이터는 실행할 때 내려받으므로 인터넷 연결이 필요합니다.
 
 Oracle은 `gvenzl/oracle-free:23-slim` 을 사용하므로 Apple Silicon(arm64)에서도 네이티브로 동작합니다.
 
 ---
 
-## 생성된 프로젝트 구조 (claude-mongodb 기준)
+## 생성된 프로젝트 구조 (Mac 의 claude-mongodb 기준)
 
 ```
 my-app/
@@ -168,7 +174,9 @@ my-app/
 ├── scripts/
 │   ├── extract-schema.ts      # DB 접속 → 스키마 추출 (자격증명 LLM 미노출)
 │   ├── generate-schema-prompt.md  # LLM에게 전달할 인덱스 생성 프롬프트
-│   └── generate-schema.sh     # schema 추출 → LLM 호출 → 파일 생성 오케스트레이터
+│   ├── generate-schema.sh     # schema 추출 → LLM 호출 → 파일 생성 오케스트레이터
+│   ├── generate-erd.ts        # ERD 생성 (npm run erd)
+│   └── ...                    # 서버가 쓰는 모듈 (컬럼 매칭, 채팅 히스토리 등)
 ├── collections/               # 컬렉션별 필드 스키마 마크다운
 ├── index.md                   # 전체 컬렉션 목록 (npm run schema로 자동 생성)
 ├── collection-mapping.md      # 자연어 ↔ 컬렉션명 매핑 (npm run schema로 자동 생성)
@@ -184,11 +192,13 @@ my-app/
 |-----------|------|
 | `POST /chat` | LLM spawn, SSE 스트림으로 응답 |
 | `POST /chat/cancel` | 진행 중인 LLM 프로세스 중단 |
-| `POST /db-query` | 단순 조회 (LLM이 curl로 호출) |
-| `POST /db-aggregate` | 집계·조인 쿼리 (LLM이 curl로 호출) |
+| `POST /db-query` | 쿼리를 직접 실행 (테스트용. 화면과 LLM 은 부르지 않음) |
+| `POST /db-aggregate` | aggregate pipeline 을 직접 실행 (MongoDB 템플릿에만 있음) |
 | `POST /db-export` | 엑셀 내보내기용 전체 조회 |
 | `GET /meta` | 컬렉션 인덱스 최종 업데이트 시각 |
 | `GET /meta/table-info` | 컬렉션 목록 마크다운 (UI 모달용) |
+| `GET /meta/erd` | ERD (UI 모달용) |
+| `/sessions`, `/exports` | 채팅 세션과 엑셀 파일 보관 (Mac 템플릿에만 있음) |
 
 ---
 
@@ -203,14 +213,14 @@ my-app/
 | `DB_USER_NAME` | DB 계정명 | — |
 | `DB_USER_PASSWORD` | DB 비밀번호 | — |
 | `CLAUDE_MODEL` | 사용할 Claude 모델 (Claude 전용) | `claude-haiku-4-5-20251001` |
-| `CLAUDE_MAX_TURNS` | Claude 최대 턴 수 (Claude 전용) | `10` |
+| `CLAUDE_MAX_TURNS` | 현재 쓰이지 않음 — `.env.example` 에 남아 있지만 서버는 항상 1턴으로 실행 (Claude 전용) | `10` |
 | `CODEX_MODEL` | 사용할 Codex 모델 (Codex 전용) | `gpt-5.6-luna` |
-| `CODEX_CLI_PATH` | Codex CLI 바이너리 경로 — `PATH`에 없을 때 지정 (Codex 전용) | `/Applications/ChatGPT.app/Contents/Resources/codex` |
+| `CODEX_CLI_PATH` | Codex CLI 바이너리 경로 — `PATH`에 없을 때 지정 (Codex 전용) | — |
 | `GEMINI_MODEL` | 사용할 Gemini 모델 (Gemini 전용) | `gemini-3.8-flash-medium` |
 | `GEMINI_PRINT_TIMEOUT` | `agy --print-timeout` 값 (Gemini 전용) | `5m` |
-| `AGY_CLI_PATH` | Antigravity CLI(`agy`) 바이너리 경로 — `PATH`에 없을 때 지정 (Gemini 전용) | `/opt/homebrew/bin/agy` |
+| `AGY_CLI_PATH` | Antigravity CLI(`agy`) 바이너리 경로 — `PATH`에 없을 때 지정 (Gemini 전용) | — |
 
-> `npm run schema` 는 실행 시점에 지원 모델을 실시간 조회합니다 — Claude 는 `docs.anthropic.com` (현재 지원 섹션), Gemini 는 `agy models`, Codex 는 `~/.codex/models_cache.json` 사용. 위 `*_MODEL` 은 조회 실패 시 fallback 기본값입니다.
+> `npm run schema` 는 실행 시점에 지원 모델을 실시간 조회합니다 — Claude 는 `docs.anthropic.com` (현재 지원 섹션), Gemini 는 `agy models`, Codex 는 `~/.codex/models_cache.json` 사용. 위 `*_MODEL` 은 채팅 서버가 쓰는 모델입니다.
 
 ### DB별 차이
 
@@ -271,7 +281,7 @@ DB에 실제 접속해 컬렉션 목록·건수·필드를 추출한 뒤 LLM이 
 | `orders` | 주문, 구매, 결제 | `userId`, `amount`, `status` | 주문 내역 |
 ```
 
-개별 필드 상세 정보가 필요하면 `collections/<컬렉션명>.md`를 추가하면 LLM이 자동으로 읽습니다.
+개별 필드 상세 정보가 필요하면 `collections/<컬렉션명>.md`를 추가하세요. LLM이 파일을 여는 것이 아니라 서버가 읽어 결과 표의 컬럼 이름에 쓰고, Mac 템플릿은 필드 이름을 프롬프트에도 넣습니다.
 
 ---
 
@@ -284,22 +294,22 @@ docker compose -f docker/docker-compose.yml up -d
 npm run seed     # (선택) 샘플 데이터 마이그레이션
 ```
 
-`.env` 는 seed 스크립트가 접속 정보를 자동으로 채워줍니다. 원격 DB 를 사용한다면 `.env` 만 직접 수정하고 seed 는 건너뛰면 됩니다.
+`.env` 가 있으면 seed 스크립트가 DB 이름을 채워줍니다(MySQL·Oracle 은 계정도). 나머지 접속 정보는 `docker/docker-compose.yml` 의 값을 넣으세요. 원격 DB 를 사용한다면 `.env` 만 직접 수정하고 seed 는 건너뛰면 됩니다.
 
 ---
 
 ## 레퍼런스 문서 구조
 
 새 템플릿을 만들 때 참고하는 구성 요소 문서 폴더입니다.  
-LLM 제공자와 데이터베이스 각각의 구현 방법을 분리해 정리해두고, 이를 조합해 `templates/mac/<llm>-<db>/` (Windows 지원 도입 시 `templates/windows/<llm>-<db>/`) 를 완성합니다.
+LLM 제공자와 데이터베이스 각각의 구현 방법을 분리해 정리해두고, 이를 조합해 `templates/mac/<llm>-<db>/` 와 `templates/windows/<llm>-<db>/` 를 완성합니다.
 
 ```
-1.llm_provider/          ← LLM별 연동 방법 문서
+1. llm_provider/          ← LLM별 연동 방법 문서
 ├── claude/
 ├── gemini/
 └── codex/
 
-2.database/              ← DB별 연동 방법 문서
+2. database/              ← DB별 연동 방법 문서
 ├── MongoDB/
 ├── MySQL/
 ├── PostgreSQL/
@@ -307,7 +317,7 @@ LLM 제공자와 데이터베이스 각각의 구현 방법을 분리해 정리�
 └── Microsoft SQL Server/
 ```
 
-### 1.llm_provider/\<name\>/
+### 1. llm_provider/\<name\>/
 
 각 LLM 제공자 폴더에는 해당 LLM을 서버에서 호출하는 방법을 기록합니다.
 
@@ -316,10 +326,10 @@ LLM 제공자와 데이터베이스 각각의 구현 방법을 분리해 정리�
 | `README.md` | 제공자 개요, 공식 문서 링크, 사전 설치 요건 |
 | `spawn.md` | 서버에서 LLM을 subprocess로 실행하는 방법 (CLI 명령어, 인수, stream 수신 방식) |
 | `system-prompt.md` | DB 조회 어시스턴트용 시스템 프롬프트 작성 가이드 |
-| `env.md` | 필요한 환경변수 목록 및 설명 (모델명, CLI 경로, 최대 턴 수 등) |
+| `env.md` | 필요한 환경변수 목록 및 설명 (모델명, CLI 경로 등) |
 | `models.md` | 사용 가능한 모델 목록과 속도·비용·품질 비교 |
 
-**예시 — `1.llm_provider/claude/spawn.md`**
+**예시 — `1. llm_provider/claude/spawn.md`**
 
 ```markdown
 ## Claude CLI spawn 방법
@@ -329,25 +339,24 @@ LLM 제공자와 데이터베이스 각각의 구현 방법을 분리해 정리�
 \`\`\`javascript
 spawn('claude', [
   '-p', userMessage,
-  '--allowedTools', 'Bash',
+  '--allowedTools', '__none__',   // 없는 도구 이름만 허용 = 도구 전부 차단
   '--system-prompt', systemPrompt,
   '--output-format', 'stream-json',
   '--verbose',
-  '--max-turns', '10',
+  '--max-turns', '1',
   '--model', 'claude-haiku-4-5-20251001',
 ])
 \`\`\`
 
 출력: NDJSON 스트림. 각 줄을 JSON.parse해 type 필드로 분기 처리.
 - `system` → 세션 시작
-- `assistant` → LLM 응답 / 도구 호출
-- `user` → 도구 실행 결과
-- `result` → 최종 응답 및 비용
+- `assistant` → LLM 응답
+- `result` → 최종 응답. 서버가 여기서 쿼리 JSON 을 꺼내 실행
 ```
 
 ---
 
-### 2.database/\<name\>/
+### 2. database/\<name\>/
 
 각 데이터베이스 폴더에는 해당 DB에 연결하고 쿼리하는 방법을 기록합니다.
 
@@ -355,13 +364,14 @@ spawn('claude', [
 |------|------|
 | `README.md` | DB 개요, 드라이버/라이브러리, 공식 문서 링크 |
 | `connection.md` | 커넥션 풀 설정 방법 (URI 형식, 인증, 최대 연결 수) |
-| `query.md` | `/db-query` 엔드포인트 구현 방법 (단순 조회, 필터, 정렬, 페이지네이션) |
-| `aggregate.md` | `/db-aggregate` 엔드포인트 구현 방법 (조인, 집계, 서브쿼리) |
-| `docker-compose.yml` | 로컬 개발용 DB 컨테이너 설정 |
-| `env.md` | 필요한 환경변수 목록 (호스트, 포트, 계정, 비밀번호 등) |
+| `query.md` | 단순 조회 구현 방법 (필터, 정렬, 건수 제한) |
+| `aggregate.md` | MongoDB 전용 — 집계 파이프라인 구현 방법 |
+| `join-group.md` | SQL DB 전용 — 조인·집계 쿼리 작성 방법 |
+| `instant-client.md` | Oracle 전용 — Instant Client 안내 |
+| `docs_url.md` | 공식 문서 주소 |
 | `type-conversion.md` | LLM이 전달하는 JSON 값을 DB 타입으로 변환하는 규칙 (ObjectId, Date, Decimal 등) |
 
-**예시 — `2.database/MongoDB/connection.md`**
+**예시 — `2. database/MongoDB/connection.md`**
 
 ```markdown
 ## MongoDB 커넥션 풀
@@ -386,9 +396,9 @@ await client.connect();
 ### 폴더 구조와 템플릿의 관계
 
 ```
-1.llm_provider/claude/     ─┐
+1. llm_provider/claude/     ─┐
                              ├─ 조합 → templates/mac/claude-mongodb/
-2.database/MongoDB/        ─┘
+2. database/MongoDB/        ─┘
 ```
 
 새 조합을 추가할 때는 각 폴더의 문서를 참고해 `server.ts`의 LLM 호출부와 DB 연동부를 작성합니다.
@@ -399,8 +409,8 @@ await client.connect();
 
 > clone 후 로컬 빌드 실행 방법은 상단 [빠른 시작 → 프로젝트 생성](#프로젝트-생성) 참고.
 
-1. `1.llm_provider/<llm>/`과 `2.database/<db>/` 문서를 참고해 구현 방법을 파악합니다.
-2. `templates/mac/<llm>-<db>/` 폴더를 생성하고 필요한 파일을 작성합니다 (Windows 대응은 `templates/windows/<llm>-<db>/` — #138 참조).
+1. `1. llm_provider/<llm>/`과 `2. database/<db>/` 문서를 참고해 구현 방법을 파악합니다.
+2. `templates/mac/<llm>-<db>/` 폴더를 생성하고 필요한 파일을 작성합니다 (Windows 대응은 `templates/windows/<llm>-<db>/` — [Windows 플랫폼 스펙](./docs/windows-platform-spec.md) 참고).
 3. `src/index.ts`의 `AVAILABLE_COMBOS`에 `'<llm>-<db>'`를 추가합니다.
 4. `npm run build` 로 재빌드합니다 (빌드 스크립트가 `dist/index.js`에 자동으로 실행권한을 세팅합니다).
 5. `node dist/index.js my-app`으로 스캐폴딩 → `npm run schema` → `npm start`까지 검증합니다.

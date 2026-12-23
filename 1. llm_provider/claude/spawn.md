@@ -5,36 +5,40 @@
 ## 왜 CLI를 스폰하는가
 
 - **구독 인증 재사용.** 로컬 `claude` CLI에 로그인된 세션(구독)을 그대로 사용하므로 서버 코드에 API 키가 필요 없습니다.
-- **툴 오케스트레이션 위임.** Bash 툴 반복 호출, 스트리밍 출력, 최대 턴 제한 등을 CLI가 관리합니다. 서버는 이벤트를 파싱만 하면 됩니다.
+- **출력 형식 제공.** CLI가 이벤트 스트림을 주므로 서버는 최종 텍스트만 꺼내면 됩니다. 도구는 쓰지 않습니다.
 
 ## 실행 인자
 
-기준 구현: `templates/claude-mongodb/server.ts:643`
+기준 구현: `templates/mac/claude-mongodb/server.ts`
 
 ```ts
 const child = spawn(
   'claude',
   [
-    '-p', message.trim(),                                 // 사용자 메시지 (프롬프트)
-    '--allowedTools', 'Bash',                             // Bash 툴만 허용 (Read/Write 등 차단)
-    '--system-prompt', buildSystemPrompt(requestId, limit),
-    '--output-format', 'stream-json',                     // 이벤트 스트림
-    '--verbose',                                          // stream-json 필수
-    '--max-turns', CLAUDE_MAX_TURNS,                      // 무한 루프 방지 (기본 10)
-    '--model', CLAUDE_MODEL,                              // 모델 ID (models.md 참고)
+    '-p', promptText,                          // (최근 대화 메타 +) 사용자 메시지
+    '--allowedTools', '__none__',              // 없는 이름만 허용 = 도구 전면 차단
+    '--system-prompt', buildSystemPrompt(limit),
+    '--output-format', 'stream-json',
+    '--verbose',                               // stream-json 필수
+    '--max-turns', '1',                        // 쿼리 JSON 한 번만 출력
+    '--model', CLAUDE_MODEL,
   ],
-  { stdio: ['ignore', 'pipe', 'pipe'] },
+  { stdio: ['ignore', 'pipe', 'pipe'], env: CLAUDE_CHILD_ENV },
 );
 ```
 
 | 인자 | 목적 |
 | --- | --- |
 | `-p <message>` | 원샷 프롬프트 실행 (대화형 REPL 미사용) |
-| `--allowedTools Bash` | curl로 내부 API만 호출하도록 툴 화이트리스트 축소 |
-| `--system-prompt` | DB 스키마·규칙·엔드포인트 URL 주입 (system-prompt.md 참고) |
+| `--allowedTools __none__` | 도구를 하나도 허용하지 않음. 차단 목록 방식은 새 도구가 생기면 뚫리므로 쓰지 않습니다 |
+| `--system-prompt` | 스키마와 출력 형식 주입 ([system-prompt.md](./system-prompt.md)) |
 | `--output-format stream-json` | 이벤트 단위 JSON 라인 출력 (`--verbose`와 함께 써야 함) |
-| `--max-turns` | Bash 호출·응답 사이클 상한 |
-| `--model` | 모델 ID 지정 (env로 오버라이드 가능) |
+| `--max-turns 1` | 한 번만 응답 |
+| `--model` | 모델 ID (`CLAUDE_MODEL`로 변경) |
+
+`CLAUDE_CHILD_ENV`는 `DB_HOST`, `DB_USER_PASSWORD` 같은 접속 정보를 지운 환경변수입니다.
+
+Windows 템플릿은 `claude.exe` 절대경로로 실행하고 시스템 프롬프트를 `--system-prompt-file`로 넘깁니다 ([Windows 플랫폼 스펙](../../docs/windows-platform-spec.md)).
 
 `stdio: ['ignore', 'pipe', 'pipe']` — stdin은 사용하지 않고 stdout/stderr만 캡처합니다.
 
@@ -65,25 +69,31 @@ child.stdout!.on('data', (data: Buffer) => {
 | `type` | 의미 | 처리 |
 | --- | --- | --- |
 | `system` | 세션 시작 알림 | `progress: 준비 중...` 1회 전송 |
-| `assistant` | 어시스턴트 응답 (텍스트 또는 툴 호출) | `content[]` 안의 `tool_use`/`text` 블록별로 분기 |
-| `user` | 툴 실행 결과 (Bash stdout) | 필요 시 로깅 |
-| `result` | 최종 응답 완료 | `subtype === 'success'`일 때 `result` 필드가 최종 답변 |
+| `assistant` | 어시스턴트 응답 텍스트 | 진행 문구 전송 |
+| `result` | 최종 응답 완료 | `subtype === 'success'`일 때 `result` 필드가 쿼리 JSON 텍스트 |
 
-`assistant.message.content[]`의 블록 타입:
+## 응답을 쿼리로 실행하기
 
-- `tool_use` — `name: 'Bash'`, `input.command`에 실행할 curl. `db-query`/`db-aggregate` 여부로 진행 문구 분기.
-- `text` — 사용자에게 보낼 자연어 응답 조각.
+프로세스가 끝나면(`close`) 서버가 최종 텍스트를 처리합니다. LLM은 다시 호출되지 않습니다.
+
+1. `extractJsonFromText()`로 JSON 객체를 꺼냅니다.
+2. Mac 템플릿은 `kind`가 `clarify`면 `message`를 그대로 보여 주고 끝냅니다. 쿼리 JSON이 아니면 `error`를 보냅니다.
+3. 쿼리를 검사하고 실행합니다. SQL은 허용한 접두어로 시작하는지 확인하고, MongoDB는 쓰기 stage를 막습니다.
+4. 결과를 `result-data`로 브라우저에 보냅니다.
 
 ## SSE 중계
 
-서버는 이벤트를 `progress` / `log` / `result` / `error` / `cancelled` 5종 SSE 이벤트로 브라우저에 전달합니다:
+서버는 아래 이벤트를 브라우저에 보내고, 마지막에 `data: [DONE]`으로 스트림을 닫습니다. 문자열은 `{ type, message }`, 객체는 `{ type, data }` 모양입니다.
 
-```ts
-const send = (type: SseEventType, msg: string) =>
-  res.write(`data: ${JSON.stringify({ type, message: msg })}\n\n`);
-```
-
-종료 시 `data: [DONE]` 마커로 스트림을 닫습니다.
+| `type` | 내용 |
+| --- | --- |
+| `progress` | 진행 문구 |
+| `query` | 실행할 쿼리 (`{ endpoint, requestBody }`) |
+| `log` | 쿼리 JSON 원문 |
+| `result-data` | 조회 결과 (행, 컬럼 정보, 건수). LLM을 거치지 않습니다 |
+| `result` | 완료 신호. 되묻기(`clarify`)면 그 문장 |
+| `error` / `cancelled` | 오류 / 사용자가 중지함 |
+| `assistant-saved` / `export-promoted` | 채팅 세션 저장 알림. Mac 템플릿에만 있음 |
 
 ## 취소 처리
 
@@ -100,7 +110,7 @@ child.on('close', (code, signal) => {
   } else if (code !== 0 && !finalResult) {
     send('error', 'Claude 프로세스 실행 실패: ' + stderr.slice(0, 200));
   } else {
-    send('result', finalResult.trim());
+    // JSON 추출 → 쿼리 실행 → result-data 전송 (위의 "응답을 쿼리로 실행하기")
   }
 });
 ```

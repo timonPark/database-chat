@@ -9,7 +9,7 @@
 | **기본 (빠름·저비용)** | `claude-haiku-4-5-20251001` | 대부분의 DB 조회 시나리오에 충분. 응답 지연이 짧고 비용이 낮음. |
 | **고품질** | `claude-sonnet-4-6` | 복잡한 조인·집계, 애매한 자연어 라우팅에서 정확도가 필요할 때. Haiku 대비 응답 지연이 길어짐. |
 
-기준 구현의 기본값: `templates/claude-mongodb/server.ts:18`
+기준 구현의 기본값: `templates/mac/claude-mongodb/server.ts`
 
 ```ts
 const CLAUDE_MODEL = process.env.CLAUDE_MODEL ?? 'claude-haiku-4-5-20251001';
@@ -19,7 +19,7 @@ const CLAUDE_MODEL = process.env.CLAUDE_MODEL ?? 'claude-haiku-4-5-20251001';
 
 - **Haiku를 기본으로.** DB 스키마와 규칙이 시스템 프롬프트에 잘 정리돼 있으면 Haiku로 충분합니다. 반복 조회가 많은 사내 툴 성격상 응답 속도가 UX에 직접 영향을 줍니다.
 - **Sonnet은 케이스별 오버라이드.** 다단 조인/집계, 도메인 용어가 많아 스키마 매핑이 어려운 경우 `.env`의 `CLAUDE_MODEL`만 바꿔 선택적으로 사용하세요. 코드 수정은 필요 없습니다.
-- **Opus는 권장하지 않음.** 이 앱은 툴 호출 주도(자연어 → curl) 패턴이라 Opus 수준의 추론 예산이 필요하지 않고, 지연·비용이 UX를 해칩니다.
+- **Opus는 권장하지 않음.** 이 앱에서 LLM이 하는 일은 자연어를 쿼리 하나로 바꾸는 것뿐이라 Opus 수준의 추론 예산이 필요하지 않고, 지연·비용이 UX를 해칩니다.
 
 ## 오버라이드 방법
 

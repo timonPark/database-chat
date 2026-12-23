@@ -5,13 +5,13 @@
 ## 왜 CLI를 스폰하는가
 
 - **구독 인증 재사용.** 로컬 `codex` CLI에 로그인된 ChatGPT 구독 세션을 그대로 사용하므로 서버 코드에 API 키가 필요 없습니다.
-- **셸 실행 권한 위임.** Codex는 `--sandbox danger-full-access`로 스스로 셸을 열어 `curl`을 반복 실행합니다. 서버는 도구 호출 로직을 짤 필요가 없습니다.
+- **도구는 쓰지 않습니다.** `--sandbox read-only`로 돌리고, 프롬프트에서도 명령 실행을 금지합니다.
 
 ## CLI 경로 탐색
 
 Codex CLI는 GUI 앱(`ChatGPT.app`) 번들 안에 설치되는 경우가 많아 PATH에 없을 수 있습니다. 후보 경로를 순서대로 시도합니다:
 
-기준 구현: `templates/codex-mongodb/server.ts:220`
+기준 구현: `templates/mac/codex-mongodb/server.ts`
 
 ```ts
 const CODEX_CLI_PATHS: string[] = [
@@ -35,75 +35,78 @@ function resolveCodexCli(): string {
 
 ## 실행 인자
 
-기준 구현: `templates/codex-mongodb/server.ts:722`
+기준 구현: `templates/mac/codex-mongodb/server.ts`
 
 ```ts
-const outputPath = path.join('/tmp', `_codex_${requestId || Date.now()}.out`);
+const outputPath = path.join(os.tmpdir(), `codex-out-${crypto.randomUUID()}.txt`);
 const codexArgs: string[] = [
   'exec',
   '--skip-git-repo-check',
-  '--sandbox', 'danger-full-access',
+  '--ephemeral',
+  '--sandbox', 'read-only',
   '--output-last-message', outputPath,
   '--model', CODEX_MODEL,
-  buildCodexPrompt(message.trim(), requestId ?? '', limit),  // 프롬프트는 positional
+  buildCodexPrompt(promptText, limit),  // 프롬프트는 positional
 ];
 
 const child = spawn(resolveCodexCli(), codexArgs, {
-  stdio: ['ignore', 'pipe', 'pipe'],
+  stdio: ['ignore', 'pipe', 'pipe'], env: CODEX_CHILD_ENV, cwd: CLI_WORKDIR,
 });
 ```
 
 | 인자 | 목적 |
 | --- | --- |
 | `exec` | 원샷 실행 서브커맨드 (대화형 REPL 미사용) |
-| `--skip-git-repo-check` | 프로젝트 폴더가 git repo가 아니어도 실행 |
-| `--sandbox danger-full-access` | 셸/파일 접근 허용 — 내부 endpoint로만 curl을 쓰지만 CLI 단에서는 전체 권한 필요 |
+| `--skip-git-repo-check` | git repo가 아닌 폴더에서도 실행 |
+| `--ephemeral` | CLI 세션 파일을 남기지 않음 |
+| `--sandbox read-only` | 읽기 전용 샌드박스. `danger-full-access`로 바꾸지 마세요 |
 | `--output-last-message <path>` | 최종 응답을 지정 파일에 저장 (핵심) |
-| `--model` | 모델 ID (env로 오버라이드 가능) |
+| `--model` | 모델 ID (`CODEX_MODEL`로 변경) |
 | positional | 시스템 프롬프트 + 사용자 메시지를 합친 최종 프롬프트 |
+
+`CLI_WORKDIR`는 빈 임시 폴더입니다. read-only 샌드박스도 파일은 읽을 수 있으므로 `.env`가 있는 프로젝트 폴더에서 실행하지 않습니다 (#219). `CODEX_CHILD_ENV`는 DB 접속 정보를 지운 환경변수입니다.
+
+Windows 템플릿은 프롬프트를 인자가 아니라 stdin으로 넘깁니다.
 
 Claude와 달리 `--system-prompt` 플래그가 없으므로 시스템 규칙을 프롬프트 앞에 인라인으로 붙입니다. [`system-prompt.md`](./system-prompt.md) 참고.
 
 ## 최종 응답 수집
 
-Codex CLI는 stream-json 프로토콜이 없습니다. stdout은 진행 로그 성격이라 파싱하지 않고, **최종 응답은 `--output-last-message`가 쓴 파일에서 읽습니다.**
+stdout은 진행 신호로만 쓰고 파싱하지 않습니다. **최종 응답은 `--output-last-message`가 쓴 파일에서 읽습니다.**
 
 ```ts
 let progressSent = false;
 
-child.stdout!.on('data', (data: Buffer) => {
-  stdout += data.toString();
+child.stdout!.on('data', () => {
   if (!progressSent) {
     progressSent = true;
-    send('progress', 'Codex 실행 중...');
+    send('progress', '쿼리 생성 중...');
   }
 });
 
 child.on('close', (code, signal) => {
   const finalResult = fs.existsSync(outputPath)
     ? fs.readFileSync(outputPath, 'utf-8')
-    : stdout;
+    : '';
 
   if (signal === 'SIGKILL' || signal === 'SIGTERM') {
     send('cancelled', '조회가 중지되었습니다.');
   } else if (code !== 0 && !finalResult) {
     send('error', 'Codex 프로세스 실행 실패: ' + stderr.slice(0, 200));
   } else {
-    send('result', finalResult.trim());
+    // JSON 추출 → 쿼리 실행 → result-data 전송
   }
 
   try { fs.unlinkSync(outputPath); } catch { /* 무시 */ }
 });
 ```
 
-- 파일이 없으면 stdout을 폴백으로 사용합니다.
+- 최종 응답은 쿼리 JSON입니다. 서버가 읽어 실행하는 순서는 [Claude spawn.md](../claude/spawn.md#응답을-쿼리로-실행하기)와 같습니다.
 - 세션 종료 후 임시 파일은 반드시 삭제합니다.
 
 ## SSE 프로토콜
 
-Claude 템플릿과 동일한 5종 이벤트를 프런트엔드에 전송합니다: `progress` / `log` / `result` / `error` / `cancelled`. 종료 시 `data: [DONE]` 마커로 스트림을 닫습니다.
-
-Codex는 툴 호출 단위 이벤트가 없으므로 `progress`는 세션 시작 시 1회, `result`는 종료 시 1회만 전송합니다. 프런트엔드 계약은 그대로 유지됩니다.
+Claude 템플릿과 같은 이벤트를 보냅니다 ([목록](../claude/spawn.md#sse-중계)).
 
 ## 취소 처리
 
@@ -111,19 +114,14 @@ Codex는 툴 호출 단위 이벤트가 없으므로 `progress`는 세션 시작
 
 ```ts
 const activeJobs = new Map<string, ChildProcess>();
-const activeSends = new Map<string, SendFn>();
 
 if (requestId) activeJobs.set(requestId, child);
-if (requestId) activeSends.set(requestId, send);
 
 child.on('close', () => {
   if (requestId) activeJobs.delete(requestId);
-  if (requestId) activeSends.delete(requestId);
   // ...
 });
 ```
-
-`activeSends`는 취소 요청에서 `send('cancelled', ...)`를 직접 호출해 브라우저에 알림을 보내기 위한 보조 맵입니다.
 
 ## 오류 처리
 

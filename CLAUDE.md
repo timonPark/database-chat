@@ -54,7 +54,7 @@
 
 - 모든 provider 템플릿은 로컬에 설치된 CLI(`claude`, `gemini`, `codex`)를 `child_process.spawn`으로 실행하고 인증은 CLI의 구독 로그인에 맡긴다.
 - API 키 기반 SDK 연동과 `*_API_KEY` 환경변수를 추가하지 않는다. `.env.example`에는 `<PROVIDER>_MODEL`(필요하면 `<PROVIDER>_MAX_TURNS`)만 둔다.
-- LLM은 DB에 직접 접근하지 않고 서버의 내부 엔드포인트(`/db-query`, `/db-aggregate`)만 호출한다. DB 자격증명을 LLM에 노출하는 변경은 하지 않는다.
+- LLM은 도구 없이 쿼리 JSON 텍스트만 출력하고, 서버가 그것을 읽어 검사하고 실행한다. LLM은 DB에도 서버 엔드포인트에도 접근하지 않고 조회한 데이터 행도 받지 않는다. DB 자격증명을 LLM에 노출하는 변경은 하지 않는다.
 - 새 provider 제안이 SDK나 API 키를 쓰자고 하면 구현하기 전에 반대하고 확인한다.
 
 ## Mac과 Windows

@@ -7,7 +7,7 @@
 | 변수 | 필수 | 기본값 | 설명 |
 | --- | --- | --- | --- |
 | `CLAUDE_MODEL` | 아니오 | `claude-haiku-4-5-20251001` | `--model` 인자로 전달할 모델 ID. [models.md](./models.md) 참고. |
-| `CLAUDE_MAX_TURNS` | 아니오 | `10` | `--max-turns` 인자. Bash 호출·응답 사이클 상한. |
+| `CLAUDE_MAX_TURNS` | 아니오 | `10` | **현재 쓰이지 않음.** `.env.example`에 남아 있지만 서버는 `--max-turns 1`로 고정해 실행합니다. |
 
 **API 키 변수는 없습니다.** 인증은 로컬 `claude` CLI에 로그인된 Claude 구독 세션이 담당합니다 (`claude` 명령을 한 번 실행해 OAuth 로그인 완료 상태 전제).
 
@@ -21,26 +21,17 @@ CLAUDE_MODEL=claude-haiku-4-5-20251001
 CLAUDE_MAX_TURNS=10
 ```
 
-기준 구현: [`templates/claude-mongodb/.env.example`](../../templates/claude-mongodb/.env.example).
+기준 구현: [`templates/mac/claude-mongodb/.env.example`](../../templates/mac/claude-mongodb/.env.example).
 
 ## 서버 코드에서의 로딩
 
-`templates/claude-mongodb/server.ts:18`
+`templates/mac/claude-mongodb/server.ts`
 
 ```ts
-const CLAUDE_MODEL: string    = process.env.CLAUDE_MODEL ?? 'claude-haiku-4-5-20251001';
-const CLAUDE_MAX_TURNS: string = process.env.CLAUDE_MAX_TURNS ?? '10';
+const CLAUDE_MODEL: string = process.env.CLAUDE_MODEL ?? 'claude-haiku-4-5-20251001';
 ```
 
-두 변수 모두 옵션이며, 미설정 시 코드 내 기본값이 적용됩니다. `DB_*` 변수와 달리 부재 시 서버가 중단되지 않습니다.
-
-## `CLAUDE_MAX_TURNS` 튜닝 가이드
-
-한 턴은 "Claude 응답 1회 + 그 응답 안의 툴 호출들"에 해당합니다. 값이 너무 낮으면 복잡한 조인 쿼리 중간에 잘리고, 너무 높으면 무한 루프 시 비용이 커집니다.
-
-- **기본 10**: 단일 쿼리 → 결과 확인 → 응답 흐름을 3~5턴 여유로 커버합니다.
-- **집계·조인 위주 워크로드**: 15 정도까지 올려도 무방합니다.
-- **비용 방어**: 절대 30을 넘기지 마세요. 그 이상 필요하다면 대개 시스템 프롬프트의 스키마 안내가 부족한 것입니다.
+미설정 시 코드 내 기본값이 적용됩니다. `DB_*` 변수와 달리 부재 시 서버가 중단되지 않습니다.
 
 ## 인증 관련 트러블슈팅
 
@@ -54,5 +45,5 @@ const CLAUDE_MAX_TURNS: string = process.env.CLAUDE_MAX_TURNS ?? '10';
 
 ## 관련 문서
 
-- [spawn.md](./spawn.md) — 이 변수들이 실제로 CLI 인자로 어떻게 매핑되는지
+- [spawn.md](./spawn.md) — CLI를 실행하는 인자
 - [models.md](./models.md) — `CLAUDE_MODEL`에 넣을 수 있는 값

@@ -2,7 +2,7 @@
 
 Antigravity CLI(`agy`) 구독 계정으로 MySQL을 조회하는 자연어 채팅 서버 템플릿입니다.
 Google이 개인 계정의 `@google/gemini-cli` 헤드리스 호출을 차단해서(`IneligibleTierError`)
-Gemini provider는 `agy` CLI만 지원합니다. 배경은 저장소 루트 `AGY_MIGRATION.md` 참고.
+Gemini provider는 `agy` CLI만 지원합니다.
 
 ## 사전 준비
 
@@ -17,9 +17,9 @@ Gemini provider는 `agy` CLI만 지원합니다. 배경은 저장소 루트 `AGY
    agy -p "hello" --dangerously-skip-permissions
    ```
    응답이 나오면 준비 완료. `ENOENT` 또는 승인 관련 오류가 뜨면
-   [`1. llm_provider/gemini/env.md`](../../1.%20llm_provider/gemini/env.md) 트러블슈팅 참고.
+   [`1. llm_provider/gemini/env.md`](../../../1.%20llm_provider/gemini/env.md) 트러블슈팅 참고.
 
-> 로컬 개발기 전용입니다. 서버 배포는 Vertex AI/AI Studio API 키가 필요하며 이 템플릿 범위 밖.
+> 로컬 개발기 전용입니다.
 
 ## 환경변수
 

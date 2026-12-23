@@ -2,7 +2,7 @@
 
 Antigravity CLI(`agy`) 구독 계정으로 Oracle Database를 조회하는 자연어 채팅 서버 템플릿입니다.
 Google이 개인 계정의 `@google/gemini-cli` 헤드리스 호출을 차단해서(`IneligibleTierError`)
-Gemini provider는 `agy` CLI만 지원합니다. 배경은 저장소 루트 `AGY_MIGRATION.md` 참고.
+Gemini provider는 `agy` CLI만 지원합니다.
 
 ## 사전 준비
 
@@ -17,12 +17,12 @@ Gemini provider는 `agy` CLI만 지원합니다. 배경은 저장소 루트 `AGY
    agy -p "hello" --dangerously-skip-permissions
    ```
    응답이 나오면 준비 완료. `ENOENT` 또는 승인 관련 오류가 뜨면
-   [`1. llm_provider/gemini/env.md`](../../1.%20llm_provider/gemini/env.md) 트러블슈팅 참고.
+   [`1. llm_provider/gemini/env.md`](../../../1.%20llm_provider/gemini/env.md) 트러블슈팅 참고.
 3. **Oracle Instant Client** — `node-oracledb`는 Thick/Thin 모드 중 하나가 필요합니다.
    최신 `oracledb`는 Thin 모드를 기본 지원하므로 별도 클라이언트 없이 접속 가능합니다.
    Wallet/TLS 등 고급 옵션은 [oracledb 문서](https://node-oracledb.readthedocs.io/) 참고.
 
-> 로컬 개발기 전용입니다. 서버 배포는 Vertex AI/AI Studio API 키가 필요하며 이 템플릿 범위 밖.
+> 로컬 개발기 전용입니다.
 
 ## 환경변수
 

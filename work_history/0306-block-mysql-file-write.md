@@ -1,0 +1,76 @@
+# #306 Windows Claude, Codex MySQL 에서 파일을 쓰는 쿼리 막기
+
+| 항목 | 값 |
+|---|---|
+| 이슈 | https://github.com/timonPark/database-chat/issues/306 |
+| 브랜치 | issue/306-block-mysql-file-write |
+| 이슈 카테고리 | FIX |
+| 시작 시간 | 2026-12-24 00:12 |
+| 완료 시간 | |
+| PR | |
+
+## 중단
+
+| 중단 시간 | 중단 사유 | 재개 시간 |
+|---|---|---|
+
+## 이력
+
+### 2026-12-24 00:12 before 5. 이슈 기록 생성 · 진행 표시
+
+1~4 단계: 번호 306 을 받았고(사용자가 #306 다음 #299 순서의 추천에 로그인으로 답함), 이슈를 읽었다. 막는 이슈와 댓글이 없다. 원래 폴더는 `C:/Project/database-chat`. worktree 준비는 `npm ci` 취약점 0 으로 끝났고 `git status --short` 가 비었다.
+저장소 로컬 설정에 커밋 이메일이 없어 `m05214@naver.com`, 이름 `timonPark` 을 넣었다. gh 계정은 timonPark.
+GitHub 프로젝트 설정이 `없음` 이라 진행 표시는 건너뛰었다.
+작업 PC 는 Windows 11 이다. DB 는 사용자가 Mac 의 Docker 에서 제공한다.
+
+### 2026-12-24 00:12 before 6. 브레인스토밍
+
+- 되짚기: Windows 의 claude-mysql, codex-mysql 서버만 차단식에 `LOAD DATA`, `INTO OUTFILE`, `INTO DUMPFILE` 이 없다. DB 계정에 `FILE` 권한이 있으면 조회 앱이 DB 서버에 파일을 쓴다. 나머지 MySQL 템플릿 넷(Mac 셋, Windows gemini)의 차단식에는 있다(`server.ts` 를 grep 으로 확인).
+- 닿는 곳: 두 `server.ts` 의 `BLOCKED_SQL_KEYWORDS` 와 시스템 프롬프트의 금지 목록. `/db-query` 와 `/chat` 은 모두 `executeSqlInternal` → `validateSql` 을 지나므로 고칠 검사는 한 곳이다.
+- 여쭐 것: 없음. 용어집, 결정 기록과 어긋나는 것 없음. `2. database/MySQL/README.md`, `query.md` 는 이미 세 가지를 막는다고 적고 있어 고치지 않는다.
+- 구현 방법: 다른 네 템플릿의 차단식을 그대로 쓴다. 버린 대안: 주석을 지운 뒤 검사하는 것(에픽이 범위 밖으로 정함).
+- 만들 것: 두 템플릿의 차단식과 프롬프트, 테스트 `scripts/tests/mysql-file-write.test.mjs`. 내놓는 것: 없음(이슈에 적힌 대로).
+- 만들지 않을 것: 다른 템플릿, `INTO/**/OUTFILE` 우회, 접속 문제(#299).
+- 완료 기준: 이슈의 넷. 두 템플릿의 `/db-query` 가 세 가지를 HTTP 400 과 금지 키워드 오류로 거절하고 DB 로 보내지 않는다. 소문자, 줄바꿈, 여러 공백도 같다. `SELECT`, `WITH` 는 그대로다. 확인한 OS 를 적는다.
+- 확인 수단: (1) 받은 쿼리를 적는 가짜 MySQL(`mysql2` 의 `createServer`)에 서버를 붙이는 테스트. Docker 없이 Windows 에서 돈다. (2) 사용자가 준 Mac 의 MySQL 8.0.46. 계정이 `sakila` SELECT 권한만 있어(`SHOW GRANTS` 로 확인) 파일은 써지지 않는다. 그래서 고치기 전에 파일이 실제로 생기는 것은 재현하지 않고, 쿼리가 DB 까지 가는 것으로 본다. 이슈가 말한 임시 MySQL 대신 이것을 쓰는 것은 사용자가 DB 를 정해 주었기 때문이다.
+- 카테고리: FIX. 있던 막음이 두 템플릿에서 빠진 것이다.
+
+### 2026-12-24 00:13 before 7. 이슈 카테고리 확정
+
+FIX. 이슈의 라벨과 같다.
+
+### 2026-12-24 00:13 before 8. 과거 기록 확인
+
+같은 문제를 다룬 기록은 없음(`work_history/` 에서 찾은 낱말: outfile, 차단식, BLOCKED_SQL, validateSql). 테스트의 본보기는 `0298-mysql-auth.md` 의 `scripts/tests/mysql-auth.test.mjs` 다.
+
+### 2026-12-24 00:13 before 9. 플랜 작성
+
+1. 테스트 `scripts/tests/mysql-file-write.test.mjs` 를 쓴다 → 확인: 고치기 전 코드에서 막아야 할 쿼리가 가짜 MySQL 에 닿아 실패한다
+2. 고치기 전 서버를 Mac 의 MySQL 에 붙여 `INTO OUTFILE` 을 보낸다 → 확인: DB 가 낸 권한 오류가 온다(쿼리가 DB 까지 갔다)
+3. 두 `server.ts` 의 차단식과 프롬프트를 고친다 → 확인: 1번 테스트 통과
+4. `scripts/check.sh`, `scripts/check.sh templates` → 확인: 통과
+5. CLI 로 claude-mysql, codex-mysql 을 새로 만들어 Mac 의 MySQL 에 붙이고 세 쿼리와 `run-cases.mjs --db mysql` 을 돌린다 → 확인: 400, 케이스 결과가 2026-10 기록보다 나빠지지 않음
+6. 독립 검토 → PR
+
+### 2026-12-24 00:14 FIX 1. 버그 재현 대기
+
+테스트로 재현하는 버그라 멈추지 않음. Windows 11 에서 고치기 전 코드로 돌렸다.
+- `node --test scripts/tests/mysql-file-write.test.mjs`: 4 통과, 16 실패. 막아야 할 쿼리가 모두 가짜 MySQL 에 닿았다. 예: `actual: [ "SELECT 1 INTO OUTFILE '/tmp/probe' LIMIT 20" ], expected: []`. 통과한 4개는 `SELECT`, `WITH` 조회다.
+- 두 템플릿의 서버를 Mac 의 MySQL 8.0.46 에 붙여 `/db-query` 로 보냄: `INTO OUTFILE`(소문자와 줄바꿈 포함), `INTO DUMPFILE` 은 HTTP 500 `Access denied; you need (at least one of) the FILE privilege(s) for this operation`. DB 가 낸 오류이므로 서버는 막지 않았다. `EXPLAIN LOAD DATA` 는 DB 의 문법 오류로 500.
+- 계정에 `FILE` 권한이 없어 파일이 실제로 생기는 것은 재현하지 않았다.
+
+### 2026-12-24 00:14 FIX 2. 코드 수정
+
+- 원인: Windows 템플릿 14개를 만든 커밋 a4b804eccc878b3d7307cd759baa55d19c3f6723 의 두 템플릿 차단식에 세 가지가 빠져 있다.
+- `templates/windows/{claude,codex}-mysql/server.ts` 의 `BLOCKED_SQL_KEYWORDS` 와 시스템 프롬프트 금지 목록에 `LOAD DATA`, `INTO OUTFILE`, `INTO DUMPFILE` 을 더했다. 파일마다 두 줄이다. 두 차단식은 Windows gemini-mysql 의 것과 같다(`diff` 로 비교).
+- 테스트 `scripts/tests/mysql-file-write.test.mjs` 를 더했다.
+
+### 2026-12-24 00:26 FIX 3. 테스트·검사 통과
+
+모두 Windows 11, Node v26.15.0 에서 돌렸다.
+- `node --test scripts/tests/mysql-file-write.test.mjs`: 20 통과, 0 실패, 0 건너뜀. 고치기 전에는 4 통과, 16 실패.
+- `scripts/check.sh templates`: 통과. windows 의 claude-mysql, codex-mysql 타입 검사.
+- `scripts/check.sh`: 실패. 빌드와 실행 권한은 지났고 시작 화면에서 `TTY initialization failed: uv_tty_init returned EBADF` 로 끝났다. 파이프를 표준 입력으로 주면 `node dist/index.js` 를 바로 돌려도 같다. `src/`, `package.json`, `scripts/check.sh` 는 origin/main 과 같으므로(`git diff origin/main --stat` 출력 없음) 이 변경 때문이 아니라 이 검사가 Windows 에서 통과하지 못하는 것이다. main 의 마지막 CI(Linux, 커밋 848df94bfc10e29e0e8381035b3b9937aa8ad73a)는 성공이다.
+- 대신 가상 터미널(node-pty, 저장소 밖)로 `dist/index.js` 를 끝까지 돌렸다. 시작 화면이 나오고 claude-mysql, codex-mysql 프로젝트가 만들어졌다. 두 `server.ts` 는 고친 템플릿과 같다.
+- 새로 만든 두 프로젝트에서 `npm run schema` 가 16개 테이블을 만들었고, Mac 의 MySQL 8.0.46 에 붙인 서버의 `/db-query` 가 `INTO OUTFILE`(소문자와 줄바꿈 포함), `INTO DUMPFILE`, `LOAD DATA` 를 HTTP 400 "허용되지 않는 SQL 키워드가 포함되어 있습니다."로 거절했다. `SELECT`, `WITH` 는 200.
+- `run-cases.mjs --db mysql`: 두 템플릿 모두 26건 중 25 통과, TC-01 실패("영화 목록 5개 보여줘"에 500건). 고치기 전 `server.ts` 로 TC-01 만 3번씩 돌려도 claude 2번, codex 3번 실패한다. 고친 뒤 3번은 claude 0번, codex 3번 실패. 이 변경 때문이 아니다. 프롬프트의 "LIMIT 은 반드시 ${limit} 로 명시"와 질문의 5개가 부딪힌다. PostgreSQL 은 같은 케이스의 질문에서 개수를 뺐다(커밋 4045b737b528192bb8fb6fb19a8bcb0ba9d5822b).

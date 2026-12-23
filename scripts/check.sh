@@ -1,0 +1,96 @@
+#!/usr/bin/env bash
+# 작업이 끝났다고 말하기 전에 돌리는 검사. 성공하면 0, 실패하면 0 이 아닌 코드로 끝난다.
+#   scripts/check.sh             CLI 를 빌드하고, 실행 권한과 시작 화면을 확인한다
+#   scripts/check.sh templates   origin/main 과 달라진 템플릿의 타입을 검사한다 (npm 에서 패키지를 받는다)
+# 시작 화면을 기다리는 시간은 CHECK_TIMEOUT(초, 기본 20)으로 바꾼다.
+set -euo pipefail
+cd "$(dirname "${BASH_SOURCE[0]}")/.."
+
+fail() { echo "실패: $1" >&2; exit 1; }
+
+# macOS 에는 timeout 명령이 없다
+with_time_limit() { perl -e 'alarm shift; exec @ARGV' "${CHECK_TIMEOUT:-20}" "$@"; }
+
+# 이름을 묻는 첫 질문에서 입력이 끝나므로 프로젝트를 만들지 않는다.
+# /dev/null 을 주면 TTY 오류로 끝나서 빈 파이프를 쓴다. 오류 문구의 경로에도 이름이 나올 수 있어 표준 출력만 본다.
+start_screen() { : | (cd "$WORK" && with_time_limit "$1/dist/index.js"); }
+
+check_cli() {
+  # 남아 있는 파일을 tsc 가 덮어쓰면 예전 실행 권한이 남아, 권한을 주지 않는 빌드도 통과한다
+  rm -f dist/index.js
+  npm run build || fail "CLI 빌드"
+  [ -x dist/index.js ] || fail "dist/index.js 에 실행 권한이 없습니다"
+  local screen
+  screen=$(start_screen "$PWD") || fail "시작 화면을 띄우다 오류나 시간 초과로 끝났습니다"
+  [[ $screen == *create-database-chat* ]] || fail "시작 화면에 create-database-chat 이 없습니다"
+  echo "통과: CLI 빌드, 실행 권한, 시작 화면"
+}
+
+# 이름이 바뀐 파일은 옮기기 전 템플릿도 달라진 것이므로 --no-renames 로 둘 다 센다
+changed_template_files() {
+  git -c core.quotePath=false diff --name-only --no-renames --merge-base origin/main -- 'templates/*/*/*'
+  git -c core.quotePath=false ls-files --others --exclude-standard -- 'templates/*/*/*'
+}
+
+existing_templates() {
+  local template
+  cut -d/ -f1-3 | sort -u | while read -r template; do
+    if [ -d "$template" ]; then echo "$template"; fi
+  done
+}
+
+# 템플릿의 tsconfig 가 다루지 않아 오류가 있어도 드러나지 않는 파일을 알린다
+report_unchecked_files() {
+  local template=$1 covered file
+  covered=$(cd "$WORK/$template" && ./node_modules/.bin/tsc --noEmit --listFilesOnly)
+  { grep "^$template/.*\.ts$" "$WORK/changed-files" || true; } | while read -r file; do
+    if [ -f "$file" ] && ! grep -qF "/$file" <<<"$covered"; then
+      echo "검사하지 않음: $file (템플릿의 tsconfig.json 에 없음)"
+    fi
+  done
+}
+
+# 외부 패키지에 타입 선언이 없다는 오류(TS7016)는 이미 있는 문제라 세기만 한다
+judge_types() {
+  local template=$1 status=$2 log=$3 missing="error TS7016: .* module '[^./]" errors
+  errors=$(grep 'error TS' "$log" | grep -v "$missing" || true)
+  if [ -n "$errors" ] || { [ "$status" -ne 0 ] && ! grep -q "$missing" "$log"; }; then
+    cat "$log"
+    fail "$template 타입 검사"
+  fi
+  echo "통과: $template (타입 선언이 없는 패키지 오류(TS7016) $(grep -c "$missing" "$log" || true)건)"
+}
+
+check_template() {
+  local template=$1 copy="$WORK/$1" status=0
+  mkdir -p "$(dirname "$copy")"
+  cp -R "$template" "$copy"
+  (cd "$copy" && npm install --ignore-scripts --no-package-lock --no-audit --no-fund) >"$copy.log" 2>&1 ||
+    { cat "$copy.log"; fail "$template 패키지 설치"; }
+  (cd "$copy" && ./node_modules/.bin/tsc --noEmit --pretty false) >"$copy.log" 2>&1 || status=$?
+  judge_types "$template" "$status" "$copy.log"
+  report_unchecked_files "$template"
+}
+
+check_templates() {
+  git rev-parse -q --verify origin/main >/dev/null || fail "비교할 origin/main 이 없습니다 (git fetch origin)"
+  changed_template_files >"$WORK/changed-files" || fail "origin/main 과 비교"
+  existing_templates <"$WORK/changed-files" >"$WORK/changed-templates"
+  if [ ! -s "$WORK/changed-templates" ]; then
+    echo "통과: 달라진 템플릿이 없습니다"
+    return
+  fi
+  export WORK
+  export -f fail check_template judge_types report_unchecked_files
+  xargs -P 4 -n 1 bash -c 'set -euo pipefail; check_template "$1"' _ <"$WORK/changed-templates" ||
+    fail "타입 검사를 통과하지 못한 템플릿이 있습니다"
+}
+
+WORK=$(mktemp -d)
+trap 'rm -rf "$WORK"' EXIT
+
+case "$#:${1:-}" in
+  0:) check_cli ;;
+  1:templates) check_templates ;;
+  *) echo "사용법: scripts/check.sh [templates]" >&2; exit 2 ;;
+esac

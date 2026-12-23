@@ -1,0 +1,102 @@
+#!/usr/bin/env bash
+# scripts/check.sh 의 테스트. 임시 복제본을 일부러 깨뜨려 본다. 템플릿 검사는 npm 에서 패키지를 받는다.
+# 돌리기 (저장소 루트에서, npm ci 뒤): scripts/tests/check.test.sh
+set -u
+
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
+WORK=$(mktemp -d)
+trap 'rm -rf "$WORK"' EXIT
+
+make_repo() {
+  git clone -q --shared "$ROOT" "$WORK/$1" && cd "$WORK/$1" || exit 1
+  cp "$ROOT/scripts/check.sh" scripts/check.sh
+  ln -s "$ROOT/node_modules" node_modules
+  echo node_modules >>.git/info/exclude
+  git update-ref refs/remotes/origin/main HEAD
+}
+
+# 인자: 기대(pass|fail) 출력에 있어야 할 말, 검사 명령의 인자
+expect() {
+  local want=$1 text=$2 before output result=pass
+  shift 2
+  before=$(git status --short)
+  output=$(scripts/check.sh "$@" 2>&1) || result=fail
+  if [ "$result" != "$want" ] || ! grep -qF -- "$text" <<<"$output"; then
+    printf '기대: %s, "%s"\n결과: %s\n%s\n' "$want" "$text" "$result" "$output"
+    return 1
+  fi
+  [ "$(git status --short)" = "$before" ] || { echo "작업 폴더가 바뀜"; return 1; }
+}
+
+append_type_error() { echo 'const broken: number = "text";' >>"$1"; }
+
+# 앞선 빌드가 남긴 dist 가 실행 권한 누락을 가리지 않는지도 본다
+test_cli_passes_then_missing_permission_fails() {
+  expect pass "통과" || return 1
+  sed -i.bak 's/"build": .*/"build": "tsc",/' package.json && rm package.json.bak
+  grep -q '"build": "tsc",' package.json || { echo "package.json 을 바꾸지 못함"; return 1; }
+  expect fail "실행 권한"
+}
+
+test_cli_type_error_fails() {
+  append_type_error src/index.ts
+  expect fail "빌드"
+}
+
+test_cli_without_start_screen_fails() {
+  printf '#!/usr/bin/env node\nconsole.error("create-database-chat");\n' >src/index.ts
+  expect fail "시작 화면"
+}
+
+test_cli_that_never_ends_fails() {
+  printf '#!/usr/bin/env node\nconsole.log("create-database-chat");\nsetInterval(() => {}, 1000);\n' >src/index.ts
+  CHECK_TIMEOUT=2 expect fail "시작 화면"
+}
+
+test_unchanged_templates_pass() {
+  expect pass "달라진 템플릿이 없습니다" templates
+}
+
+test_deleted_template_is_skipped() {
+  rm -r templates/mac/claude-mysql
+  expect pass "달라진 템플릿이 없습니다" templates
+}
+
+test_missing_origin_main_fails() {
+  git update-ref -d refs/remotes/origin/main
+  expect fail "origin/main" templates
+}
+
+test_unknown_argument_fails() {
+  expect fail "사용법" template
+}
+
+test_only_broken_template_is_named() {
+  append_type_error templates/mac/codex-mysql/server.ts
+  echo '// 바뀜' >>templates/mac/claude-mssql/server.ts
+  git -c user.name=t -c user.email=t@example.invalid commit -qam change
+  expect fail "실패: templates/mac/codex-mysql" templates || return 1
+  scripts/check.sh templates 2>&1 | grep -q "통과: templates/mac/claude-mssql.*TS7016) 1건" ||
+    { echo "TS7016 만 있는 템플릿이 통과하지 않음"; return 1; }
+}
+
+test_file_outside_tsconfig_is_reported() {
+  echo '// 바뀜' >>templates/windows/claude-mysql/scripts/generate-erd.ts
+  echo 'export {};' >templates/windows/claude-mysql/scripts/new-file.ts
+  expect pass "검사하지 않음: templates/windows/claude-mysql/scripts/generate-erd.ts" templates || return 1
+  expect pass "검사하지 않음: templates/windows/claude-mysql/scripts/new-file.ts" templates
+}
+
+run_test() {
+  if (make_repo "$1" && "$1") >"$WORK/$1.log" 2>&1; then
+    echo "통과: $1"
+  else
+    echo "실패: $1"
+    sed 's/^/  /' "$WORK/$1.log"
+    touch "$WORK/failed"
+  fi
+}
+
+for name in $(compgen -A function test_); do run_test "$name" & done
+wait
+[ ! -e "$WORK/failed" ]

@@ -1,0 +1,87 @@
+# #288 검사 명령 scripts/check.sh 추가
+
+| 항목 | 값 |
+|---|---|
+| 이슈 | https://github.com/timonPark/database-chat/issues/288 |
+| 브랜치 | issue/288-check-script |
+| 이슈 카테고리 | CHORE |
+| 시작 시간 | 2026-12-23 15:23 |
+| 완료 시간 | |
+| PR | |
+
+## 중단
+
+| 중단 시간 | 중단 사유 | 재개 시간 |
+|---|---|---|
+
+## 이력
+
+### 2026-12-23 15:23 before 1. 이슈 식별자 받기
+
+#288.
+
+### 2026-12-23 15:23 before 2. 이슈 읽기
+
+본문, 라벨(CHORE), 댓글(없음)을 읽었다. 에픽 #286. 막는 이슈 #287 은 닫혔다. 마일스톤 없음. 내놓는 것을 쓰는 #265 도 읽었다.
+
+### 2026-12-23 15:23 before 3. 브랜치 생성
+
+origin/main 9b395dd 에서 `issue/288-check-script` 를 worktree `../database-chat-288-check-script` 에 만들었다.
+
+### 2026-12-23 15:23 before 4. worktree 로 들어가기
+
+준비 명령(`npm ci`, 예전 기록 복사) 성공. `git status --short` 출력 없음.
+
+### 2026-12-23 15:23 before 5. 이슈 기록 생성 · 진행 표시
+
+기록을 만들었다. GitHub 프로젝트 설정이 `없음` 이라 진행 표시는 건너뛴다.
+
+### 2026-12-23 15:23 before 6. 브레인스토밍
+
+- 만들 것(내놓는 것): `scripts/check.sh` (인자 없음 또는 `templates`, 성공하면 종료 코드 0). 설정 표의 "실행과 검사" 행, `CLAUDE.md` 코드 규칙 한 줄. 스크립트의 테스트 `scripts/tests/check.test.sh`.
+- 만들지 않을 것: CI(#265), 자연어 질의 테스트, 템플릿에 타입 선언 더하기, 템플릿 수정.
+- 완료 기준: 이슈의 5개 그대로. 수치 목표 없음.
+- 확인 수단: 테스트가 임시 복제본에서 일부러 깨뜨려 본다. 진짜 저장소의 파일은 건드리지 않는다. 모자란 것 없음.
+- 미리 본 사실
+  - `dist/index.js` 가 이미 있으면 `tsc` 가 덮어써도 실행 권한이 남는다. 지우고 빌드해야 권한 누락을 잡는다.
+  - 표준 입력이 `/dev/null` 이면 CLI 가 시작 화면 뒤에 TTY 오류로 1 로 끝나고, 빈 파이프면 첫 질문까지 보이고 0 으로 끝난다. 빈 파이프를 쓴다.
+  - 시작 화면은 표준 출력에서만 찾는다. 오류 문구의 경로에 `create-database-chat` 이 들어갈 수 있다.
+  - 템플릿 30개를 임시 폴더에 설치해 각자의 tsconfig 로 검사했다. 28개는 TS7016 말고 오류가 없다. `windows/codex-mssql`, `windows/gemini-mssql` 은 이미 TS2339 가 1건씩 있다(`server.ts` 의 `columns`).
+  - Windows 템플릿의 `scripts/extract-schema.ts` 같은 파일은 tsconfig 의 `include` 에 없다. 넣어 보면 `windows` 의 claude-mssql, claude-oracle, codex-mssql, gemini-mssql 에서 기존 오류가 더 나온다.
+- 구현 선택: 달라진 템플릿을 임시 폴더에 복사해 설치 스크립트 없이 `npm install` 하고 템플릿 자신의 tsconfig 와 tsc 로 검사한다. 저장소에 파일이 남지 않는다. 한 번에 4개씩 돌린다. tsconfig 밖의 파일까지 넓히면 기존 오류 때문에 통과할 수 없는 템플릿이 생겨, 넓히는 대신 달라졌는데 검사하지 못한 `.ts` 파일을 이름으로 알린다. 비교는 `origin/main` 과 갈라진 지점부터 한다: 그새 `main` 에 들어온 다른 이슈의 변경을 내 변경으로 세지 않는다.
+- 카테고리: CHORE. 검사 도구를 갖추는 일이다.
+- 여쭐 것 없음. 용어집, 결정 기록과 어긋나는 것 없음.
+
+### 2026-12-23 15:23 before 7. 이슈 카테고리 확정
+
+CHORE. 이슈의 라벨과 같다.
+
+### 2026-12-23 15:23 before 8. 과거 기록 확인
+
+같은 일을 한 기록은 없음. 같은 에픽의 0287-issue-harness.md(CHORE)에서 macOS 에 `timeout` 이 없다는 사실을 가져온다.
+
+### 2026-12-23 15:23 before 9. 플랜 작성
+
+1. `scripts/tests/check.test.sh` → 확인: 구현 전에 실패한다
+2. `scripts/check.sh` → 확인: 테스트 통과
+3. `CLAUDE.md` 두 곳 → 확인: 합계 200줄 이하
+4. 이 저장소에서 두 명령 실행 → 확인: 통과하고 `git status --short` 가 같다
+
+### 2026-12-23 15:25 CHORE 1. 환경설정
+
+- 테스트를 먼저 썼다. 아무것도 하지 않고 0 으로 끝나는 `check.sh` 에서 10개 모두 실패했다.
+- `scripts/check.sh` 를 쓰고 테스트 10개 통과(11초). 첫 실행에서는 3개가 실패했다: 스크립트의 임시 목록 파일 이름이 복사할 폴더(`templates`)와 겹쳤고, 테스트의 sed 가 `package.json` 을 바꾸지 못했다. 둘 다 고쳤다.
+- `rm -f dist/index.js` 를 빼면 실행 권한 테스트만 실패한다(결과: pass). 앞선 빌드의 권한이 남는 경우를 테스트가 지킨다.
+- Windows 템플릿 15개의 `server.ts` 를 모두 바꾼 복제본에서 24초. 13개 통과, `codex-mssql`, `gemini-mssql` 은 이미 있던 TS2339 로 실패.
+- `CLAUDE.md` 의 "실행과 검사" 행과 코드 규칙 한 줄. `CLAUDE-snippet.md` 와 합쳐 149줄.
+
+### 2026-12-23 15:25 CHORE 2. 완료 확인
+
+사용자가 직접 할 일이 없어 멈추지 않는다.
+
+### 2026-12-23 15:25 after 1. 테스트·검사와 검토
+
+- `scripts/check.sh` 통과(종료 코드 0), `scripts/check.sh templates` 는 "달라진 템플릿이 없습니다"로 통과(0). 앞뒤 `git status --short` 가 같다.
+- `scripts/tests/check.test.sh` 10개 통과. 하네스 테스트: issue-graph 50, project-status 127, work_history 35 통과, 실패 0. 건너뛴 테스트 없음.
+- 지우거나 이름을 바꾼 것 없음. 내놓는 것 `scripts/check.sh` 의 두 쓰임이 모두 있다. 더한 결정 기록 없음.
+- 단계가 끝나지 않음.

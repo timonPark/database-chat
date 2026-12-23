@@ -86,3 +86,8 @@ FIX. 이슈의 라벨과 같다.
 
 반영 뒤: `mysql-auth.test.mjs` 36 통과, 0 실패, 0 건너뜀. `scripts/check.sh` 0, `scripts/check.sh templates` Mac MySQL 셋 통과. 확인용 서버로 claude-mysql 이 뜨고 꺼짐. 접속 코드는 바뀌지 않아 `run-cases.mjs` 는 다시 돌리지 않음.
 뒤에 바뀐 것의 확인을 맡긴다. 단계가 끝나지 않음.
+
+### 2026-12-23 17:49 after 3. PR 확인
+
+사용자: 머지해주세요
+머지를 승인함. 뒤에 바뀐 것의 확인이 끝나기 전이라, 그 결과는 머지 뒤에 받아 처리한다.

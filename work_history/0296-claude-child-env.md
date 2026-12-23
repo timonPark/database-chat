@@ -7,7 +7,7 @@
 | 이슈 카테고리 | FIX |
 | 시작 시간 | 2026-12-23 17:34 |
 | 완료 시간 | |
-| PR | |
+| PR | https://github.com/timonPark/database-chat/pull/300 |
 
 ## 중단
 
@@ -92,3 +92,11 @@ FIX. 이슈에 붙은 것과 같다.
 
 - 8개를 동시에 돌게 했다. 첫 시도는 `DB_*` 를 지우며 테스트의 `DB_SETTINGS` 까지 지워 실패했고 이름을 `FAKE_CONNECTION` 으로 바꿨다
 - 다시 돌림: 테스트 8개 통과, `origin/main` 의 스크립트로는 8개 실패, `scripts/check.sh` 와 `scripts/check.sh templates` 통과
+
+### 2026-12-23 17:39 after 1. 뒤에 바뀐 것의 확인
+
+새 서브에이전트(Claude Opus 5.6, 39초): 지적 없음. 검토를 마쳤다.
+
+### 2026-12-23 17:39 after 2. 커밋 · 푸시 · PR
+
+PR: https://github.com/timonPark/database-chat/pull/300 (`risk:low`)

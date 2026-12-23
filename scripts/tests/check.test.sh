@@ -59,6 +59,7 @@ test_unchanged_templates_pass() {
 
 test_deleted_template_is_skipped() {
   rm -r templates/mac/claude-mysql
+  mkdir -p templates/mac/claude-mysql/node_modules
   expect pass "달라진 템플릿이 없습니다" templates
 }
 
@@ -76,15 +77,30 @@ test_only_broken_template_is_named() {
   echo '// 바뀜' >>templates/mac/claude-mssql/server.ts
   git -c user.name=t -c user.email=t@example.invalid commit -qam change
   expect fail "실패: templates/mac/codex-mysql" templates || return 1
-  scripts/check.sh templates 2>&1 | grep -q "통과: templates/mac/claude-mssql.*TS7016) 1건" ||
+  scripts/check.sh templates 2>&1 | grep -q "타입 검사 통과: templates/mac/claude-mssql.*TS7016) 1건" ||
     { echo "TS7016 만 있는 템플릿이 통과하지 않음"; return 1; }
 }
 
-test_file_outside_tsconfig_is_reported() {
+test_error_outside_tsconfig_fails() {
+  append_type_error templates/windows/claude-mysql/scripts/generate-erd.ts
+  echo 'const broken: string = 1;' >templates/windows/claude-mysql/scripts/new-file.ts
+  expect fail "scripts/generate-erd.ts" templates || return 1
+  expect fail "scripts/new-file.ts" templates
+}
+
+test_changed_file_outside_tsconfig_passes() {
   echo '// 바뀜' >>templates/windows/claude-mysql/scripts/generate-erd.ts
-  echo 'export {};' >templates/windows/claude-mysql/scripts/new-file.ts
-  expect pass "검사하지 않음: templates/windows/claude-mysql/scripts/generate-erd.ts" templates || return 1
-  expect pass "검사하지 않음: templates/windows/claude-mysql/scripts/new-file.ts" templates
+  expect pass "타입 검사 통과: templates/windows/claude-mysql" templates
+}
+
+test_install_failure_fails() {
+  echo '{' >templates/mac/claude-mysql/package.json
+  expect fail "실패: templates/mac/claude-mysql 패키지 설치" templates
+}
+
+test_missing_tsc_fails() {
+  (cd templates/mac/claude-mysql && npm pkg delete devDependencies.typescript)
+  expect fail "실패: templates/mac/claude-mysql 타입 검사" templates
 }
 
 run_test() {

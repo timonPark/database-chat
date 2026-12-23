@@ -85,3 +85,19 @@ CHORE. 이슈의 라벨과 같다.
 - `scripts/tests/check.test.sh` 10개 통과. 하네스 테스트: issue-graph 50, project-status 127, work_history 35 통과, 실패 0. 건너뛴 테스트 없음.
 - 지우거나 이름을 바꾼 것 없음. 내놓는 것 `scripts/check.sh` 의 두 쓰임이 모두 있다. 더한 결정 기록 없음.
 - 단계가 끝나지 않음.
+
+### 2026-12-23 15:31 after 1. 테스트·검사와 검토
+
+검토: 새 서브에이전트(Claude Opus 5.6), 검토한 커밋 4b96350, 218초. 지적 5개와 1부에서 짐작한 곳.
+
+| 지적한 도구 | 곳 | 내용 | 판정 | 확인한 것 / 부적합 이유 |
+|---|---|---|---|---|
+| Claude Code | scripts/check.sh:43 | tsconfig 밖의 `.ts` 에 타입 오류를 넣어도 통과한다 | 적합 | 달라진 `.ts` 를 tsconfig 의 `files` 로 더해 함께 검사한다. 알리기만 하던 함수는 지웠다. `-p tsconfig.check.json` 을 빼면 `test_error_outside_tsconfig_fails` 가 "결과: pass" 로 실패 |
+| Claude Code | scripts/check.sh:47 | `.html`, `.sh` 만 바뀌어도 "통과"라고 한다 | 적합 | 문구를 "타입 검사 통과"로 바꿨다. 타입이 없는 파일의 검사는 이슈 범위 밖 |
+| Claude Code | CLAUDE.md:33 | `windows/codex-mssql`, `windows/gemini-mssql` 은 기존 TS2339 로 통과할 수 없다 | 사실, 범위 밖 | 템플릿 수정은 에픽이 막는다. PR 확인에서 알린다 |
+| Claude Code | scripts/tests/check.test.sh | 설치 실패, tsc 가 오류 줄 없이 실패하는 갈래의 테스트가 없다 | 적합 | 둘을 더했다. 설치 실패 처리를 `true` 로 바꾸면 `test_install_failure_fails`, 종료 코드 판단을 `false` 로 바꾸면 `test_missing_tsc_fails` 가 실패 |
+| Claude Code | scripts/check.sh:33 | 지운 템플릿에 `node_modules` 가 남으면 실패한다 | 적합 | `package.json` 이 있는지로 본다. 폴더로 보게 되돌리면 `test_deleted_template_is_skipped` 가 "결과: fail" 로 실패 |
+| Claude Code | 1부 상황 2 | 예전에 스캐폴드한 앱에서 run-cases 를 돌려도 되는지 짐작해야 한다 | 적합 | 규칙에 "고친 템플릿으로 새로"를 더했다 |
+| Claude Code | 1부 상황 1, 2 | CLI 만 바꾼 경우, 돌리지 못하는 경우, REVIEW 등급 | 부적합 | 첫째는 이슈가 정한 문구가 템플릿의 동작만 말한다. 나머지는 after 1단계의 "확인하지 못함"과 docs/test-cases/README.md 의 판정 기준이 답한다 |
+
+반영 뒤: `scripts/tests/check.test.sh` 13개 통과. 두 명령 통과(템플릿은 달라진 것이 없어 검사한 것 없음). `CLAUDE.md` 합계 149줄. 브레인스토밍의 "넓히는 대신 이름으로 알린다"는 이 반영으로 바뀌었다. 기존 오류가 있는 tsconfig 밖 파일(`windows` 의 claude-mssql, claude-oracle, codex-mssql, gemini-mssql)도 고치면 검사가 실패할 수 있다.

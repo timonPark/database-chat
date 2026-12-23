@@ -35,19 +35,18 @@ changed_template_files() {
 existing_templates() {
   local template
   cut -d/ -f1-3 | sort -u | while read -r template; do
-    if [ -d "$template" ]; then echo "$template"; fi
+    if [ -f "$template/package.json" ]; then echo "$template"; fi
   done
 }
 
-# 템플릿의 tsconfig 가 다루지 않아 오류가 있어도 드러나지 않는 파일을 알린다
-report_unchecked_files() {
-  local template=$1 covered file
-  covered=$(cd "$WORK/$template" && ./node_modules/.bin/tsc --noEmit --listFilesOnly)
-  { grep "^$template/.*\.ts$" "$WORK/changed-files" || true; } | while read -r file; do
-    if [ -f "$file" ] && ! grep -qF "/$file" <<<"$covered"; then
-      echo "검사하지 않음: $file (템플릿의 tsconfig.json 에 없음)"
-    fi
-  done
+# 템플릿의 tsconfig 에 없는 파일(Windows 의 scripts/generate-erd.ts 등)도 달라졌으면 함께 검사한다.
+# files 는 물려받은 include 에 더해진다.
+write_check_config() {
+  local template=$1 file files='"server.ts"'
+  while read -r file; do
+    if [[ $file == "$template"/*.ts && -f $file ]]; then files+=", \"${file#"$template"/}\""; fi
+  done <"$WORK/changed-files"
+  echo "{\"extends\": \"./tsconfig.json\", \"files\": [$files]}" >"$WORK/$template/tsconfig.check.json"
 }
 
 # 외부 패키지에 타입 선언이 없다는 오류(TS7016)는 이미 있는 문제라 세기만 한다
@@ -58,7 +57,7 @@ judge_types() {
     cat "$log"
     fail "$template 타입 검사"
   fi
-  echo "통과: $template (타입 선언이 없는 패키지 오류(TS7016) $(grep -c "$missing" "$log" || true)건)"
+  echo "타입 검사 통과: $template (타입 선언이 없는 패키지 오류(TS7016) $(grep -c "$missing" "$log" || true)건)"
 }
 
 check_template() {
@@ -67,9 +66,9 @@ check_template() {
   cp -R "$template" "$copy"
   (cd "$copy" && npm install --ignore-scripts --no-package-lock --no-audit --no-fund) >"$copy.log" 2>&1 ||
     { cat "$copy.log"; fail "$template 패키지 설치"; }
-  (cd "$copy" && ./node_modules/.bin/tsc --noEmit --pretty false) >"$copy.log" 2>&1 || status=$?
+  write_check_config "$template"
+  (cd "$copy" && ./node_modules/.bin/tsc -p tsconfig.check.json --noEmit --pretty false) >"$copy.log" 2>&1 || status=$?
   judge_types "$template" "$status" "$copy.log"
-  report_unchecked_files "$template"
 }
 
 check_templates() {
@@ -81,7 +80,7 @@ check_templates() {
     return
   fi
   export WORK
-  export -f fail check_template judge_types report_unchecked_files
+  export -f fail check_template judge_types write_check_config
   xargs -P 4 -n 1 bash -c 'set -euo pipefail; check_template "$1"' _ <"$WORK/changed-templates" ||
     fail "타입 검사를 통과하지 못한 템플릿이 있습니다"
 }

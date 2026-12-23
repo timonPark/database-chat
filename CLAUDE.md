@@ -31,7 +31,7 @@
 | 확인하지 못한 사실 | `docs/windows-platform-spec.md` 의 "10. 미해결" |
 | worktree 준비 | `npm ci && find "<원래 폴더>/work_history" -maxdepth 1 -name '[0-9][0-9][0-9]-*.md' -exec cp {} work_history/ \;` |
 | 실행과 검사 | `scripts/check.sh && scripts/check.sh templates` |
-| 확인용 서버 | 없음 |
+| 확인용 서버 | `scripts/dev-servers.sh start <llm>-<db>` / `scripts/dev-servers.sh stop`. Mac 템플릿만 띄운다. worktree 를 지우기 전에 `stop` 한다 |
 | 코드 규칙 | `docs/issue-workflow/code-rules.md` 와 이 문서의 "코드 규칙" 절 |
 | 사용자만 정하는 것 | 지원할 provider·DB·OS, 채팅 화면의 흐름과 문구, 인증 방식, LLM 에 보내는 정보의 범위, Mac 과 Windows 를 한 이슈에서 함께 고칠지 |
 | 가장 위험한 실패 | DB 자격증명이나 조회한 데이터 행이 LLM 에 전달되는 것, 조회 외의 쿼리가 실행되는 것, Mac 수정이 Windows 템플릿을 깨는 것(그 반대도), 확인하지 않은 OS 를 검증됐다고 말하는 것 |

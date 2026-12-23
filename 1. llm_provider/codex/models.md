@@ -4,7 +4,7 @@
 
 ## 기준 구현 기본값
 
-기준 구현: `templates/codex-mongodb/server.ts:18`
+기준 구현: `templates/mac/codex-mongodb/server.ts`
 
 ```ts
 const CODEX_MODEL: string = process.env.CODEX_MODEL?.trim() || 'gpt-5.6-luna';

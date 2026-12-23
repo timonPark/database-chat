@@ -2,11 +2,9 @@
 
 Windows 에서만 나타나는 플랫폼 특성과 그에 맞춰 코드에 반영해야 하는 규칙을 모아둔 문서. Mac/Linux 와 근본 동작이 다른 지점만 기록한다.
 
-관련 메모리·문서:
-- `windows-support-plan.md` — Windows 지원 전략 (Mac 템플릿은 유지, Windows 전용 템플릿 신설)
-- `claude-mongodb-wellcheck_windows_v2/TROUBLESHOOTING.md` — 실제 발생한 버그 사후 기록(로그)
-- `claude-mongodb-wellcheck_windows/` — 옛 아키텍처 (#144 이전) Windows 실기 검증본 (read-only)
-- `claude-mongodb-wellcheck_windows_v2/` — **새 아키텍처 (#144 이후, LLM 이 DB 결과 무접근) 기준 Windows 레퍼런스**. Mac 대응본은 `claude-mongodb-wellcheck/`
+관련 문서:
+- `templates/windows/claude-mongodb/` — Windows 레퍼런스 템플릿 (#144 이후 아키텍처, LLM 이 DB 결과 무접근). Mac 대응본은 `templates/mac/claude-mongodb/`
+- `templates/windows/claude-mongodb/TROUBLESHOOTING.md` — 실제 발생한 버그 사후 기록(로그)
 
 이 문서와 TROUBLESHOOTING 의 차이:
 - 이 문서 = **스펙**: OS 특성 + 코드에서 지켜야 하는 규칙 (선행 지식)
@@ -18,7 +16,7 @@ Windows 에서만 나타나는 플랫폼 특성과 그에 맞춰 코드에 반�
 
 ## 0. Mac 템플릿 → Windows 템플릿 변환 델타 (요약)
 
-`claude-mongodb-wellcheck` (Mac, 새 아키텍처) 과 `claude-mongodb-wellcheck_windows_v2` (Windows, 새 아키텍처) 는 **아키텍처·프롬프트·이벤트 핸들러·내부 실행 함수·재쿼리 로직·UI·scripts 가 전부 동일**하다. 다른 것은 아래 6개 지점뿐. 다른 조합 (LLM · DB) 의 Windows 템플릿을 만들 때는 해당 Mac 템플릿 원본에 이 6개 델타만 그대로 얹으면 된다.
+`templates/mac/claude-mongodb` 와 `templates/windows/claude-mongodb` 는 **같은 아키텍처** (LLM 은 쿼리 JSON 만 출력, 서버가 실행) 를 쓴다. OS 때문에 달라야 하는 것은 아래 6개 지점뿐. 단, Mac 에 먼저 들어간 기능 (채팅 세션 · Export #245, 비즈니스 정의 #279) 은 아직 Windows 에 전파되지 않아 실제 파일에는 그만큼의 차이가 더 있다. 다른 조합 (LLM · DB) 의 Windows 템플릿을 만들 때는 해당 Mac 템플릿 원본에 이 6개 델타만 그대로 얹으면 된다.
 
 | # | 항목 | Mac | Windows | 자세히 |
 |---|---|---|---|---|
@@ -52,9 +50,9 @@ Windows 에서만 나타나는 플랫폼 특성과 그에 맞춰 코드에 반�
 
 새 Windows 템플릿을 만든 뒤:
 ```bash
-diff templates/<llm>-<db>/server.ts templates/<llm>-<db>-windows/server.ts
+diff templates/mac/<llm>-<db>/server.ts templates/windows/<llm>-<db>/server.ts
 ```
-diff 결과가 위 표의 6개 지점에 국한되면 정상. 그 외 차이가 나오면 Mac 로직이 이관 안 됐거나 Windows 대응이 누락된 것.
+diff 결과가 위 표의 6개 지점과 아직 전파되지 않은 기능(#245, #279)에 국한되면 정상. 그 외 차이가 나오면 Mac 로직이 이관 안 됐거나 Windows 대응이 누락된 것.
 
 ---
 
@@ -74,7 +72,7 @@ Windows 에서 npm 전역 설치 CLI (예: `claude`) 는 `.cmd` 셈(shim) 형태
 
 regex 는 두 형식을 모두 커버해야 한다: `/%~?dp0%?\\([^\s"]+claude\.exe)/i`
 
-레퍼런스 구현: `claude-mongodb-wellcheck_windows_v2/server.ts` 의 `resolveClaudeBin()`.
+레퍼런스 구현: `templates/windows/claude-mongodb/server.ts` 의 `resolveClaudeBin()`.
 
 ---
 
@@ -86,7 +84,7 @@ Windows 프로세스 커맨드라인은 `CreateProcessW` 기준 최대 32767 자
 ### 규칙
 시스템 프롬프트는 임시 파일에 쓰고 `--system-prompt-file <path>` 로 넘긴다. 파일 경로는 `os.tmpdir() + crypto.randomUUID()` 로 충돌 방지, 자식 프로세스 종료 시 삭제.
 
-레퍼런스 구현: `claude-mongodb-wellcheck_windows_v2/server.ts` 의 `cleanupSystemPromptFile` 처리.
+레퍼런스 구현: `templates/windows/claude-mongodb/server.ts` 의 `cleanupSystemPromptFile` 처리.
 
 ---
 
@@ -137,19 +135,6 @@ Claude 에게 넘기는 프롬프트는 `child.stdin.end(prompt)` 로 stdin 경�
 Windows 특성은 아니지만 Windows 템플릿에도 동일 적용. `spawn` 시 부모 프로세스의 `DB_HOST`, `DB_USER_PASSWORD` 등 자격 증명 키를 삭제한 env 로 전달해 LLM 자식이 유출하지 못하게 막는다.
 
 레퍼런스: `CLAUDE_CHILD_ENV`.
-
----
-
-## 6. 프로젝트 루트 `claude-mongodb` 현황
-
-프로젝트 루트의 `claude-mongodb/` (테스트/검증용) 는 §5 규칙을 따르며:
-
-- `scripts/generate-schema.ts` 포함 (Windows 환경에서 실행 가능)
-- `package.json` 의 `"schema"` 스크립트: `tsx scripts/generate-schema.ts`
-- `.sh` bash 스크립트는 레퍼런스용으로만 보관
-- `scripts/generate-erd.ts` · `scripts/generate-index.ts` 는 Windows 버전(§8) 으로 교체됨
-
-이로써 Mac/Windows 양쪽 사용자가 동일하게 `npm run schema` 로 스키마 생성 가능. Windows 에서 bash/WSL 없이도 작동.
 
 ---
 

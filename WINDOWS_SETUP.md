@@ -50,13 +50,13 @@ npm install -g @anthropic-ai/claude-code
 
 **Login:**
 ```powershell
-claude login
+claude auth login
 ```
 
 **Environment variables (optional):**
 ```powershell
 $env:CLAUDE_MODEL = "claude-haiku-4-5-20251001"
-# Or other models: claude-opus-4-1, claude-sonnet-4, claude-haiku-3-5, etc.
+# For higher quality: claude-sonnet-4-6
 ```
 
 **Check version:**
@@ -80,7 +80,7 @@ codex login
 **Environment variables (optional):**
 ```powershell
 $env:CODEX_MODEL = "gpt-5.6-luna"
-# Default Windows path auto-detection: C:\Users\<username>\AppData\Local\ChatGPT\Codex
+# The CLI path is found from codex.cmd on PATH. If that fails, set CODEX_CLI_PATH.
 ```
 
 **Check version:**
@@ -91,17 +91,13 @@ codex --version
 ### 3.3 AGY CLI (Google Gemini / Antigravity)
 
 **Installation:**
+Follow the Windows instructions on the [official Antigravity CLI page](https://antigravity.google/product/antigravity-cli). It is not an npm package.
+
+**Login:**
 ```powershell
-npm install -g @anthropic-ai/agy
+agy login
+# Log in with your Google account
 ```
-
-Or using Homebrew (requires WSL2 on Windows):
-```bash
-brew install antigravity-ai/cli/agy
-```
-
-**Authentication:**
-Auto-authenticates with your Google account.
 
 **List supported models:**
 ```powershell
@@ -133,21 +129,20 @@ npm link
 ```
 
 **This step is important!** `npm link` registers the local package globally, allowing you to use:
-- `create-database-chat <db-type>`
-- `npx create-database-chat <db-type>`
+- `create-database-chat <project-name>`
+- `npx create-database-chat <project-name>`
 
 ## 5. Usage Examples
 
 ### Run CLI commands
 ```powershell
-create-database-chat claude-mongodb
-create-database-chat claude-mysql
-create-database-chat claude-postgresql
+create-database-chat my-app
 ```
+The argument is the name of the project to create. You pick the LLM provider and database in the prompts that follow.
 
 ### Run in development mode (without building)
 ```powershell
-npm run dev claude-mongodb
+npm run dev my-app
 ```
 
 ## 6. Windows vs Unix Differences
@@ -170,9 +165,9 @@ Also, .cmd wrapper commands (npm, pnpm, yarn) are executed with `shell: true` op
 
 | Provider | Cost | Installation | Login | Advantages |
 |----------|------|--------------|-------|-----------|
-| **Claude (recommended)** | Free or paid | npm install | claude login | Superior performance, fast responses |
-| **Codex** | Paid | npm install | codex login | Uses OpenAI GPT models |
-| **AGY (Gemini)** | Free or paid | npm install | Automatic (Google login) | Uses Google Gemini models |
+| **Claude (recommended)** | Subscription | npm install | claude auth login | Superior performance, fast responses |
+| **Codex** | Subscription | npm install | codex login | Uses OpenAI GPT models |
+| **AGY (Gemini)** | Subscription | Official page | agy login | Uses Google Gemini models |
 
 ### Checking CLI version and troubleshooting
 
@@ -186,9 +181,9 @@ agy --version
 
 **Check paths:**
 ```powershell
-which claude
-which codex
-which agy
+where.exe claude
+where.exe codex
+where.exe agy
 ```
 
 **Check environment variables:**
@@ -222,8 +217,8 @@ Error: Claude CLI(claude) not found
 ```
 codex login doesn't work
 ```
-→ Check login status: `codex auth status`
-→ Login again: `codex login --force`
+→ Check login status: `codex login status`
+→ Login again: `codex logout`, then `codex login`
 
 ## 9. Cleanup (Uninstall)
 
@@ -246,9 +241,7 @@ npm uninstall -g @openai/codex
 ```
 
 **Remove AGY CLI:**
-```powershell
-npm uninstall -g @anthropic-ai/agy
-```
+Follow the [official page](https://antigravity.google/product/antigravity-cli).
 
 ## 10. Complete Setup Summary
 
@@ -256,7 +249,7 @@ npm uninstall -g @anthropic-ai/agy
 ```powershell
 # 1. Install LLM CLI (once)
 npm install -g @anthropic-ai/claude-code
-claude login
+claude auth login
 
 # 2. Set execution policy (once)
 Set-ExecutionPolicy -ExecutionPolicy RemoteSigned -Scope CurrentUser
@@ -267,7 +260,7 @@ npm run build
 npm link
 
 # 4. Start using
-create-database-chat claude-mongodb
+create-database-chat my-app
 ```
 
 ### Full setup (all LLM providers)
@@ -275,12 +268,12 @@ create-database-chat claude-mongodb
 # 1. Install all LLM CLIs
 npm install -g @anthropic-ai/claude-code
 npm install -g @openai/codex
-npm install -g @anthropic-ai/agy
+# Install agy as described in 3.3
 
 # Login to CLIs
-claude login
+claude auth login
 codex login
-# agy auto-logs in with Google account
+agy login
 
 # 2. Set execution policy
 Set-ExecutionPolicy -ExecutionPolicy RemoteSigned -Scope CurrentUser
@@ -291,13 +284,11 @@ npm run build
 npm link
 
 # 4. Use any provider
-create-database-chat claude-mongodb      # Use Claude
-create-database-chat codex-mysql         # Use Codex
-create-database-chat gemini-postgresql   # Use Gemini
+create-database-chat my-app   # pick the LLM and DB in the prompts
 ```
 
 ### After installation (simple restart)
 ```powershell
 cd C:\database-chat
-create-database-chat claude-mongodb
+create-database-chat my-app
 ```

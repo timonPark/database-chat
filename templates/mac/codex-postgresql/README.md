@@ -8,7 +8,7 @@ Codex CLI 구독 계정으로 PostgreSQL을 조회하는 자연어 채팅 서버
 
 ```bash
 CODEX_MODEL=gpt-5.6-luna
-CODEX_CLI_PATH=/Applications/ChatGPT.app/Contents/Resources/codex
+CODEX_CLI_PATH=/Applications/ChatGPT.app/Contents/Resources/codex-cli/bin/codex
 ```
 
 ## 실행

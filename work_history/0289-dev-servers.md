@@ -1,0 +1,75 @@
+# #289 확인용 서버 스크립트 추가
+
+| 항목 | 값 |
+|---|---|
+| 이슈 | https://github.com/timonPark/database-chat/issues/289 |
+| 브랜치 | issue/289-dev-servers |
+| 이슈 카테고리 | CHORE |
+| 시작 시간 | 2026-12-23 15:22 |
+| 완료 시간 | |
+| PR | |
+
+## 중단
+
+| 중단 시간 | 중단 사유 | 재개 시간 |
+|---|---|---|
+
+## 이력
+
+### 2026-12-23 15:22 before 5. 이슈 기록 생성 · 진행 표시
+
+- before 1: 289번.
+- before 2: 본문, 라벨 CHORE, 댓글 0개를 읽음. 막는 이슈 #287 은 CLOSED, 마일스톤 없음. 부모 에픽 #286.
+- before 3: `git worktree add -b issue/289-dev-servers ../database-chat-289-dev-servers origin/main` (HEAD 9b395dd). 원래 폴더는 `/Users/2309-n0018/Project/database-chat`.
+- before 4: worktree 준비 명령 성공(`npm ci` 0, 예전 기록 복사 0). `git status --short` 출력 없음.
+- before 5: 이 기록을 만듦. 설정의 GitHub 프로젝트가 `없음` 이라 진행 표시는 건너뜀.
+
+### 2026-12-23 15:29 before 6. 브레인스토밍
+
+- 되짚기: Mac 템플릿을 고친 이슈의 화면을, 실제 CLI 결과물로 띄워 보는 명령 하나가 필요하다. 지금은 손으로 만들고 설치하고 `.env` 를 옮긴다. 템플릿과 CLI 는 건드리지 않는다. 화면 변화 없음.
+- 확인한 사실: CLI 는 TTY 가 아니어도 파이프 입력으로 조작된다(claude-mysql 로 끝까지 진행, `server.ts` 생성). 마지막 "자동으로 실행할까요?" 에 Ctrl-C 를 보내면 자동 실행 없이 취소되고, 입력을 닫아야 CLI 가 끝난다. 템플릿 서버는 EADDRINUSE 일 때만 `lsof -ti :<포트>` 의 프로세스를 SIGKILL 한다. dotenv 는 이미 있는 환경변수를 덮지 않아 `PORT` 는 환경변수로 넘기면 된다. 서버는 DB 에 연결된 뒤에만 listen 한다.
+- 용어: 이슈의 "앱"은 용어집의 Scaffolded Project.
+- 여쭐 것: 없음. 지원 범위, 화면, 인증, LLM 에 보내는 정보가 바뀌지 않는다.
+- 만들 것: `scripts/dev-servers.sh start <llm>-<db>` / `scripts/dev-servers.sh stop` (본체는 Node), 테스트, `.gitignore` 의 `/.dev-servers/`, 설정 표의 "확인용 서버" 행.
+- 만들지 않을 것: Windows 실행, DB 띄우기, CLI 옵션, 한 worktree 에서 서버 여러 개(다시 `start` 하면 앞의 것을 바꾼다), 테스트 폴더의 `definitions.md`·`.credentials` 복사.
+- 구현 방법: Node 로 CLI 의 질문을 보고 키를 보낸다. expect 는 #270, #278 에서 pty 폭과 키 입력 문제가 되풀이돼 버렸다. 포트는 20000~29999 에서 무작위로 골라 비었는지 확인한다: 두 worktree 가 동시에 같은 포트를 골라 서로 죽이는 일을 줄이고, OS 가 임시로 나눠 주는 범위도 피한다. `stop` 은 저장한 pid 의 명령줄에 이 worktree 의 `server.ts` 절대경로가 있을 때만 끈다(pid 재사용 대비). 서버 오류를 보여 줄 때 `.env` 의 `DB_*` 값은 이름으로 바꾼다.
+- 완료 기준과 확인 수단: 이슈의 다섯 항목. 화면과 문구 변경은 claude-mysql 을 띄워 HTTP 와 브라우저로, 3111 은 시험용 서버를 띄워 두고 전후 응답으로, 준비 안 된 조합은 테스트와 실제 조합(codex-mysql)으로, git 상태와 비밀번호는 전후 비교와 출력 검색으로 본다. claude-mysql DB 컨테이너는 지금 떠 있다.
+- 카테고리: CHORE. 개발용 도구이고 제품 동작이 바뀌지 않는다.
+
+### 2026-12-23 15:29 before 7. 이슈 카테고리 확정
+
+CHORE. 이슈의 라벨과 같다.
+
+### 2026-12-23 15:29 before 8. 과거 기록 확인
+
+겹치는 기록: `270-pnpm-allow-builds.md`, `278-propagate-definitions-mac.md` (CLI 를 expect 로 조작하다 pty 폭 문제), `0287-issue-harness.md` (같은 CHORE, 설정 표). 같은 스크립트를 만든 기록은 없음 (찾은 낱말: dev-server, 스캐폴드, CHORE).
+
+### 2026-12-23 15:29 before 9. 플랜 작성
+
+1. 실패하는 테스트 `scripts/tests/dev-servers.test.mjs` → 실패 확인
+2. `scripts/dev-servers.sh`, `scripts/dev-servers.mjs` → 테스트 통과
+3. `.gitignore`, `CLAUDE.md` 설정 표 → `git check-ignore`, 줄 수 200 이하
+4. 실제 claude-mysql 로 완료 기준 다섯 항목 확인
+5. after: `npm run build`, 독립 검토, PR
+
+### 2026-12-23 15:32 CHORE 1. 환경설정
+
+- TDD: 테스트 파일을 먼저 쓰고 실패를 봄 (`ERR_MODULE_NOT_FOUND ... scripts/dev-servers.mjs`, fail 1). 구현 뒤 8개 통과.
+- 첫 실제 시험에서 claude-mysql 이 뜨지 않음: `caching_sha2_password ... allowPublicKeyRetrieval`. 템플릿의 `"mysql2": "^3.0.0"` 이 새로 설치하면 3.27.0 을 받고, 이 버전은 TLS 없는 접속에서 공개키 받기를 기본으로 막는다. 원래 테스트 폴더의 3.24.5 는 같은 DB 에 접속된다. 그 접속 뒤(MySQL 이 인증을 캐시한 뒤)에는 3.27.0 도 접속됐다. 템플릿을 고치는 것은 이 이슈의 범위 밖이라 PR 확인에서 알린다.
+- 완료 기준 확인 (claude-mysql, 2026-12-23):
+  - `start` 0, 나온 주소의 title `Claude MySQL Chat`, 헤드리스 Chrome 화면 캡처로 채팅 화면 확인. `/chat` 질문 1개가 3건을 돌려줌.
+  - 템플릿 `public/index.html` 의 title 을 바꾸고 다시 `start` → 바뀐 문구가 보임, 앞 서버는 꺼짐. 바꾼 것은 되돌림.
+  - 3111 의 시험용 서버가 `start` 두 번과 `stop` 뒤에도 응답함.
+  - `start codex-mysql`(테스트 폴더 없음) → 없는 것과 준비 방법을 알리고 1.
+  - 이 worktree 와 원래 폴더의 `git status --short`, 원래 `claude-mysql/` 파일 해시(node_modules 제외)가 전후 같음. 출력에 DB 비밀번호 없음(claude-mysql 의 성공 출력, DB 연결 실패 출력 모두).
+- 다른 조합: claude-postgresql, codex-mssql 도 `start` 0. 나머지 조합은 띄워 보지 않음. 스크립트는 Mac 에서만 돌려 봄.
+
+### 2026-12-23 15:32 CHORE 2. 완료 확인
+
+사용자가 직접 한 일이 없어 멈추지 않는다.
+
+### 2026-12-23 15:32 after 1. 테스트·검사와 검토
+
+- `npm run build` 0. `node --test scripts/tests/dev-servers.test.mjs` 8 통과, 0 실패, 0 건너뜀.
+- 내놓는 것: `scripts/dev-servers.sh start <llm>-<db>`, `scripts/dev-servers.sh stop` 둘 다 있음. 지우거나 이름을 바꾼 파일 없음. 결정 기록 없음.
+- 독립 검토는 이 커밋을 읽는다. 단계가 끝나지 않음.

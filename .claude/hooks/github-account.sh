@@ -5,6 +5,9 @@
 [ -n "${CLAUDE_ENV_FILE:-}" ] || exit 0
 gh auth token --user timonPark >/dev/null 2>&1 || exit 0
 bin_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/bin"
+# 이슈 worktree 는 이슈가 끝나면 지워지므로, 원래 폴더(첫 worktree)에 스크립트가 있으면 그것을 쓴다.
+main_dir="$(git -C "$bin_dir" worktree list --porcelain 2>/dev/null | sed -n '1s/^worktree //p')"
+[ -x "$main_dir/.claude/hooks/bin/gh" ] && bin_dir="$main_dir/.claude/hooks/bin"
 grep -qsF "$bin_dir" "$CLAUDE_ENV_FILE" && exit 0
 # 빈 helper 는 앞서 설정된 자격 증명 도우미를 비운다 (gitcredentials 의 규칙).
 cat >>"$CLAUDE_ENV_FILE" <<ENV

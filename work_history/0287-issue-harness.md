@@ -131,3 +131,10 @@ CHORE. 이슈의 라벨과 같다.
 - 흐름 4 PR 제목 `(closes #번호)` 와 `pr` 스킬: 지움, 충돌. README.md after 의 제목과 본문 양식.
 
 반영 뒤 다시 확인: 새 세션에서 `gh api user` 가 timonPark. timonPark 로그인이 없는 가짜 gh 에서는 훅이 아무것도 쓰지 않고, `bin/gh` 는 그 사람의 계정으로 넘긴다. `CLAUDE.md` 합계 148줄.
+
+### 2026-12-23 15:03 after 1. 뒤에 바뀐 것의 확인
+
+첫 확인: 새 서브에이전트(Claude 서브에이전트), 커밋 7a1f8737c19eee730d5ce9aa043efc4e8aa739fe. 지적 2개, 둘 다 유효해 반영했다.
+
+- worktree 안에서 시작한 세션은 worktree 를 지운 뒤 push 가 실패함: 훅이 원래 폴더의 `bin/gh` 를 먼저 쓰게 했다. 공백이 든 경로의 임시 저장소에서 worktree 를 지운 뒤에도 bash 와 zsh 에서 gh 와 git 인증이 된다.
+- "새 세션의 gh 가 timonPark"는 훅의 증거가 아님: 맞다. 활성 계정도 timonPark 다. 새 세션의 `command -v gh` 가 `.claude/hooks/bin/gh` 인 것과, 활성 계정과 timonPark 의 토큰이 다른 가짜 gh 에서 `bin/gh` 가 timonPark 토큰을 쓰는 것으로 다시 확인했다. 실제 ParkJH0514 계정으로는 여전히 확인하지 못했다.

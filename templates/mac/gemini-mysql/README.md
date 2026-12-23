@@ -28,6 +28,7 @@ Gemini provider는 `agy` CLI만 지원합니다.
 | 변수 | 필수 | 기본값 | 설명 |
 | --- | --- | --- | --- |
 | `DB_HOST` / `DB_PORT` / `DB_DATABASE` / `DB_USER_NAME` / `DB_USER_PASSWORD` | 예 | — | MySQL 접속 정보 |
+| `DB_ALLOW_PUBLIC_KEY_RETRIEVAL` | 아니오 | — | 다른 컴퓨터의 MySQL 8 에 TLS 없이 접속하려면 `true` |
 | `GEMINI_MODEL` | 아니오 | `gemini-3.8-flash-medium` | `agy models`로 목록 확인 |
 | `GEMINI_PRINT_TIMEOUT` | 아니오 | `5m` | `agy --print-timeout` 값 |
 | `AGY_CLI_PATH` | 아니오 | — | PATH에 `agy`가 없을 때만 절대경로 지정 |

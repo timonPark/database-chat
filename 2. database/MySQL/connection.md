@@ -13,8 +13,18 @@
 | `DB_DATABASE` | — | ✅ |
 | `DB_USER_NAME` | — | ✅ |
 | `DB_USER_PASSWORD` | — | ✅ |
+| `DB_ALLOW_PUBLIC_KEY_RETRIEVAL` | — | |
 
 필수 4종(`DB_HOST`, `DB_DATABASE`, `DB_USER_NAME`, `DB_USER_PASSWORD`) 중 하나라도 없으면 서버는 즉시 `process.exit(1)`로 종료합니다.
+
+### `DB_ALLOW_PUBLIC_KEY_RETRIEVAL`
+
+MySQL 8 의 기본 인증(`caching_sha2_password`)은 TLS 없는 첫 접속에서 서버 공개키를 받아야 합니다. 네트워크 중간에서 이 키를 바꿔치기하면 비밀번호를 알아낼 수 있어 `mysql2` 최신판은 기본으로 막습니다. Mac 템플릿은 이렇게 정합니다.
+
+- `DB_HOST` 가 `localhost`, `127.0.0.1`, `::1` 이면 자동으로 허용합니다.
+- 그 밖의 주소는 값이 `true` 일 때만 허용합니다. 막히면 서버와 스키마 · ERD 스크립트가 방법을 알리고 종료합니다.
+
+접속에 한 번 성공하면 MySQL 이 인증을 캐시하므로, 재시작하거나 `FLUSH PRIVILEGES` 를 하기 전까지는 이 문제가 드러나지 않습니다.
 
 ## 계정 권한 (Grant)
 
@@ -48,6 +58,7 @@ const pool: Pool = mysql.createPool({
   connectionLimit: 5,
   timezone: '+00:00',
   connectTimeout: 10_000,
+  allowPublicKeyRetrieval: canRetrievePublicKey(DB_HOST, process.env.DB_ALLOW_PUBLIC_KEY_RETRIEVAL),
 });
 ```
 
@@ -68,7 +79,7 @@ pool.getConnection()
     });
   })
   .catch((err: Error) => {
-    console.error('MySQL 연결 실패:', err.message);
+    console.error(connectErrorMessage(err));
     process.exit(1);
   });
 ```

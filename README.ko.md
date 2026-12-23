@@ -214,6 +214,7 @@ my-app/
 | `DB_HOST` | DB 호스트 | `localhost` |
 | `DB_USER_NAME` | DB 계정명 | — |
 | `DB_USER_PASSWORD` | DB 비밀번호 | — |
+| `DB_ALLOW_PUBLIC_KEY_RETRIEVAL` | Mac 의 MySQL 만: 다른 컴퓨터의 MySQL 8 에 TLS 없이 접속하려면 `true`. 비밀번호가 샐 수 있으니 믿을 수 있는 네트워크에서만 | — |
 | `CLAUDE_MODEL` | 사용할 Claude 모델 (Claude 전용) | `claude-haiku-4-5-20251001` |
 | `CLAUDE_MAX_TURNS` | 현재 쓰이지 않음 — `.env.example` 에 남아 있지만 서버는 항상 1턴으로 실행 (Claude 전용) | `10` |
 | `CODEX_MODEL` | 사용할 Codex 모델 (Codex 전용) | `gpt-5.6-luna` |

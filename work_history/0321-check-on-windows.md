@@ -7,12 +7,13 @@
 | 이슈 카테고리 | CHORE |
 | 시작 시간 | 2026-12-24 01:01 |
 | 완료 시간 | |
-| PR | |
+| PR | https://github.com/timonPark/database-chat/pull/322 |
 
 ## 중단
 
 | 중단 시간 | 중단 사유 | 재개 시간 |
 |---|---|---|
+| 2026-12-24 01:54 | PR 확인 대기 | |
 
 ## 이력
 
@@ -96,3 +97,7 @@ Windows 11, Node v26.15.0.
 
 새 서브에이전트(Claude Opus 5.6)가 `781e331830159eceba18833c07875391d636a126` 과 `0d1c5191135764584a88084090e8c9733bd35835` 의 차이를 읽었다. 지적 없음. 걸린 시간은 아직 받지 못했다.
 그쪽에서도 `check.test.sh` 17건 중 17 통과, 더한 테스트가 모두 실패할 수 있음을 봤다. 실제 Mac 과 Linux 는 돌리지 않았다.
+
+### 2026-12-24 01:54 after 2. 커밋 · 푸시 · PR
+
+PR https://github.com/timonPark/database-chat/pull/322 를 만들었다. CI(Linux, `scripts/check.sh`)가 통과했다. 완료 기준 4 채움. 뒤에 바뀐 것의 확인은 약 3분 56초 걸렸다.

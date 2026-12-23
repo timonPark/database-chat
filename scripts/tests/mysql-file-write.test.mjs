@@ -14,8 +14,12 @@ import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
-const TEMPLATES = ['windows/claude-mysql', 'windows/codex-mysql', 'windows/gemini-mysql'];
-const WITHOUT_CTE = new Set(['windows/gemini-mysql']); // WITH 를 허용하지 않는 템플릿
+const TEMPLATES = [
+  'windows/claude-mysql', 'windows/codex-mysql', 'windows/gemini-mysql',
+  'mac/claude-mysql', 'mac/codex-mysql', 'mac/gemini-mysql',
+];
+// WITH 를 허용하지 않는 템플릿
+const WITHOUT_CTE = new Set(['windows/gemini-mysql', 'mac/claude-mysql', 'mac/codex-mysql', 'mac/gemini-mysql']);
 const FILE_WRITES = [
   "SELECT 1 INTO OUTFILE '/tmp/probe'",
   "SELECT 1 INTO DUMPFILE '/tmp/probe'",

@@ -1,0 +1,71 @@
+# #320 Mac MySQL 에서 숫자에 붙여 쓴 INTO OUTFILE 막기
+
+| 항목 | 값 |
+|---|---|
+| 이슈 | https://github.com/timonPark/database-chat/issues/320 |
+| 브랜치 | issue/320-mac-mysql-into |
+| 이슈 카테고리 | FIX |
+| 시작 시간 | 2026-12-24 06:26 |
+| 완료 시간 | |
+| PR | |
+
+## 중단
+
+| 중단 시간 | 중단 사유 | 재개 시간 |
+|---|---|---|
+
+## 이력
+
+### 2026-12-24 06:26 before 5. 이슈 기록 생성 · 진행 표시
+
+1~4 단계: 에픽 #316 의 하위 이슈다. 사용자가 "적절만 이슈에 등록하시고 바로 작업진행해주세요"라고 했고, #317, #319, #321 을 머지하면 이어서 시작한다고 알린 뒤 머지 승인을 받아 시작했다. 막는 이슈가 없다. 원래 폴더는 `C:/Project/database-chat`. worktree 준비는 `npm ci` 종료 코드 0, `git status --short` 가 비었다.
+#318 과 #320 은 고치는 파일이 겹치지 않아 한 세션에서 worktree 를 나눠 함께 처리한다.
+GitHub 프로젝트 설정이 `없음` 이라 진행 표시는 건너뛰었다. 작업 PC 는 Windows 11 이라 Mac 에서는 돌릴 수 없다.
+
+### 2026-12-24 06:26 before 6. 브레인스토밍
+
+- 되짚기: Mac 의 MySQL 템플릿 셋은 `INTO` 앞에 `\b` 가 있어 숫자에 붙은 `SELECT 1.0INTO OUTFILE` 을 놓친다. #306, #319 가 Windows 에서 고친 것과 같은 빈틈이다.
+- 닿는 곳: 세 `server.ts` 의 `BLOCKED_SQL_KEYWORDS`. `/chat` 과 `/db-query` 는 모두 `executeSqlInternal` → `validateSql` 을 지난다(코드로 확인). 세 템플릿은 `WITH` 를 허용하지 않는다. 프롬프트에는 이미 `INTO OUTFILE`, `INTO DUMPFILE` 이 있다.
+- 여쭐 것: 없음. 용어집, 결정 기록과 어긋나는 것 없음.
+- 구현 방법: Windows 템플릿의 차단식과 주석을 그대로 쓴다.
+- 만들 것: 차단식, `scripts/tests/mysql-file-write.test.mjs` 의 `TEMPLATES` 와 `WITHOUT_CTE` 에 `mac/` 셋. 내놓는 것: 없음.
+- 만들지 않을 것: Windows 템플릿, `INTO/**/OUTFILE`, `WITH` 허용 여부.
+- 완료 기준: 이슈의 넷.
+- 확인 수단: 가짜 MySQL 을 쓰는 위 테스트를 이 PC(Windows 11)에서 돌린다. Mac 에서 돌리는 것과, Mac 에서 새로 만든 앱의 `run-cases.mjs` 는 이 PC 에서 할 수 없어 확인하지 못한 것으로 적는다.
+- 카테고리: FIX.
+
+### 2026-12-24 06:26 before 7. 이슈 카테고리 확정
+
+FIX. 등록 때 붙은 것과 같다.
+
+### 2026-12-24 06:27 before 8. 과거 기록 확인
+
+`0306-block-mysql-file-write.md`, `0319-gemini-mysql-into.md`(FIX): 같은 버그를 Windows 에서 고친 기록. 차단식과 테스트를 그대로 이어 쓴다.
+
+### 2026-12-24 06:27 before 9. 플랜 작성
+
+1. 테스트의 `TEMPLATES`, `WITHOUT_CTE` 에 `mac/` 셋을 더해 고치기 전에 돌린다. 확인: 숫자에 붙은 두 쿼리만 세 템플릿에서 실패.
+2. 세 템플릿의 차단식을 고친다. 확인: 같은 테스트가 모두 통과, 그 줄이 Windows 템플릿과 같음.
+3. `scripts/check.sh && scripts/check.sh templates`. 확인: 둘 다 통과. Mac 실행과 `run-cases.mjs` 는 확인하지 못함으로 적는다.
+
+### 2026-12-24 06:28 FIX 1. 버그 재현
+
+이슈가 테스트로 재현하라고 해 멈추지 않았다. 템플릿 목록에 `mac/` 셋을 더해 고치기 전에 돌렸다(Windows 11, Node v26.15.0): 78건 중 72 통과, 6 실패, 건너뜀 0.
+실패 6건은 Mac 템플릿 셋의 `SELECT 1.0INTO OUTFILE`, `SELECT 1.0INTO DUMPFILE` 이다. Mac 템플릿의 서버는 이 PC 에서도 뜬다.
+
+### 2026-12-24 06:32 FIX 2. 코드 수정
+
+Mac 세 템플릿의 차단식과 주석을 같은 provider 의 Windows 템플릿에서 그대로 옮겼다. 차이는 템플릿마다 두 줄(주석, 차단식)뿐이다. 프롬프트에는 이미 `INTO OUTFILE`, `INTO DUMPFILE` 이 있어 고치지 않았다.
+같은 테스트: 78건 중 78 통과, 0 실패, 건너뜀 0(26초).
+
+### 2026-12-24 06:32 FIX 3. 테스트 · 검사 통과
+
+Windows 11, Node v26.15.0 에서 돌렸다.
+- `node --test scripts/tests/mysql-file-write.test.mjs`: 78건 중 78 통과, 건너뜀 0. 고치기 전에는 6 실패.
+- `scripts/check.sh`: 종료 0. `scripts/check.sh templates`: Mac 셋 모두 통과.
+
+확인하지 못함: 실제 Mac 에서는 아무것도 돌리지 않았다. 새로 만든 Mac 앱의 `run-cases.mjs` 와 실제 DB 조회도 돌리지 않았다. 플랜의 조건은 이것을 뺀 나머지를 채웠다.
+
+### 2026-12-24 06:32 after 1. 테스트 · 검사
+
+검사 결과는 FIX 3 과 같다. 완료 기준: 1, 2, 3 은 `/db-query` 테스트로 채움(`WITH` 는 여전히 거절). 4 는 Windows 11 에서만 확인했다고 적음. `/chat` 이 같은 `validateSql` 을 지나는 것은 코드로만 확인했다. 지우거나 이름을 바꾼 것은 없다.

@@ -29,6 +29,13 @@ const MAPPING_FILE: string = path.resolve('collection-mapping.md');
 const DB_NAME: string = process.env.DB_DATABASE ?? '(DB_DATABASE 미지정)';
 const MODEL: string = process.env.CLAUDE_MODEL ?? 'claude-haiku-4-5-20251001';
 
+// dotenv 로 읽은 DB 자격증명이 Claude 자식 프로세스로 상속되지 않게 제거한다.
+const CLAUDE_CHILD_ENV: NodeJS.ProcessEnv = (() => {
+  const env: NodeJS.ProcessEnv = { ...process.env };
+  for (const key of ['DB_HOST', 'DB_PORT', 'DB_DATABASE', 'DB_USER_NAME', 'DB_USER_PASSWORD']) delete env[key];
+  return env;
+})();
+
 if (!fs.existsSync(COLLECTIONS_DIR)) {
   console.error(`collections/ 디렉토리가 없습니다: ${COLLECTIONS_DIR}`);
   console.error('먼저 pnpm run schema 를 실행하세요.');
@@ -252,6 +259,7 @@ const result = spawnSync('claude', [
 ], {
   encoding: 'utf-8',
   stdio: ['ignore', 'inherit', 'inherit'],
+  env: CLAUDE_CHILD_ENV,
 });
 
 if (result.error) {

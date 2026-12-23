@@ -25,6 +25,13 @@ const COLLECTIONS_DIR: string = path.resolve('collections');
 const OUTPUT_FILE: string = path.resolve('erd.mmd');
 const MODEL: string = process.env.CLAUDE_MODEL ?? 'claude-haiku-4-5-20251001';
 
+// dotenv 로 읽은 DB 자격증명이 Claude 자식 프로세스로 상속되지 않게 제거한다.
+const CLAUDE_CHILD_ENV: NodeJS.ProcessEnv = (() => {
+  const env: NodeJS.ProcessEnv = { ...process.env };
+  for (const key of ['DB_HOST', 'DB_PORT', 'DB_DATABASE', 'DB_USER_NAME', 'DB_USER_PASSWORD']) delete env[key];
+  return env;
+})();
+
 // Windows: npm 전역 설치 claude 는 .cmd shim 이라 shell:false 로 직접 실행 불가 (ENOENT).
 // shim 안의 claude.exe 상대 경로를 파싱해 절대 경로로 실행 (windows-platform-spec §1).
 function resolveClaudeBin(): string {
@@ -155,6 +162,7 @@ const result = spawnSync(resolveClaudeBin(), [
   input: prompt,
   encoding: 'utf-8',
   stdio: ['pipe', 'inherit', 'inherit'],
+  env: CLAUDE_CHILD_ENV,
   shell: false, // 인자 이스케이프 문제 방지 (windows-platform-spec §1)
   maxBuffer: 256 * 1024 * 1024,
 });

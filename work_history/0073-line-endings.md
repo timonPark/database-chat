@@ -7,12 +7,13 @@
 | 이슈 카테고리 | FIX |
 | 시작 시간 | 2026-12-24 08:10 |
 | 완료 시간 | |
-| PR | |
+| PR | https://github.com/timonPark/database-chat/pull/327 |
 
 ## 중단
 
 | 중단 시간 | 중단 사유 | 재개 시간 |
 |---|---|---|
+| 2026-12-24 08:34 | PR 확인 대기 | |
 
 ## 이력
 
@@ -148,3 +149,7 @@ FIX. 이슈에 카테고리 라벨이 없어 `FIX` 라벨을 붙인다.
 뒤에 바뀐 것의 확인(`git diff 24bcede`): Claude Code 서브에이전트(claude-opus-5-6), 걸린 시간은 알림에 없어 적지 못함. 지적 없음.
 - 그 확인에서 `toLf` 를 아무 일도 하지 않게 바꾸면 "줄 끝이 섞여 있어도 한 가지로 맞춘다"가 실패하는 것을 보았다고 한다. 테스트 셋 모두 깨뜨리면 실패하는 것을 본 셈이다(git 설정 테스트는 FIX 1 의 실패).
 - `src/index.ts` 가 `toCrlf`, `toLf` 를 부르는 것은 자동 테스트가 보지 않는다. 근거는 위의 직접 스캐폴드한 확인이다.
+
+### 2026-12-24 08:34 after 2. 커밋 · 푸시 · PR
+
+PR: https://github.com/timonPark/database-chat/pull/327 (라벨 `FIX`, `platform:windows`, `risk:low`)

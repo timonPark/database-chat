@@ -190,7 +190,8 @@ ${message}`;
 // ── SQL 보안 검증 ─────────────────────────────────────────────────────────────
 
 const ALLOWED_SQL_PREFIXES: string[] = ['SELECT', 'WITH', 'EXPLAIN', 'SHOW', 'DESCRIBE', 'DESC'];
-const BLOCKED_SQL_KEYWORDS: RegExp = /\b(INSERT|UPDATE|DELETE|DROP|ALTER|CREATE|TRUNCATE|REPLACE|MERGE|EXEC|EXECUTE|CALL|GRANT|REVOKE|LOAD\s+DATA|INTO\s+OUTFILE|INTO\s+DUMPFILE)\b/i;
+// INTO 앞에는 \b 를 두지 않는다: MySQL 은 `SELECT 1.0INTO OUTFILE` 처럼 숫자에 붙은 INTO 도 따로 읽는다
+const BLOCKED_SQL_KEYWORDS: RegExp = /\b(INSERT|UPDATE|DELETE|DROP|ALTER|CREATE|TRUNCATE|REPLACE|MERGE|EXEC|EXECUTE|CALL|GRANT|REVOKE|LOAD\s+DATA)\b|INTO\s+(OUTFILE|DUMPFILE)\b/i;
 
 function validateSql(sqlStr: string): void {
   const trimmed: string = sqlStr.trim().toUpperCase();

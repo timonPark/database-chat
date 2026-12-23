@@ -22,14 +22,19 @@ const FILE_WRITES = [
   "SELECT 1 INTO\n  \t OUTFILE '/tmp/probe'",
   "SELECT 1 into   dumpfile '/tmp/probe'",
   "WITH t AS (SELECT 1 AS n) SELECT n FROM t INTO OUTFILE '/tmp/probe'",
+  // MySQL 은 숫자 바로 뒤에 붙은 INTO 도 따로 읽는다
+  "SELECT 1.0INTO OUTFILE '/tmp/probe'",
+  "SELECT 1.0INTO DUMPFILE '/tmp/probe'",
   "EXPLAIN LOAD DATA INFILE '/tmp/probe' INTO TABLE item",
   "explain load\n data infile '/tmp/probe' into table item",
 ];
+// 허용한 말로 시작하지 않아, 금지 키워드보다 먼저 거절된다
+const LOAD_DATA = "LOAD DATA INFILE '/tmp/probe' INTO TABLE item";
 const READS = ['SELECT 1 AS n LIMIT 1', 'WITH t AS (SELECT 1 AS n) SELECT n FROM t LIMIT 1'];
 // 셸에 같은 이름의 변수가 있으면 .env 보다 먼저 쓰이므로 뺀다.
 const SHELL_ENV = Object.fromEntries(Object.entries(process.env).filter(([key]) => !/^(DB_|PORT$)/.test(key)));
-const received = [];
-const servers = {};
+const received = []; // 가짜 MySQL 이 받은 쿼리를 모은다. dbQuery 가 보내기 전에 비운다
+const servers = {}; // 띄운 서버를 모아 두었다가 끝나면 끈다
 let work;
 let fakeMysql;
 
@@ -138,6 +143,13 @@ for (const template of TEMPLATES) {
       assert.match(body.error, /허용되지 않는 SQL 키워드/);
     });
   }
+
+  test(`${template}: LOAD DATA 로 시작하는 쿼리도 DB 로 보내지 않는다`, async () => {
+    const { status, body, reachedDb } = await dbQuery(template, LOAD_DATA);
+    assert.deepEqual(reachedDb, []);
+    assert.equal(status, 400);
+    assert.match(body.error, /쿼리만 허용됩니다/);
+  });
 
   for (const sql of READS) {
     test(`${template}: 조회는 그대로 실행한다: ${sql}`, async () => {

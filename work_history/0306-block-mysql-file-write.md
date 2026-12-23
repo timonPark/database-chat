@@ -74,3 +74,24 @@ FIX. 이슈의 라벨과 같다.
 - 대신 가상 터미널(node-pty, 저장소 밖)로 `dist/index.js` 를 끝까지 돌렸다. 시작 화면이 나오고 claude-mysql, codex-mysql 프로젝트가 만들어졌다. 두 `server.ts` 는 고친 템플릿과 같다.
 - 새로 만든 두 프로젝트에서 `npm run schema` 가 16개 테이블을 만들었고, Mac 의 MySQL 8.0.46 에 붙인 서버의 `/db-query` 가 `INTO OUTFILE`(소문자와 줄바꿈 포함), `INTO DUMPFILE`, `LOAD DATA` 를 HTTP 400 "허용되지 않는 SQL 키워드가 포함되어 있습니다."로 거절했다. `SELECT`, `WITH` 는 200.
 - `run-cases.mjs --db mysql`: 두 템플릿 모두 26건 중 25 통과, TC-01 실패("영화 목록 5개 보여줘"에 500건). 고치기 전 `server.ts` 로 TC-01 만 3번씩 돌려도 claude 2번, codex 3번 실패한다. 고친 뒤 3번은 claude 0번, codex 3번 실패. 이 변경 때문이 아니다. 프롬프트의 "LIMIT 은 반드시 ${limit} 로 명시"와 질문의 5개가 부딪힌다. PostgreSQL 은 같은 케이스의 질문에서 개수를 뺐다(커밋 4045b737b528192bb8fb6fb19a8bcb0ba9d5822b).
+
+### 2026-12-24 00:30 after 1. 테스트·검사와 검토
+
+검토: Claude Code 서브에이전트(Claude Opus 5.6, claude-opus-5-6), 약 2분 30초, 커밋 5bc48e93404b28e842d0f7f6eb45fc787e63e78c. 지적 8개: 높음 0, 중간 3, 낮음 5. 내놓는 것은 이슈에 없고, 지우거나 이름을 바꾼 것도 없다.
+
+| 지적한 도구 | 곳 | 내용 | 판정 | 확인한 것 / 부적합 이유 |
+|---|---|---|---|---|
+| Claude Code | claude-mysql/server.ts:191, codex-mysql/server.ts:193 | `SELECT 1.0INTO OUTFILE` 처럼 숫자에 붙은 `INTO` 가 차단식을 지난다 | 적합, 반영 | Mac 의 MySQL 8.0.46 에서 DB 의 FILE 권한 오류가 와 DB 까지 간 것을 확인. `INTO` 앞의 `\b` 를 뺐다. 더한 테스트 4개가 고치기 전에 실패(26 중 22 통과, 4 실패). 함께 지적된 `\NINTO` 는 이 MySQL 에서 문법 오류지만 이제 서버가 막는다. 다른 MySQL 템플릿 넷은 범위 밖 |
+| Claude Code | 이 기록 FIX 3 | 2026-10 기록보다 나빠졌는데 적지 않음 | 적합, 여기서 바로잡음 | 2026-10-10 기록은 claude 26 통과, codex 25 통과 · 1 검토 필요이고 둘 다 TC-01 통과. 이번에는 둘 다 25 통과 · TC-01 실패. 플랜 5번의 "나빠지지 않음"은 채우지 못했다. 고치기 전 server.ts 로도 실패해 이 변경 탓은 아니다 |
+| Claude Code | 이 기록 FIX 3 | 제목은 통과인데 `scripts/check.sh` 는 실패 | 적합, 여기서 바로잡음 | 검사가 모두 통과한 것이 아니다. `scripts/check.sh` 는 Windows 에서 실패한 채다. PR 확인에서 알린다. 이 PR 은 CI 의 `paths` 에 들지 않아 CI 도 돌지 않는다 |
+| Claude Code | 이 기록 FIX 3, 테스트 | `LOAD DATA` 를 무엇으로 보냈는지 정확하지 않음 | 적합, 반영 | 금지 키워드 오류는 `EXPLAIN LOAD DATA` 의 결과다. `LOAD DATA` 로 시작하면 "…쿼리만 허용됩니다." 로 400. 둘 다 DB 로 가지 않는다. 테스트 2개를 더함(원래 막히던 동작이라 고치기 전에도 통과) |
+| Claude Code | docs/windows-platform-spec.md | 새 Windows 특성을 적지 않음 | 적합, 반영 | 11절을 더함 |
+| Claude Code | PostgreSQL · MSSQL 템플릿의 차단식 | `SELECT * INTO new_table` 로 테이블을 만드는 쿼리를 막지 않음 | 사실, 범위 밖 | 두 DB 의 차단식에 `INTO` 단독이 없는 것을 grep 으로 확인. 실제 DB 에서 돌리지 않음. PR 확인에서 알린다 |
+| Claude Code | 테스트 | `/chat` 경로의 테스트가 없음 | 사실, 여기 적음 | 채팅은 같은 `executeSqlInternal` → `validateSql` 을 지나는 것을 코드로만 확인했다 |
+| Claude Code | 테스트의 `received`, `servers` | 바뀌는 객체인데 이유 주석이 없음 | 적합, 반영 | 주석을 더함 |
+
+반영 뒤(Windows 11):
+- `mysql-file-write.test.mjs` 26 통과, 0 실패, 0 건너뜀. `scripts/check.sh templates` 통과. `scripts/check.sh` 는 같은 TTY 오류로 실패.
+- 두 서버를 Mac 의 MySQL 에 붙여 `1.0INTO OUTFILE`, `into  outfile`, `LOAD DATA` 400, `SELECT`, `WITH` 200.
+- `run-cases.mjs --skip-chat` 두 템플릿 모두 12 통과. 프롬프트는 검토 뒤에 바뀌지 않아 자연어 케이스는 다시 돌리지 않았다.
+뒤에 바뀐 것의 확인을 맡긴다. 단계가 끝나지 않음.

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # 작업이 끝났다고 말하기 전에 돌리는 검사. 성공하면 0, 실패하면 0 이 아닌 코드로 끝난다.
-#   scripts/check.sh             CLI 를 빌드하고, 실행 권한과 시작 화면을 확인한다
+#   scripts/check.sh             CLI 를 빌드하고, 실행 권한과 시작 화면을 확인한다 (Windows 에서는 시작 화면의 이름만)
 #   scripts/check.sh templates   origin/main 과 달라진 템플릿의 타입을 검사한다 (npm 에서 패키지를 받는다)
 # 시작 화면을 기다리는 시간은 CHECK_TIMEOUT(초, 기본 20)으로 바꾼다.
 set -euo pipefail
@@ -10,7 +10,7 @@ fail() { echo "실패: $1" >&2; exit 1; }
 
 on_windows() { case $(uname -s) in MINGW* | MSYS*) true ;; *) false ;; esac; }
 
-# macOS 에는 timeout 명령이 없고, Windows 에서는 perl 의 alarm 이 node 를 끊지 못한다
+# macOS 에는 timeout 명령이 없고, Windows 에서는 perl 의 alarm 이 셔뱅으로 띄운 node 를 끊지 못한다
 with_time_limit() {
   if on_windows; then
     timeout "${CHECK_TIMEOUT:-20}" "$@"
@@ -23,9 +23,10 @@ with_time_limit() {
 # /dev/null 을 주면 TTY 오류로 끝나서 빈 파이프를 쓴다. 오류 문구의 경로에도 이름이 나올 수 있어 표준 출력만 본다.
 start_screen() { : | (cd "$WORK" && with_time_limit "$1/dist/index.js"); }
 
-# Windows 에서는 표준 입력이 파이프이면 정상인 CLI 도 첫 질문에서 이 오류로 끝난다 (docs/windows-platform-spec.md 11절)
+# Windows 에서는 표준 입력이 파이프이면 정상인 CLI 도 첫 질문에서 이 오류로 끝난다 (docs/windows-platform-spec.md 11절).
+# 다른 오류가 함께 나왔으면 정상이 아니다
 ended_by_windows_pipe() {
-  on_windows && [ "$1" -eq 1 ] && [[ $(<"$2") == *"uv_tty_init returned EBADF"* ]]
+  on_windows && [ "$1" -eq 1 ] && [ "$(grep -c . "$2")" -eq 1 ] && grep -q "uv_tty_init returned EBADF" "$2"
 }
 
 check_cli() {
@@ -35,13 +36,11 @@ check_cli() {
   [ -x dist/index.js ] || fail "dist/index.js 에 실행 권한이 없습니다"
   local screen status=0 passed="실행 권한, 시작 화면"
   screen=$(start_screen "$PWD" 2>"$WORK/start-screen-error") || status=$?
-  if ended_by_windows_pipe "$status" "$WORK/start-screen-error"; then
-    passed="시작 화면의 이름 (Windows 라서 첫 질문과 실행 권한은 확인하지 못했습니다)"
-  else
-    cat "$WORK/start-screen-error" >&2
-    [ "$status" -eq 0 ] || fail "시작 화면을 띄우다 오류나 시간 초과로 끝났습니다"
-  fi
+  cat "$WORK/start-screen-error" >&2
+  [ "$status" -eq 0 ] || ended_by_windows_pipe "$status" "$WORK/start-screen-error" ||
+    fail "시작 화면을 띄우다 오류나 시간 초과로 끝났습니다"
   [[ $screen == *create-database-chat* ]] || fail "시작 화면에 create-database-chat 이 없습니다"
+  if on_windows; then passed="시작 화면의 이름 (Windows 라서 첫 질문과 실행 권한은 확인하지 못했습니다)"; fi
   echo "통과: CLI 빌드, $passed"
 }
 

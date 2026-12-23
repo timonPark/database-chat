@@ -28,13 +28,14 @@ expect() {
   [ "$(git status --short)" = "$before" ] || { echo "작업 폴더가 바뀜"; return 1; }
 }
 
-# scripts/check.sh 는 uname 으로 Windows 를 가린다. 인자: 흉내 낼 OS, expect 의 인자
+# scripts/check.sh 는 uname 으로 Windows 를 가리고, 거기서는 macOS 에 없는 timeout 을 쓴다. 인자: 흉내 낼 OS, expect 의 인자
 expect_on() {
   local os=$1
   shift
   mkdir -p "$WORK/$os"
   printf '#!/bin/sh\necho %s\n' "$os" >"$WORK/$os/uname"
-  chmod +x "$WORK/$os/uname"
+  printf '#!/bin/sh\nexec perl -e "alarm shift; exec @ARGV" "$@"\n' >"$WORK/$os/timeout"
+  chmod +x "$WORK/$os/uname" "$WORK/$os/timeout"
   PATH="$WORK/$os:$PATH" expect "$@"
 }
 
@@ -79,9 +80,17 @@ test_tty_error_passes_only_on_windows() {
 
 test_other_errors_fail_on_windows() {
   write_cli_ending_with "다른 오류"
-  expect_on MINGW64_NT-10.0 fail "시작 화면" || return 1
+  expect_on MINGW64_NT-10.0 fail "다른 오류" || return 1
   write_cli_ending_with "$TTY_ERROR" ""
-  expect_on MINGW64_NT-10.0 fail "시작 화면"
+  expect_on MINGW64_NT-10.0 fail "uv_tty_init" || return 1
+  write_cli_ending_with "앞의 오류\\n$TTY_ERROR"
+  expect_on MINGW64_NT-10.0 fail "앞의 오류"
+}
+
+test_windows_never_claims_permission() {
+  printf '#!/usr/bin/env node\nconsole.log("create-database-chat");\n' >src/index.ts
+  expect_on MINGW64_NT-10.0 pass "첫 질문과 실행 권한은 확인하지 못했습니다" || return 1
+  expect_on Linux pass "통과: CLI 빌드, 실행 권한, 시작 화면"
 }
 
 test_unchanged_templates_pass() {

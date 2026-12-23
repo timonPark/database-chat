@@ -263,10 +263,10 @@ Windows 에서 표준 입력으로 파이프를 주고 CLI(`dist/index.js`)를 �
 
 같은 스크립트를 Git Bash 에서 돌릴 때 다른 것이 둘 더 있다.
 - `chmod -x` 를 해도 셔뱅이 있는 파일은 `[ -x ]` 가 참이라, 실행 권한 누락을 잡지 못한다.
-- `perl` 의 `alarm` 뒤에 `exec` 한 node 는 제한 시간이 지나도 끊기지 않는다. Git Bash 의 `timeout` 은 끊는다.
+- `perl` 의 `alarm` 뒤에 셔뱅(`#!/usr/bin/env node`)이 있는 파일을 `exec` 하면 제한 시간이 지나도 끊기지 않는다. `node <파일>` 로 바로 띄우면 끊긴다. Git Bash 의 `timeout` 은 어느 쪽이든 끊는다.
 
 ### 규칙
-`scripts/check.sh` 는 Windows 에서만, 이름이 나왔고 이 오류로 끝났을 때(종료 코드 1) 통과로 본다. 첫 질문과 실행 권한은 확인하지 못했다고 출력한다. 시간 제한은 Windows 면 `timeout`, 아니면 `perl` 로 건다. 첫 질문 뒤까지 자동으로 돌려 볼 때는 파이프 대신 가상 터미널(ConPTY)을 쓴다.
+`scripts/check.sh` 는 Windows 에서만, 이름이 나왔고 이 오류 하나로 끝났을 때(종료 코드 1) 통과로 본다. 첫 질문과 실행 권한은 확인하지 못했다고 출력한다. 시간 제한은 Windows 면 `timeout`, 아니면 `perl` 로 건다. 첫 질문 뒤까지 자동으로 돌려 볼 때는 파이프 대신 가상 터미널(ConPTY)을 쓴다.
 
 ### 레퍼런스 구현
 `scripts/check.sh` 의 `on_windows`, `with_time_limit`, `ended_by_windows_pipe`. 테스트는 `scripts/tests/check.test.sh`.

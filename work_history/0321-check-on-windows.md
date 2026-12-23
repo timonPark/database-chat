@@ -70,3 +70,24 @@ Windows 11, Node v26.15.0, Git Bash 에서 돌렸다.
 ### 2026-12-24 01:17 after 1. 테스트 · 검사
 
 처음 쓴 `[[ ... == @(MINGW|MSYS)* ]]` 는 macOS 의 bash 3.2 에서 문법 오류가 될 수 있어 `case` 로 바꿨다(실제 Mac 에서 확인하지 못함). 바꾼 뒤 다시 돌린 결과는 아래 커밋의 작동 증거와 같다.
+
+### 2026-12-24 01:26 after 1. 독립 검토와 반영
+
+검토한 커밋: 781e331830159eceba18833c07875391d636a126. 새 서브에이전트(Claude Opus 5.6), 약 4분 48초. 지적 5개, 모두 적합이라 모두 반영했다.
+
+| 지적한 도구 | 곳 | 내용 | 판정 | 확인한 것 / 부적합 이유 |
+|---|---|---|---|---|
+| Claude Code | scripts/tests/check.test.sh:73-85 | 가짜 Windows 에서 `timeout` 을 부르는데 macOS 에는 없어 실제 Mac 에서 테스트가 깨진다 | 적합 | `check.sh` 주석도 macOS 에 `timeout` 이 없다고 한다. 가짜 `timeout`(perl)을 함께 넣었다. 실제 Mac 에서는 돌리지 못함 |
+| Claude Code | scripts/check.sh:36,40-41 | Windows 에서 CLI 가 0 으로 끝나면 실행 권한을 확인했다고 말한다 | 적합 | 더한 테스트 `test_windows_never_claims_permission` 이 고치기 전에 실패: `결과: pass / 통과: CLI 빌드, 실행 권한, 시작 화면`. 문구를 OS 로 정하게 고쳤다 |
+| Claude Code | docs/windows-platform-spec.md:266 | `perl` 의 `alarm` 이 못 끊는 것은 셔뱅으로 띄운 때뿐이다 | 적합 | 검토가 잰 값(`node 파일` 은 2초에 끊김, 셔뱅 파일은 끝까지 돎). 스펙과 주석의 문장을 좁혔다. before 6 의 "node 를 끊지 못한다"도 셔뱅 파일로 잰 것이다 |
+| Claude Code | scripts/check.sh:28,38-39 | EBADF 일 때 표준 오류를 버려 함께 나온 다른 오류가 가려진다 | 적합 | `test_other_errors_fail_on_windows` 에 더한 두 경우 가운데 "이름 없음"이 고치기 전에 실패(`uv_tty_init` 이 출력에 없음). 표준 오류를 늘 보이고, 오류가 그 하나일 때만 통과로 본다 |
+| Claude Code | scripts/check.sh:3 | 사용법 주석이 Windows 와 다르다 | 적합 | 주석을 고쳤다 |
+
+"앞의 오류가 함께 나오면 실패"는 같은 테스트 함수의 마지막 줄이라, 고치기 전에는 앞줄에서 먼저 멈춰 실패를 따로 보지 못했다. 아래에서 구현을 바꿔 본다.
+
+### 2026-12-24 01:26 after 1. 반영 뒤 다시 돌린 검사
+
+Windows 11, Node v26.15.0.
+- `scripts/tests/check.test.sh`: 17건 중 17 통과(67초). 실행 권한 누락을 보는 부분은 Windows 에서 지나친다.
+- `scripts/check.sh`: 종료 0. 이제 CLI 의 오류 한 줄도 함께 보인다. `scripts/check.sh templates`: 달라진 템플릿이 없습니다.
+- "앞의 오류" 경우: `check.sh` 에서 오류가 하나인지 보는 조건을 잠시 지우니 `실패: test_other_errors_fail_on_windows / 기대: fail, "앞의 오류" / 결과: pass`. 복사해 둔 파일로 되돌리고 `cmp` 로 같음을 확인했다.

@@ -83,3 +83,8 @@ Windows 11, Node v26.15.0 에서 돌렸다.
 이 PC(Windows 11, Node v26.15.0)에서 Mac 템플릿 셋을 복사해 띄우고, 사용자가 준 Mac 의 MySQL `sakila` 에 `run-cases.mjs --db mysql --skip-chat` 을 돌렸다: claude, codex, gemini 각각 직접 조회 12건 중 12 통과. 이번에 막은 쓰기 쿼리는 실제 DB 로 보내지 않았다.
 처음에는 접속이 시간 초과로 실패했다. 사용자: "아이피 변경되었어요". 새 주소로 다시 돌렸다.
 여전히 확인하지 못한 것: 실제 Mac 에서 돌리는 것, CLI 로 새로 만든 Mac 앱, 자연어(`/chat`) 케이스.
+
+### 2026-12-24 07:59 after 1. 뒤에 바뀐 것의 확인
+
+새 서브에이전트(Claude Opus 5.6)가 `46d2ef8b4f7edb984250a29315ab5f3b2b2b7344` 과 `463dfe8bc57173550c8da76b72c52260096d17ed` 의 차이와 실제 DB 보고서를 읽었다. 지적 없음. 걸린 시간은 받지 못했다. 테스트는 다시 돌리지 않았다.
+권한 한 줄을 여기 더한다: 실제 DB 조회에 쓴 Mac 템플릿 복사본에는 #317, #319 때 Windows 앱에서 만든 `tables`, `index.md`, `table-mapping.md` 를 넣었다. Mac 앱의 스키마 추출은 돌리지 않았다.

@@ -112,3 +112,11 @@ CHORE. 이슈의 라벨과 같다.
 | Claude Code | scripts/tests/check.test.sh:88, 91 | 실패를 본 기록이 없는 기대 둘 | 적합 | 확인한 쪽이 깨뜨려 보았다: 파일 경로를 틀리게 하면 `test_changed_file_outside_tsconfig_passes`, 새 파일 찾기를 지우면 `new-file.ts` 기대가 실패 |
 
 반영 뒤: `scripts/tests/check.test.sh` 14개 통과. 두 명령 통과(달라진 템플릿 없음).
+
+### 2026-12-23 15:36 after 1. 테스트·검사와 검토
+
+뒤에 바뀐 것의 확인 2: 새 서브에이전트(Claude Opus 5.6), bfa77f7 뒤의 차이. 걸린 시간은 적어 두지 못했다. 지적 1개.
+
+| 지적한 도구 | 곳 | 내용 | 판정 | 확인한 것 / 부적합 이유 |
+|---|---|---|---|---|
+| Claude Code | scripts/check.sh:39 | 템플릿을 통째로 지웠는데 `.env`, `.DS_Store`, `pnpm-lock.yaml` 처럼 무시되는 파일이 남으면 실패한다 | 적합, 반영하지 않음 | 코드에서 `node_modules` 만 빼는 것을 확인했다. 잘못 통과시키는 쪽이 아니고 남은 폴더를 지우면 풀린다. 두 번째 확인이 찾은 것이라 PR 확인에서 알린다 |

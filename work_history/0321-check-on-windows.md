@@ -91,3 +91,8 @@ Windows 11, Node v26.15.0.
 - `scripts/tests/check.test.sh`: 17건 중 17 통과(67초). 실행 권한 누락을 보는 부분은 Windows 에서 지나친다.
 - `scripts/check.sh`: 종료 0. 이제 CLI 의 오류 한 줄도 함께 보인다. `scripts/check.sh templates`: 달라진 템플릿이 없습니다.
 - "앞의 오류" 경우: `check.sh` 에서 오류가 하나인지 보는 조건을 잠시 지우니 `실패: test_other_errors_fail_on_windows / 기대: fail, "앞의 오류" / 결과: pass`. 복사해 둔 파일로 되돌리고 `cmp` 로 같음을 확인했다.
+
+### 2026-12-24 01:30 after 1. 뒤에 바뀐 것의 확인
+
+새 서브에이전트(Claude Opus 5.6)가 `781e331830159eceba18833c07875391d636a126` 과 `0d1c5191135764584a88084090e8c9733bd35835` 의 차이를 읽었다. 지적 없음. 걸린 시간은 아직 받지 못했다.
+그쪽에서도 `check.test.sh` 17건 중 17 통과, 더한 테스트가 모두 실패할 수 있음을 봤다. 실제 Mac 과 Linux 는 돌리지 않았다.

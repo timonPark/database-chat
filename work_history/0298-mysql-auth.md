@@ -7,7 +7,7 @@
 | 이슈 카테고리 | FIX |
 | 시작 시간 | 2026-12-23 17:40 |
 | 완료 시간 | |
-| PR | |
+| PR | https://github.com/timonPark/database-chat/pull/301 |
 
 ## 중단
 
@@ -66,3 +66,23 @@ FIX. 이슈의 라벨과 같다.
 ### 2026-12-23 17:44 after 1. 테스트·검사와 검토
 
 검사는 FIX 3 의 결과. 내놓는 것(`DB_ALLOW_PUBLIC_KEY_RETRIEVAL`, 안내 문구와 판정 방식) 있음. 지우거나 이름을 바꾼 것 없음. 독립 검토를 맡긴다. 단계가 끝나지 않음.
+
+### 2026-12-23 17:47 after 2. 커밋 · 푸시 · PR
+
+사용자: PR 올리세요
+독립 검토가 끝나기 전에 사용자의 요청으로 PR https://github.com/timonPark/database-chat/pull/301 을 먼저 만듦. 라벨 `risk:medium`.
+
+### 2026-12-23 17:47 after 1. 테스트·검사와 검토
+
+검토: Claude Code 서브에이전트 (Claude Opus 5.6), 약 2분, 커밋 b15495b9cd828a03793dbf60fe75e9b5407a2b70. 지적 5개, 높음 없음.
+
+| 지적한 도구 | 곳 | 내용 | 판정 | 확인한 것 / 부적합 이유 |
+|---|---|---|---|---|
+| Claude Code | src/index.ts:1240 | CLI 가 만드는 README 에 새 설정이 없고, 템플릿 README 의 설명은 덮어써짐 | 적합, 반영 | MySQL 이고 Windows 가 아닐 때 README 표에 넣음(Windows MySQL 템플릿에는 README 가 없어 같은 코드로 만들어짐). 새로 만든 claude-mysql README 에서 확인. before 6 의 "CLI 변경 안 함"을 이 한 곳만 바꿈 |
+| Claude Code | 이 기록 | FIX 1~3, after 1 을 한꺼번에 적어 시각이 단계가 끝난 때가 아님 | 적합, 여기서 바로잡음 | before 5~9, FIX 1~3, after 1 은 각각 한 번에 몰아 적었다. 적힌 시각은 적은 시각이다 |
+| Claude Code | mysql-auth.test.mjs:88 | 비밀번호가 틀린 경우 말고는 출력에 비밀번호가 없는지 보지 않음 | 적합, 반영 | 모든 실행에서 확인. codex 사본이 비밀번호를 찍게 하면 3개 실패 |
+| Claude Code | mysql-auth.test.mjs:71 | 셸의 같은 이름 변수에 흔들리고 `.env` 를 읽는 길을 시험하지 않음 | 적합, 반영 | 설정을 `.env` 파일로 쓰고 셸의 `DB_*` 와 `PORT` 를 뺌. 셸에 `DB_ALLOW_PUBLIC_KEY_RETRIEVAL=true` 를 두고 36 통과 |
+| Claude Code | connection.md:126 | 새 템플릿 체크리스트에 새 옵션이 없음 | 적합, 반영 | 1번과 3번에 더함 |
+
+반영 뒤: `mysql-auth.test.mjs` 36 통과, 0 실패, 0 건너뜀. `scripts/check.sh` 0, `scripts/check.sh templates` Mac MySQL 셋 통과. 확인용 서버로 claude-mysql 이 뜨고 꺼짐. 접속 코드는 바뀌지 않아 `run-cases.mjs` 는 다시 돌리지 않음.
+뒤에 바뀐 것의 확인을 맡긴다. 단계가 끝나지 않음.

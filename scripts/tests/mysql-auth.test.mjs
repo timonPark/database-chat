@@ -16,6 +16,8 @@ const PROGRAMS = ['server.ts', 'scripts/extract-schema.ts', 'scripts/generate-er
 const PASSWORD = 'probe-secret';
 // 127.0.0.1 로 가지만 같은 컴퓨터로 인정하는 이름이 아니라서, 다른 컴퓨터의 주소를 대신한다.
 const REMOTE_HOST = '127.1';
+// 셸에 같은 이름의 변수가 있으면 .env 보다 먼저 쓰이므로 뺀다.
+const SHELL_ENV = Object.fromEntries(Object.entries(process.env).filter(([key]) => !/^(DB_|PORT$)/.test(key)));
 const GUIDE = /DB_ALLOW_PUBLIC_KEY_RETRIEVAL=true/;
 let work;
 let container;
@@ -63,16 +65,15 @@ after(() => {
 });
 
 // 한 번 성공하면 MySQL 이 인증을 캐시해 문제가 숨으므로, 접속할 때마다 비운다.
-function runWithEmptyAuthCache(template, program, env) {
+function runWithEmptyAuthCache(template, program, settings) {
   mysql('FLUSH PRIVILEGES');
+  const env = { PORT: '0', DB_PORT: port, DB_DATABASE: 'probe', DB_USER_NAME: 'root', DB_USER_PASSWORD: PASSWORD, ...settings };
+  const project = path.join(work, template);
+  fs.writeFileSync(path.join(project, '.env'), Object.entries(env).map(([key, value]) => `${key}=${value}\n`).join(''));
   const child = spawn(process.execPath, ['--import', 'tsx', program], {
-    cwd: path.join(work, template),
-    timeout: 20_000,
-    env: {
-      ...process.env, PORT: '0', DB_PORT: port, DB_DATABASE: 'probe', DB_USER_NAME: 'root', DB_USER_PASSWORD: PASSWORD, ...env,
-    },
+    cwd: project, timeout: 20_000, env: SHELL_ENV,
   });
-  return new Promise((resolve) => {
+  return new Promise((resolve, reject) => {
     let output = '';
     const collect = (chunk) => {
       output += chunk;
@@ -80,7 +81,10 @@ function runWithEmptyAuthCache(template, program, env) {
     };
     child.stdout.on('data', collect);
     child.stderr.on('data', collect);
-    child.on('close', (code) => resolve({ code, output }));
+    child.on('close', (code) => {
+      if (output.includes(env.DB_USER_PASSWORD)) reject(new Error('출력에 비밀번호가 있다'));
+      else resolve({ code, output });
+    });
   });
 }
 
@@ -111,7 +115,6 @@ for (const template of TEMPLATES) {
       assert.equal(code, 1, output);
       assert.match(output, /Access denied/);
       assert.doesNotMatch(output, GUIDE);
-      assert.doesNotMatch(output, /wrong-secret/);
     });
   }
 }

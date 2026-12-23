@@ -123,9 +123,9 @@ function isTimeoutError(err: unknown): boolean {
 
 ## 새 조합 템플릿 만들 때 체크리스트
 
-1. 위 5개 환경 변수(`DB_HOST` ~ `DB_USER_PASSWORD`)를 `.env.example`에 명시.
+1. 위 5개 환경 변수(`DB_HOST` ~ `DB_USER_PASSWORD`)를 `.env.example`에 명시하고, `DB_ALLOW_PUBLIC_KEY_RETRIEVAL` 을 주석으로 설명.
 2. 계정에 대상 DB의 `SELECT` 권한이 부여돼 있는지 확인 — 스키마(`information_schema`, `SHOW CREATE TABLE`)와 데이터(`SELECT`) 조회 권한이 모두 필요합니다. 쓰기·파일 권한은 부여하지 않습니다.
-3. 풀 옵션(`connectionLimit`, `timezone`, `connectTimeout`) 유지 — 값을 바꾸려면 이 문서를 먼저 갱신하고 통일된 규약으로 반영.
+3. 풀 옵션(`connectionLimit`, `timezone`, `connectTimeout`, `allowPublicKeyRetrieval`) 유지 — 값을 바꾸려면 이 문서를 먼저 갱신하고 통일된 규약으로 반영.
 4. 풀 생성은 모듈 최상단에서 1회. 요청마다 새로 만들지 않습니다.
 5. `pool.getConnection()` 헬스체크 성공 후에만 `app.listen()`을 호출하는 순서 유지.
 6. `SIGINT`/`SIGTERM` 핸들러에서 `pool.end()`를 반드시 호출.

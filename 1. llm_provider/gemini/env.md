@@ -10,7 +10,7 @@
 | `GEMINI_PRINT_TIMEOUT` | 아니오 | `5m` | `agy --print-timeout` 값 |
 | `AGY_CLI_PATH` | 아니오 | — | `agy` 절대경로. PATH에 없을 때만 지정. |
 
-**API 키 변수는 없습니다.** 인증은 Antigravity IDE 로그인으로 keyring에 저장된 토큰을 `agy`가 재사용합니다. `GEMINI_API_KEY` 유형의 변수는 추가하지 마세요.
+**API 키 변수는 없습니다.** 인증은 `agy login` 또는 Antigravity IDE 로그인으로 keyring에 저장된 토큰을 `agy`가 재사용합니다. `GEMINI_API_KEY` 유형의 변수는 추가하지 마세요.
 
 ## `.env.example` 표준
 
@@ -39,7 +39,7 @@ CLI 경로는 `resolveAgyCli()`가 `[process.env.AGY_CLI_PATH, 'agy', '/opt/home
 `agy 프로세스 실행 실패` 또는 `ENOENT`가 뜨는 경우:
 
 1. `which agy` — CLI 설치 여부 확인. 실패하면 `brew install --cask antigravity-cli` 후 `$(brew --prefix)/Caskroom/antigravity-cli/*/antigravity install` 실행.
-2. Antigravity IDE(`/Applications/Antigravity.app`) 실행 후 Google 계정 로그인 — keyring 토큰이 저장돼야 함.
+2. `agy login`을 실행하거나 Antigravity IDE(`/Applications/Antigravity.app`)에서 Google 계정 로그인 — keyring 토큰이 저장돼야 함.
 3. `agy -p "hello"` — 응답이 나오는지 확인.
 
 이 3단계가 통과되면 서버는 별도 인증 설정 없이 곧바로 동작합니다.

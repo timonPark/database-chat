@@ -8,7 +8,7 @@ Codex CLI 구독 계정으로 Microsoft SQL Server를 조회하는 자연어 채
 
 ```bash
 CODEX_MODEL=gpt-5.6-luna
-CODEX_CLI_PATH=/Applications/ChatGPT.app/Contents/Resources/codex
+CODEX_CLI_PATH=/Applications/ChatGPT.app/Contents/Resources/codex-cli/bin/codex
 ```
 
 ## 실행

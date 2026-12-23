@@ -29,7 +29,7 @@ User natural-language input
   Results shown in the HTML chat UI
 ```
 
-The LLM only writes the query; the server runs it. The LLM uses no tools or commands and outputs a single piece of JSON text containing the query. The server reads that text, queries the database, and sends the results straight to the browser. DB credentials and the returned rows are never passed to the LLM, and the connection pool is server-managed.
+In chat, the LLM only writes the query; the server runs it. The LLM uses no tools or commands and outputs a single piece of JSON text containing the query. The server reads that text, queries the database, and sends the results straight to the browser. DB credentials and the returned rows are never passed to the LLM, and the connection pool is server-managed.
 
 ---
 
@@ -147,6 +147,8 @@ When creating a project you choose between **"Create a new DB with Docker"** and
 ✅ verified end-to-end
 
 ### Sample data (`npm run seed`)
+
+> `npm run seed` does not work on Windows yet (see section 10 of the [Windows platform spec](./docs/windows-platform-spec.md)).
 
 If you enable "sample data migration" during project creation, realistic example data is loaded automatically per DB.
 

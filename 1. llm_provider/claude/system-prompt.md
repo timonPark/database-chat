@@ -63,7 +63,7 @@ LLM은 파일을 열지 않습니다. 서버가 읽어 프롬프트에 넣습니
 - `collections/<name>.md` / `tables/<name>.md` — 전체 컬럼/필드, 결과 표의 컬럼 이름
 - `definitions.md` — 비즈니스 정의 ([ADR 0004](../../docs/adr/0004-user-owned-business-definitions.md))
 
-Mac 템플릿은 같은 Session의 최근 대화를 사용자 메시지 앞에 붙입니다. 질문, 쿼리, 컬럼, 건수만 넣고 데이터 행은 넣지 않습니다 ([ADR 0002](../../docs/adr/0002-llm-session-memory-scope.md)).
+Mac 템플릿은 같은 Session의 최근 대화를 사용자 메시지 앞에 붙입니다. 질문, 쿼리, 컬럼, 건수, 되묻기 같은 답변 문장만 넣고 데이터 행은 넣지 않습니다 ([ADR 0002](../../docs/adr/0002-llm-session-memory-scope.md)).
 
 ## 커스터마이즈 지점
 

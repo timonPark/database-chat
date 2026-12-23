@@ -111,3 +111,10 @@ DOCS. 이슈의 라벨과 같다.
 ### 2026-12-23 16:45 after 1. 테스트·검사와 검토
 
 `npm run build` 통과. 고친 문서의 상대 링크와 Windows 스펙이 가리키는 저장소 안 경로가 모두 있다. ROADMAP · TODO · AGY_MIGRATION · wellcheck 를 가리키는 문서가 없다 (`2. database/` 는 검색에서 뺐다). 이어서 독립 검토를 받는다.
+
+### 2026-12-23 16:49 after 1. 검토 결과 반영
+
+독립 검토(Claude Opus 5.6, 새 서브에이전트): 높음 0, 중간 2, 낮음 7. 이슈의 확인 방법(README 만 읽고 서버가 실행한다고 답하기)은 통과했다.
+
+- 고침: "도구 없이" 설명을 채팅으로 좁히고 schema · erd 스크립트는 다르다고 적음, codex · gemini 는 도구를 끄는 설정이 아직 없다고 적음(#220), codex 템플릿 README 5개의 옛 앱 경로, 최근 대화에 답변 문장도 들어감, `agy login` 안내, gemini README 5개의 자동 승인 옵션 삭제, Windows 에서 seed 가 안 되는 것
+- 고치지 않고 PR 에서 알림: ① claude 의 MongoDB `generate-index.ts` · `generate-erd.ts` 가 `.env` 를 읽은 뒤 `DB_*` 를 지우지 않고 Bash 를 허용한 claude 를 실행한다(`seeds/mongodb/`, `templates/windows/claude-mongodb/scripts/`. 코드라 범위 밖) ② ADR 0004 의 "`/db-query` 만 거친다"가 새 설명과 다르다(ADR 은 범위 밖) ③ #76 의 할 일에 지운 `TODO.md` / `ROADMAP.md` 갱신이 있다

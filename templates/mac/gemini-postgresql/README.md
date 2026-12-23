@@ -14,7 +14,7 @@ Gemini provider는 `agy` CLI만 지원합니다.
    설치 후 `/Applications/Antigravity.app` 실행 → Google 계정 로그인.
 2. **동작 확인**:
    ```bash
-   agy -p "hello" --dangerously-skip-permissions
+   agy -p "hello"
    ```
    응답이 나오면 준비 완료. `ENOENT` 또는 승인 관련 오류가 뜨면
    [`1. llm_provider/gemini/env.md`](../../../1.%20llm_provider/gemini/env.md) 트러블슈팅 참고.

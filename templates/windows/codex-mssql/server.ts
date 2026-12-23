@@ -171,7 +171,7 @@ ${buildTableGuide()}
 
 규칙:
 - 이름에 password · passwd · pwd · secret 이 들어간 컬럼 (PasswordHash · PasswordSalt · user_password 등) 은 반드시 SELECT 에서 제외
-- SELECT · EXPLAIN · SHOW · DESCRIBE · DESC 만 허용 (INSERT · UPDATE · DELETE · DROP · ALTER · CREATE · TRUNCATE · REPLACE · MERGE · EXEC · EXECUTE · CALL · GRANT · REVOKE · BULK 절대 금지)
+- SELECT · EXPLAIN · SHOW · DESCRIBE · DESC 만 허용 (INSERT · UPDATE · DELETE · DROP · ALTER · CREATE · TRUNCATE · REPLACE · MERGE · EXEC · EXECUTE · CALL · GRANT · REVOKE · BULK · INTO 절대 금지)
 - **반드시 스키마 포함 테이블명 사용** (예: SalesLT.Product, dbo.ErrorLog) — 스키마 없이 쓰면 오류
 - **LIMIT 문법 없음** — 상위 N 은 \`SELECT TOP ${limit} ...\` 또는 \`OFFSET 0 ROWS FETCH NEXT ${limit} ROWS ONLY\` (ORDER BY 필수)
 - JOIN 시 alias 는 짧게 (t1, t2 등). SELECT 컬럼 라벨링은 서버가 처리
@@ -189,7 +189,8 @@ ${message}`;
 // ── SQL 보안 검증 ─────────────────────────────────────────────────────────────
 
 const ALLOWED_SQL_PREFIXES: string[] = ['SELECT', 'WITH', 'EXPLAIN', 'SHOW', 'DESCRIBE', 'DESC'];
-const BLOCKED_SQL_KEYWORDS: RegExp = /\b(INSERT|UPDATE|DELETE|DROP|ALTER|CREATE|TRUNCATE|REPLACE|MERGE|EXEC|EXECUTE|CALL|GRANT|REVOKE|BULK\s+INSERT|INTO\s+OUTFILE|INTO\s+DUMPFILE)\b/i;
+// SELECT INTO 는 테이블을 만든다. 숫자에 붙은 `1INTO` 도 INTO 를 따로 읽는 DB 가 있어 함께 막는다
+const BLOCKED_SQL_KEYWORDS: RegExp = /\b(INSERT|UPDATE|DELETE|DROP|ALTER|CREATE|TRUNCATE|REPLACE|MERGE|EXEC|EXECUTE|CALL|GRANT|REVOKE|BULK\s+INSERT)\b|\b(?:\d\w*)?INTO\b/i;
 
 function validateSql(sqlStr: string): void {
   const trimmed: string = sqlStr.trim().toUpperCase();
@@ -230,7 +231,8 @@ async function queryRecords(sqlText: string): Promise<Record<string, unknown>[]>
   const request = pool.request();
   request.arrayRowMode = true;
   const result = await request.query(sqlText);
-  const meta: { name: string }[] = result.columns?.[0] ?? [];
+  // columns 는 arrayRowMode 일 때만 있고, 타입 선언에는 없다
+  const meta: { name: string }[] = (result as { columns?: { name: string }[][] }).columns?.[0] ?? [];
   const used = new Set<string>();
   const keys: string[] = meta.map(({ name }) => {
     let key = name;

@@ -118,3 +118,10 @@ DOCS. 이슈의 라벨과 같다.
 
 - 고침: "도구 없이" 설명을 채팅으로 좁히고 schema · erd 스크립트는 다르다고 적음, codex · gemini 는 도구를 끄는 설정이 아직 없다고 적음(#220), codex 템플릿 README 5개의 옛 앱 경로, 최근 대화에 답변 문장도 들어감, `agy login` 안내, gemini README 5개의 자동 승인 옵션 삭제, Windows 에서 seed 가 안 되는 것
 - 고치지 않고 PR 에서 알림: ① claude 의 MongoDB `generate-index.ts` · `generate-erd.ts` 가 `.env` 를 읽은 뒤 `DB_*` 를 지우지 않고 Bash 를 허용한 claude 를 실행한다(`seeds/mongodb/`, `templates/windows/claude-mongodb/scripts/`. 코드라 범위 밖) ② ADR 0004 의 "`/db-query` 만 거친다"가 새 설명과 다르다(ADR 은 범위 밖) ③ #76 의 할 일에 지운 `TODO.md` / `ROADMAP.md` 갱신이 있다
+
+### 2026-12-23 16:50 after 1. 뒤에 바뀐 것의 확인 (1차)
+
+새 서브에이전트(Claude Opus 5.6): 중간 1, 낮음 1. 둘 다 적합해 고쳤다.
+
+- schema · erd 스크립트 설명이 틀렸다. SQL DB 의 erd 는 LLM 을 부르지 않고, gemini 는 LLM 이 파일을 쓰지 않는다. "LLM 이 도구를 쓸 수 있는 설정으로 실행한다"로 고침
+- Mac gemini 템플릿 README 5개에 `agy login` 안내가 빠져 있었다

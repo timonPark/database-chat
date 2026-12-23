@@ -11,7 +11,7 @@ Gemini provider는 `agy` CLI만 지원합니다.
    brew install --cask antigravity-cli
    $(brew --prefix)/Caskroom/antigravity-cli/*/antigravity install
    ```
-   설치 후 `/Applications/Antigravity.app` 실행 → Google 계정 로그인.
+   설치 후 `agy login` 또는 `/Applications/Antigravity.app` 실행 → Google 계정 로그인.
 2. **동작 확인**:
    ```bash
    agy -p "hello"

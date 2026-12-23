@@ -7,7 +7,7 @@
 ## 핵심 원칙
 
 - **인증은 Codex CLI에 위임한다.** 서버 코드에는 API 키가 들어가지 않습니다. ChatGPT Plus/Team 구독으로 로컬 `codex` CLI에 로그인한 상태를 전제로 하며, 서버는 `child_process.spawn`으로 CLI를 실행합니다.
-- **LLM은 쿼리만 쓰고 서버가 실행한다.** 채팅에서 Codex는 도구 없이 쿼리 JSON 텍스트 하나만 출력하고, 서버가 그것을 읽어 검사한 뒤 DB를 조회해 결과를 브라우저로 보냅니다. LLM은 DB, 서버 엔드포인트, 조회한 데이터 행에 접근하지 않습니다. DB 자격증명은 서버에만 있고, 자식 프로세스의 환경변수에서도 `DB_*` 접속 정보를 지웁니다. 단, 도구 자체를 끄는 설정은 아직 없습니다. 샌드박스, 빈 작업 폴더, 프롬프트 규칙으로만 막습니다 ([#220](https://github.com/timonPark/database-chat/issues/220)). 스키마 문서와 ERD를 만드는 스크립트(`npm run schema`, `npm run erd`)는 다릅니다. 이때는 LLM이 도구로 파일을 씁니다.
+- **LLM은 쿼리만 쓰고 서버가 실행한다.** 채팅에서 Codex는 도구 없이 쿼리 JSON 텍스트 하나만 출력하고, 서버가 그것을 읽어 검사한 뒤 DB를 조회해 결과를 브라우저로 보냅니다. LLM은 DB, 서버 엔드포인트, 조회한 데이터 행에 접근하지 않습니다. DB 자격증명은 서버에만 있고, 자식 프로세스의 환경변수에서도 `DB_*` 접속 정보를 지웁니다. 단, 도구 자체를 끄는 설정은 아직 없습니다. 샌드박스, 빈 작업 폴더, 프롬프트 규칙으로만 막습니다 ([#220](https://github.com/timonPark/database-chat/issues/220)). 이 설명은 채팅에만 해당합니다. `npm run schema`와 MongoDB의 `npm run erd`는 LLM이 도구를 쓸 수 있는 설정(`--sandbox workspace-write`)으로 실행합니다. SQL DB의 `npm run erd`는 LLM을 부르지 않습니다.
 - **최종 응답은 파일로 받는다.** `--output-last-message <path>` 플래그로 임시 파일에 최종 응답을 쓰게 하고, `close` 이벤트에서 그 파일을 읽어 SSE로 중계합니다.
 
 ## Claude와 다른 점

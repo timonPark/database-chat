@@ -7,7 +7,7 @@
 ## 핵심 원칙
 
 - **인증은 Claude CLI에 위임한다.** 서버 코드에는 API 키가 들어가지 않습니다. Claude 구독 계정으로 로컬 `claude` CLI에 로그인한 상태를 전제로 하며, 서버는 `child_process.spawn('claude', ...)`로 CLI를 실행합니다.
-- **LLM은 쿼리만 쓰고 서버가 실행한다.** 채팅에서 Claude는 도구 없이 쿼리 JSON 텍스트 하나만 출력하고, 서버가 그것을 읽어 검사한 뒤 DB를 조회해 결과를 브라우저로 보냅니다. LLM은 DB, 서버 엔드포인트, 조회한 데이터 행에 접근하지 않습니다. DB 자격증명은 서버에만 있고, 자식 프로세스의 환경변수에서도 `DB_*` 접속 정보를 지웁니다. 스키마 문서와 ERD를 만드는 스크립트(`npm run schema`, `npm run erd`)는 다릅니다. 이때는 LLM이 도구로 파일을 씁니다.
+- **LLM은 쿼리만 쓰고 서버가 실행한다.** 채팅에서 Claude는 도구 없이 쿼리 JSON 텍스트 하나만 출력하고, 서버가 그것을 읽어 검사한 뒤 DB를 조회해 결과를 브라우저로 보냅니다. LLM은 DB, 서버 엔드포인트, 조회한 데이터 행에 접근하지 않습니다. DB 자격증명은 서버에만 있고, 자식 프로세스의 환경변수에서도 `DB_*` 접속 정보를 지웁니다. 이 설명은 채팅에만 해당합니다. `npm run schema`와 MongoDB의 `npm run erd`는 LLM이 도구를 쓸 수 있는 설정(`--allowedTools Bash`)으로 실행합니다. SQL DB의 `npm run erd`는 LLM을 부르지 않습니다.
 - **stream-json 프로토콜로 진행 상황을 스트리밍한다.** `--output-format stream-json --verbose`로 CLI를 실행해 어시스턴트 이벤트를 파싱하고, SSE로 브라우저에 중계합니다.
 
 ## 문서 구성

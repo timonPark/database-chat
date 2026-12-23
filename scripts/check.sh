@@ -8,22 +8,41 @@ cd "$(dirname "${BASH_SOURCE[0]}")/.."
 
 fail() { echo "실패: $1" >&2; exit 1; }
 
-# macOS 에는 timeout 명령이 없다
-with_time_limit() { perl -e 'alarm shift; exec @ARGV' "${CHECK_TIMEOUT:-20}" "$@"; }
+on_windows() { case $(uname -s) in MINGW* | MSYS*) true ;; *) false ;; esac; }
+
+# macOS 에는 timeout 명령이 없고, Windows 에서는 perl 의 alarm 이 node 를 끊지 못한다
+with_time_limit() {
+  if on_windows; then
+    timeout "${CHECK_TIMEOUT:-20}" "$@"
+  else
+    perl -e 'alarm shift; exec @ARGV' "${CHECK_TIMEOUT:-20}" "$@"
+  fi
+}
 
 # 이름을 묻는 첫 질문에서 입력이 끝나므로 프로젝트를 만들지 않는다.
 # /dev/null 을 주면 TTY 오류로 끝나서 빈 파이프를 쓴다. 오류 문구의 경로에도 이름이 나올 수 있어 표준 출력만 본다.
 start_screen() { : | (cd "$WORK" && with_time_limit "$1/dist/index.js"); }
+
+# Windows 에서는 표준 입력이 파이프이면 정상인 CLI 도 첫 질문에서 이 오류로 끝난다 (docs/windows-platform-spec.md 11절)
+ended_by_windows_pipe() {
+  on_windows && [ "$1" -eq 1 ] && [[ $(<"$2") == *"uv_tty_init returned EBADF"* ]]
+}
 
 check_cli() {
   # 남아 있는 파일을 tsc 가 덮어쓰면 예전 실행 권한이 남아, 권한을 주지 않는 빌드도 통과한다
   rm -f dist/index.js
   npm run build || fail "CLI 빌드"
   [ -x dist/index.js ] || fail "dist/index.js 에 실행 권한이 없습니다"
-  local screen
-  screen=$(start_screen "$PWD") || fail "시작 화면을 띄우다 오류나 시간 초과로 끝났습니다"
+  local screen status=0 passed="실행 권한, 시작 화면"
+  screen=$(start_screen "$PWD" 2>"$WORK/start-screen-error") || status=$?
+  if ended_by_windows_pipe "$status" "$WORK/start-screen-error"; then
+    passed="시작 화면의 이름 (Windows 라서 첫 질문과 실행 권한은 확인하지 못했습니다)"
+  else
+    cat "$WORK/start-screen-error" >&2
+    [ "$status" -eq 0 ] || fail "시작 화면을 띄우다 오류나 시간 초과로 끝났습니다"
+  fi
   [[ $screen == *create-database-chat* ]] || fail "시작 화면에 create-database-chat 이 없습니다"
-  echo "통과: CLI 빌드, 실행 권한, 시작 화면"
+  echo "통과: CLI 빌드, $passed"
 }
 
 # 이름이 바뀐 파일은 옮기기 전 템플릿도 달라진 것이므로 --no-renames 로 둘 다 센다

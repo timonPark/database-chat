@@ -28,11 +28,28 @@ expect() {
   [ "$(git status --short)" = "$before" ] || { echo "작업 폴더가 바뀜"; return 1; }
 }
 
+# scripts/check.sh 는 uname 으로 Windows 를 가린다. 인자: 흉내 낼 OS, expect 의 인자
+expect_on() {
+  local os=$1
+  shift
+  mkdir -p "$WORK/$os"
+  printf '#!/bin/sh\necho %s\n' "$os" >"$WORK/$os/uname"
+  chmod +x "$WORK/$os/uname"
+  PATH="$WORK/$os:$PATH" expect "$@"
+}
+
+# Windows 에서 표준 입력이 파이프이면 CLI 는 이름을 찍은 뒤 이 오류로 끝난다. 인자: 오류 문구, 표준 출력에 찍을 말
+write_cli_ending_with() {
+  printf '#!/usr/bin/env node\nconsole.log("%s");\nconsole.error("Error: %s");\nprocess.exit(1);\n' "${2-create-database-chat}" "$1" >src/index.ts
+}
+TTY_ERROR="TTY initialization failed: uv_tty_init returned EBADF (bad file descriptor)"
+
 append_type_error() { echo 'const broken: number = "text";' >>"$1"; }
 
 # 앞선 빌드가 남긴 dist 가 실행 권한 누락을 가리지 않는지도 본다
 test_cli_passes_then_missing_permission_fails() {
   expect pass "통과" || return 1
+  case $(uname -s) in MINGW* | MSYS*) return ;; esac # Git Bash 에서는 실행 권한이 늘 있는 것으로 나온다
   sed -i.bak 's/"build": .*/"build": "tsc",/' package.json && rm package.json.bak
   grep -q '"build": "tsc",' package.json || { echo "package.json 을 바꾸지 못함"; return 1; }
   expect fail "실행 권한"
@@ -51,6 +68,20 @@ test_cli_without_start_screen_fails() {
 test_cli_that_never_ends_fails() {
   printf '#!/usr/bin/env node\nconsole.log("create-database-chat");\nsetInterval(() => {}, 1000);\n' >src/index.ts
   CHECK_TIMEOUT=2 expect fail "시작 화면"
+}
+
+test_tty_error_passes_only_on_windows() {
+  write_cli_ending_with "$TTY_ERROR"
+  expect_on MINGW64_NT-10.0 pass "첫 질문과 실행 권한은 확인하지 못했습니다" || return 1
+  expect_on Darwin fail "시작 화면" || return 1
+  expect_on Linux fail "시작 화면"
+}
+
+test_other_errors_fail_on_windows() {
+  write_cli_ending_with "다른 오류"
+  expect_on MINGW64_NT-10.0 fail "시작 화면" || return 1
+  write_cli_ending_with "$TTY_ERROR" ""
+  expect_on MINGW64_NT-10.0 fail "시작 화면"
 }
 
 test_unchanged_templates_pass() {

@@ -1,0 +1,72 @@
+# #321 scripts/check.sh 가 Windows 에서도 CLI 를 판정하게 하기
+
+| 항목 | 값 |
+|---|---|
+| 이슈 | https://github.com/timonPark/database-chat/issues/321 |
+| 브랜치 | issue/321-check-on-windows |
+| 이슈 카테고리 | CHORE |
+| 시작 시간 | 2026-12-24 01:01 |
+| 완료 시간 | |
+| PR | |
+
+## 중단
+
+| 중단 시간 | 중단 사유 | 재개 시간 |
+|---|---|---|
+
+## 이력
+
+### 2026-12-24 01:01 before 5. 이슈 기록 생성 · 진행 표시
+
+1~4 단계: 사용자가 "적절만 이슈에 등록하시고 바로 작업진행해주세요"라고 해 에픽 #316 의 하위 이슈로 등록하고 바로 시작했다. 막는 이슈가 없다. 원래 폴더는 `C:/Project/database-chat`. worktree 준비는 `npm ci` 종료 코드 0, `git status --short` 가 비었다.
+#317, #319, #321 은 고치는 파일이 겹치지 않아 한 세션에서 worktree 를 나눠 함께 처리한다. #318, #320 은 테스트 파일을 이어 쓰므로 그 뒤에 한다.
+커밋 이메일 `m05214@naver.com`, gh 계정 timonPark. GitHub 프로젝트 설정이 `없음` 이라 진행 표시는 건너뛰었다. 작업 PC 는 Windows 11 이다.
+
+### 2026-12-24 01:07 before 6. 브레인스토밍
+
+- 되짚기: Windows 에서 `scripts/check.sh` 는 CLI 가 정상이어도 실패한다. 다시 돌려 확인했다: 표준 출력에 이름이 나온 뒤 표준 오류에 `TTY initialization failed: uv_tty_init returned EBADF`, 종료 코드 1.
+- 이슈에 없던 것: 시간 제한도 Windows 에서 동작하지 않는다. `perl` 의 `alarm` 뒤에 `exec` 한 node 는 2초 제한인데 스스로 끝나는 15초까지 돌았고, 같은 프로그램을 `timeout 2` 는 2초에 끊었다(종료 124). 그래서 `scripts/tests/check.test.sh` 의 `test_cli_that_never_ends_fails` 가 280초 제한까지 끝나지 않았다. 완료 기준의 "멈춰 있으면 실패"에 필요하고 같은 파일이므로 여기서 고친다.
+- 확인한 것: Git Bash 에서는 `chmod -x` 뒤에도 `[ -x ]` 가 참이다. 실행 권한은 Windows 에서 확인되지 않는다.
+- 여쭐 것: 없음. 용어집, 결정 기록과 어긋나는 것 없음.
+- 구현 방법: `uname -s` 로 Windows 를 가린다. 시간 제한은 Windows 면 `timeout`(Git Bash 에 있다), 아니면 지금의 `perl`. 버린 대안: `node-pty`(에픽이 새 의존성을 쓰지 않기로 함).
+- 만들 것: `scripts/check.sh`, 그 테스트, Windows 스펙 11절. 내놓는 것: Windows 에서 통과하는 `scripts/check.sh`.
+- 만들지 않을 것: CLI 변경, `scripts/dev-servers.sh` 의 Windows 지원, Windows CI.
+- 완료 기준: 이슈의 다섯.
+- 확인 수단: 이 PC 에서 `scripts/check.sh` 와 `scripts/tests/check.test.sh`. Mac 과 Linux 의 판정은 가짜 `uname` 으로 본다. 실제 Linux 는 CI 가 정상 CLI 로만 본다. 실제 Mac 은 확인할 수 없다.
+- 카테고리: CHORE. 검사 도구의 설정이다.
+
+### 2026-12-24 01:07 before 7. 이슈 카테고리 확정
+
+CHORE. 등록 때 붙은 것과 같다.
+
+### 2026-12-24 01:08 before 8. 과거 기록 확인
+
+`0288-check-script.md`(CHORE): 이 스크립트를 만든 기록. macOS 에 `timeout` 이 없어 `perl` 의 `alarm` 을 썼고, 빈 파이프로 시작 화면을 본다. `0306-block-mysql-file-write.md`: Windows 에서 실패하는 원인을 찾은 기록.
+
+### 2026-12-24 01:08 before 9. 플랜 작성
+
+1. `scripts/tests/check.test.sh` 에 Windows 의 통과와 실패, Mac · Linux 에서 같은 오류의 실패를 더하고, 고치기 전에 실패하는 것을 본다.
+2. `scripts/check.sh` 의 시간 제한과 판정을 고친다. 확인: 테스트가 모두 통과하고 이 PC 에서 `scripts/check.sh` 가 0.
+3. Windows 스펙 11절을 바뀐 동작에 맞춘다. 확인: 문장마다 실제 결과와 견준다.
+
+### 2026-12-24 01:17 CHORE 1. 환경설정
+
+고치기 전 `scripts/tests/check.test.sh`(더한 테스트 포함, 110초 제한): 16건 중 13 통과, 2 실패(`test_cli_passes_then_missing_permission_fails`, `test_tty_error_passes_only_on_windows`), 1건(`test_cli_that_never_ends_fails`)은 끝나지 않아 제한에 끊겼다. 더하기 전에도 같은 한 건이 280초 제한까지 끝나지 않았다. `test_other_errors_fail_on_windows` 는 고치기 전에도 통과한다: 지금은 모든 오류가 실패이기 때문이다.
+고친 것:
+- `scripts/check.sh`: `uname -s` 가 MINGW, MSYS 이면 시간 제한에 `timeout` 을 쓰고, 이름이 나왔고 종료 코드 1 이며 표준 오류에 `uv_tty_init returned EBADF` 가 있으면 통과로 본다. 통과 문구는 "첫 질문과 실행 권한은 확인하지 못했습니다"라고 말한다.
+- `scripts/tests/check.test.sh`: 가짜 `uname` 으로 Windows, Darwin, Linux 를 흉내 내는 테스트 둘. 실행 권한 누락은 Git Bash 에서 만들 수 없어 그 부분만 Windows 에서 보지 않는다.
+- Windows 스펙 11절: 바뀐 동작, 새로 찾은 두 특성(`[ -x ]`, `perl` 의 `alarm`). Linux 가 "첫 질문까지 나온다"는 말은 CI 가 확인하지 않으므로 뺐다(#306 의 확인에서 남은 지적).
+고친 뒤: 16건 모두 통과(120초, 다른 검사와 동시에 돌림). 이 PC 의 `scripts/check.sh` 종료 0.
+사용자가 직접 할 일은 없었다.
+
+### 2026-12-24 01:17 after 1. 테스트 · 검사
+
+Windows 11, Node v26.15.0, Git Bash 에서 돌렸다.
+- `scripts/check.sh`: 종료 0. `통과: CLI 빌드, 시작 화면의 이름 (Windows 라서 첫 질문과 실행 권한은 확인하지 못했습니다)`
+- `scripts/check.sh templates`: 아래 커밋 앞에 돌렸다. `통과: 달라진 템플릿이 없습니다`
+- `scripts/tests/check.test.sh`: 16건 중 16 통과. 다만 Windows 에서는 실행 권한 누락을 보는 부분을 지나친다.
+완료 기준: 1 채움. 2 채움(다른 오류, 이름 없음, 멈춤의 세 테스트). 3 은 OS 를 흉내 낸 테스트로 채움. 4 는 PR 의 CI 에서 본다. 5 채움. 실제 Mac 은 확인하지 못함.
+
+### 2026-12-24 01:17 after 1. 테스트 · 검사
+
+처음 쓴 `[[ ... == @(MINGW|MSYS)* ]]` 는 macOS 의 bash 3.2 에서 문법 오류가 될 수 있어 `case` 로 바꿨다(실제 Mac 에서 확인하지 못함). 바꾼 뒤 다시 돌린 결과는 아래 커밋의 작동 증거와 같다.

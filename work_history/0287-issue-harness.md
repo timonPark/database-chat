@@ -138,3 +138,10 @@ CHORE. 이슈의 라벨과 같다.
 
 - worktree 안에서 시작한 세션은 worktree 를 지운 뒤 push 가 실패함: 훅이 원래 폴더의 `bin/gh` 를 먼저 쓰게 했다. 공백이 든 경로의 임시 저장소에서 worktree 를 지운 뒤에도 bash 와 zsh 에서 gh 와 git 인증이 된다.
 - "새 세션의 gh 가 timonPark"는 훅의 증거가 아님: 맞다. 활성 계정도 timonPark 다. 새 세션의 `command -v gh` 가 `.claude/hooks/bin/gh` 인 것과, 활성 계정과 timonPark 의 토큰이 다른 가짜 gh 에서 `bin/gh` 가 timonPark 토큰을 쓰는 것으로 다시 확인했다. 실제 ParkJH0514 계정으로는 여전히 확인하지 못했다.
+
+### 2026-12-23 15:04 after 1. 뒤에 바뀐 것의 확인
+
+마지막 확인: 새 서브에이전트, 커밋 5246ba03265ade9bc5e1fe4076c1bcc98087338d. 지적 2개. 규칙대로 고치지 않고 PR 확인에서 여쭌다.
+
+- 원래 폴더와 worktree 의 `bin/gh` 가 함께 PATH 에 들어가면 서로를 진짜 gh 로 골라 끝없이 부를 수 있다. 머지와 pull 뒤, worktree 를 지우기 전에 훅이 같은 환경 파일로 다시 돌 때다. 추천: 머지 전에 고친다(`bin/gh` 가 모든 `/.claude/hooks/bin/gh` 를 건너뛰게).
+- 원래 폴더에 훅이 아직 없어서, #287 worktree 에서 지금 시작한 세션은 worktree 를 지우면 push 가 실패할 수 있다. 머지 뒤 원래 폴더를 pull 하고 시작한 세션부터는 해당하지 않는다. 추천: 그대로 둔다. 이 이슈의 정리는 원래 폴더의 세션에서 한다.

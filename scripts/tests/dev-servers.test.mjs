@@ -7,6 +7,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
+import { inspect } from 'node:util';
 import { hideConnectionInfo, withPort } from '../dev-servers.mjs';
 
 const SCRIPTS = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -112,6 +113,7 @@ test('오류 출력에서 접속 정보의 값을 이름으로 바꾼다', () =>
 test('이스케이프된 비밀번호도 가린다', () => {
   const env = "DB_USER_PASSWORD='a\\b\"c'\n";
   assert.equal(hideConnectionInfo(JSON.stringify({ password: 'a\\b"c' }), env), '{"password":"<DB_USER_PASSWORD>"}');
+  assert.equal(hideConnectionInfo(inspect({ password: 'a\\b"c' }), env), "{ password: '<DB_USER_PASSWORD>' }");
 });
 
 test('.env 의 PORT 만 고른 포트로 바꾼다', () => {

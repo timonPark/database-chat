@@ -146,8 +146,8 @@ export function withPort(envContent, port) {
 // run-cases.mjs 처럼 .env 에서 포트를 읽는 도구가 3111 의 다른 서버로 가지 않게 한다.
 function writePort(projectDir, port) {
   const envFile = path.join(projectDir, '.env');
-  fs.writeFileSync(envFile, withPort(fs.readFileSync(envFile, 'utf8'), port));
   fs.chmodSync(envFile, 0o600);
+  fs.writeFileSync(envFile, withPort(fs.readFileSync(envFile, 'utf8'), port));
 }
 
 // ── 서버 ────────────────────────────────────────────────────────────────────
@@ -189,7 +189,9 @@ function escapeRegExp(text) {
 
 // 짧은 값(sa 등)이 낱말 가운데를 바꾸지 않게 낱말 단위로 찾는다. 비밀번호는 어디에 있든 바꾼다.
 function valuePattern(key, value) {
-  const forms = [...new Set([value, encodeURIComponent(value), JSON.stringify(value).slice(1, -1)])].map(escapeRegExp).join('|');
+  const inspected = value.replaceAll('\\', '\\\\'); // 객체를 console 로 찍을 때의 모양
+  const escaped = [encodeURIComponent(value), JSON.stringify(value).slice(1, -1), inspected];
+  const forms = [...new Set([value, ...escaped])].map(escapeRegExp).join('|');
   return key.includes('PASSWORD')
     ? new RegExp(forms, 'g')
     : new RegExp(`(?<![A-Za-z0-9_])(?:${forms})(?![A-Za-z0-9_])`, 'g');

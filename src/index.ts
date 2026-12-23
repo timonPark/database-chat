@@ -2362,3 +2362,4 @@ main().catch((err: unknown) => {
   console.error(pc.red('Error:'), err instanceof Error ? err.message : String(err));
   process.exit(1);
 });
+

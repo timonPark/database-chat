@@ -6,6 +6,7 @@ import { existsSync, readFileSync, writeFileSync, chmodSync, copyFileSync } from
 import { execSync, spawnSync } from 'child_process';
 import path from 'path';
 import { fileURLToPath } from 'url';
+import { applyScriptLineEndings } from './line-endings.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const TEMPLATES_DIR = path.join(__dirname, '..', 'templates');
@@ -2049,6 +2050,7 @@ async function main(): Promise<void> {
       await generateReadme(targetDir, projectName, provider, database, dbMode, withSeed, 'npm', false);
       await generateInstallScripts(targetDir, projectName, provider, database, dbMode);
       await generateStartScripts(targetDir, projectName);
+      await applyScriptLineEndings(targetDir);
       spinner.stop('프로젝트 파일 생성 완료.');
 
       spinner.start('npm install 중...');
@@ -2243,6 +2245,8 @@ async function main(): Promise<void> {
   if (!templateHas('start.bat')) {
     await generateStartScripts(targetDir, projectName);
   }
+
+  await applyScriptLineEndings(targetDir);
 
   spinner.stop('Template files copied.');
 

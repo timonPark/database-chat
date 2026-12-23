@@ -1,0 +1,4 @@
+# git 이 풀어 놓는 스크립트의 줄 끝. 이유는 docs/windows-platform-spec.md 12절
+*.sh  text eol=lf
+*.bat text eol=crlf
+*.ps1 text eol=crlf

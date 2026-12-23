@@ -276,6 +276,32 @@ Git Bash 에서 `npm run build` 뒤 빈 폴더로 가서 `: | node <저장소>/d
 
 ---
 
+## 12. 스크립트의 줄 끝과 실행 권한
+
+### 특성
+- cmd 는 LF 인 `.bat` 을 잘못 읽는다. 한글(UTF-8)이 있으면 줄이 중간에서 잘려 나머지가 명령으로 실행된다. 반대로 Mac 과 Linux 의 bash 는 CRLF 인 `.sh` 를 읽지 못한다(`env: bash\r`).
+- 저장소에는 모든 파일이 LF 로 들어 있고, 받는 PC 의 git 설정(`core.autocrlf`)에 따라 다르게 풀린다. `npm publish` 는 그 폴더의 줄 끝 그대로 묶는다.
+- Windows 에는 실행 권한 비트가 없다. Node 의 `writeFile(..., { mode: 0o755 })` 와 `chmod(0o755)` 는 오류 없이 끝나지만 실행 권한을 주지 않는다. `.bat` 은 확장자로 실행되므로 따로 할 일이 없다.
+
+### 영향
+2026-12-24 에 Windows 11, 콘솔 코드 페이지 949 에서 `templates/windows` 의 `.bat` 60개를 세 상황으로 돌렸다. LF 면 180건이 모두 실패했다. CRLF 면 `start.bat`, `schema.bat`, `erd.bat` 135건이 모두 할 일을 했다. `install.bat` 의 실패(45건 중 42건)는 줄 끝이 아니라 이스케이프하지 않은 `<...>` 때문이고 #74 에서 다룬다.
+
+### 규칙
+- `.sh` 는 LF, `.bat` 과 `.ps1` 은 CRLF 다. 저장소에서는 `.gitattributes` 가, 만든 프로젝트에서는 스캐폴더의 `applyScriptLineEndings()` 가 맞춘다. 파일을 쓰는 곳마다 따로 바꾸지 않는다.
+- 스캐폴더가 스크립트를 만드는 단계는 `applyScriptLineEndings()` 를 부르기 전에 둔다.
+- `mode: 0o755` 는 Mac 과 Linux 를 위한 것이다. Windows 분기를 넣지 않는다.
+- `.gitattributes` 가 생기기 전에 받은 폴더의 파일은 저절로 바뀌지 않는다. 새로 복제하면 맞는다.
+
+### 레퍼런스 구현
+`.gitattributes`, `src/line-endings.ts`
+
+### 검증 방법
+- `node --import tsx --test scripts/tests/line-endings.test.mjs`
+- 새로 복제한 폴더에서 `git ls-files --eol '*.sh' '*.bat'`: `.sh` 는 `w/lf`, `.bat` 은 `w/crlf`
+- `.bat` 을 자동으로 돌려 볼 때는 콘솔이 있어야 한다. Node 의 `spawn` 에 `detached: true` 를 주면 콘솔 없이 떠서 `chcp 65001` 이 듣지 않고, CRLF 인 파일도 깨져 보인다.
+
+---
+
 ## 부록: 추가 규칙 검토 시 체크리스트
 
 새 Windows 특성을 발견하면 아래 형식으로 이 문서에 추가:

@@ -7,7 +7,7 @@
 | 이슈 카테고리 | DOCS |
 | 시작 시간 | 2026-12-23 15:21 |
 | 완료 시간 | |
-| PR | |
+| PR | https://github.com/timonPark/database-chat/pull/295 |
 
 ## 중단
 

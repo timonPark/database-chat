@@ -1,4 +1,4 @@
-// PostgreSQL, MSSQL 템플릿이 테이블을 만드는 SELECT INTO 를 DB 로 보내지 않는지 본다.
+// PostgreSQL, MSSQL 템플릿이 테이블을 만드는 SELECT INTO 와, 금지 키워드를 피해 가는 쓰기를 DB 로 보내지 않는지 본다.
 // DB 패키지(pg, mssql)를 받은 쿼리를 파일에 적는 가짜로 바꾼다. npm 이 필요하고 DB 는 필요 없다.
 // 돌리기 (저장소 루트에서): node --test scripts/tests/select-into.test.mjs
 import assert from 'node:assert/strict';
@@ -27,9 +27,16 @@ const TABLE_WRITES = [
   'SELECT 1.0INTO new_t',
   'SELECT 0x1FINTO new_t',
 ];
-const TABLE_WRITES_OF = {
-  postgresql: ['SELECT * INTO TEMP new_t FROM item', 'SELECT * INTO "new_t" FROM item', 'EXPLAIN ANALYZE SELECT * INTO new_t FROM item'],
-  mssql: ['SELECT * INTO #new_t FROM item', 'SELECT * INTO [new_t] FROM item', 'SELECT * INTO[new_t]FROM item'],
+const WRITES_OF = {
+  postgresql: [
+    'SELECT * INTO TEMP new_t FROM item', 'SELECT * INTO "new_t" FROM item', 'EXPLAIN ANALYZE SELECT * INTO new_t FROM item',
+    "SELECT 1; COPY item\nFROM '/tmp/probe'", "SELECT 1; COPY(SELECT 1)TO '/tmp/probe'",
+  ],
+  mssql: [
+    'SELECT * INTO #new_t FROM item', 'SELECT * INTO [new_t] FROM item', 'SELECT * INTO[new_t]FROM item',
+    // T-SQL 은 세미콜론 없이 문장을 이어 쓸 수 있다
+    'SELECT 1DELETE FROM item', 'SELECT 1DROP TABLE item', 'SELECT 1UPDATE item SET n = 1',
+  ],
 };
 const READS = [
   'SELECT 1 AS n LIMIT 1',
@@ -127,7 +134,7 @@ after(async () => {
 });
 
 for (const template of TEMPLATES) {
-  for (const sql of [...TABLE_WRITES, ...TABLE_WRITES_OF[dbOf(template)]]) {
+  for (const sql of [...TABLE_WRITES, ...WRITES_OF[dbOf(template)]]) {
     test(`${template}: DB 로 보내지 않고 거절한다: ${JSON.stringify(sql)}`, async () => {
       const { status, body, reachedDb } = await dbQuery(template, sql);
       assert.deepEqual(reachedDb, []);

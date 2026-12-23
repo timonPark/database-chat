@@ -86,3 +86,24 @@ CLI 를 가상 터미널로 돌려 고친 템플릿으로 앱 여섯을 새로 �
 ### 2026-12-24 01:44 after 1. 테스트 · 검사
 
 검사 결과는 FIX 3 과 같다. 완료 기준: 1, 2 는 테스트로 채움. 3 은 여섯 프롬프트의 금지 목록에서 확인. 4 는 두 문서를 고쳐 채움. 5 는 Windows 11 에서만 확인했다고 적음. 내놓는 것 `scripts/tests/select-into.test.mjs` 가 있다. 지우거나 이름을 바꾼 것은 없다.
+
+### 2026-12-24 01:51 after 1. 독립 검토와 반영
+
+검토한 커밋: 745dd71acd7030d07fffa08e0a13659cd7f0d286. 새 서브에이전트(Claude Opus 5.6), 약 4분 11초. 지적 4개: 범위 밖이지만 여기서 고침 2개, 적합 2개.
+
+| 지적한 도구 | 곳 | 내용 | 판정 | 확인한 것 / 부적합 이유 |
+|---|---|---|---|---|
+| Claude Code | templates/windows/claude-mssql/server.ts:192 외 둘 | MSSQL 에서 숫자에 붙은 다른 금지 키워드(`SELECT 1DELETE FROM t`)가 지난다 | 범위 밖, 여기서 고침 | 더한 테스트 3건이 세 템플릿 모두에서 고치기 전에 실패(56~58, 72~74, 88~90번). 차단식 전체 앞에 `(?:\d\w*)?` 를 두었다. 실제 MSSQL 이 이것을 실행하는지는 확인하지 않음 |
+| Claude Code | templates/windows/claude-postgresql/server.ts:191 외 둘 | PostgreSQL 에서 `COPY` 뒤가 줄바꿈이거나 괄호이면 지난다 | 범위 밖, 여기서 고침 | 더한 테스트 2건이 세 템플릿 모두에서 고치기 전에 실패(11~12, 26~27, 41~42번). 참고 문서 `query.md` 처럼 낱말 `COPY` 를 막는다. 실제 PostgreSQL 에서는 확인하지 않음 |
+| Claude Code | scripts/tests/select-into.test.mjs:107 | 테스트는 `/db-query` 만 본다 | 적합 | `/chat` 도 같은 `executeSqlInternal` → `validateSql` 을 지나는 것을 코드로만 확인했다. 채팅으로 거절되는 것은 돌려 보지 않았다. 완료 기준이 `/db-query` 라 테스트는 더하지 않는다 |
+| Claude Code | 커밋 745dd71 본문 | TC-06 이 더 잦아졌는지 말할 수 없다는 단서가 없다 | 적합 | PR 본문에 적는다. 커밋은 고치지 않는다 |
+
+두 문제는 Mac 템플릿에도 있다(차단식이 같음). 에픽이 정한 식은 `INTO` 에 대해서는 그대로 지킨다.
+반영한 뒤 다시 돌린 것(Windows 11, Node v26.15.0):
+- `node --test scripts/tests/select-into.test.mjs`: 93건 중 93 통과, 건너뜀 0. 고치기 전에는 78 통과, 15 실패.
+- `scripts/check.sh templates`: 여섯 모두 통과.
+- `run-cases.mjs` 는 다시 돌리지 않았다. 대신 FIX 3 에서 여섯 앱이 실행한 쿼리를 보고서에서 뽑아 새 차단식에 넣었다. 결과는 바로 아래 항목에 적는다.
+
+### 2026-12-24 01:51 after 1. 반영 뒤 정상 조회 확인
+
+FIX 3 의 보고서에 있는 실행 쿼리 165개(PostgreSQL 앱 셋 26개씩, MSSQL 앱 셋 29개씩)를 각 템플릿의 새 차단식에 넣었다: 막힌 것 0개.

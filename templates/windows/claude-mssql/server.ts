@@ -188,8 +188,8 @@ ${buildTableGuide()}
 // ── SQL 보안 검증 ─────────────────────────────────────────────────────────────
 
 const ALLOWED_SQL_PREFIXES: string[] = ['SELECT', 'WITH', 'EXPLAIN', 'SHOW', 'DESCRIBE', 'DESC'];
-// SELECT INTO 는 테이블을 만든다. 숫자에 붙은 `1INTO` 도 INTO 를 따로 읽는 DB 가 있어 함께 막는다
-const BLOCKED_SQL_KEYWORDS: RegExp = /\b(INSERT|UPDATE|DELETE|DROP|ALTER|CREATE|TRUNCATE|REPLACE|MERGE|EXEC|EXECUTE|CALL|GRANT|REVOKE|BULK\s+INSERT)\b|\b(?:\d\w*)?INTO\b/i;
+// SELECT INTO 는 테이블을 만든다. T-SQL 은 `SELECT 1DELETE FROM t` 처럼 숫자에 붙은 키워드도 따로 읽을 수 있어 함께 막는다
+const BLOCKED_SQL_KEYWORDS: RegExp = /\b(?:\d\w*)?(INSERT|UPDATE|DELETE|DROP|ALTER|CREATE|TRUNCATE|REPLACE|MERGE|EXEC|EXECUTE|CALL|GRANT|REVOKE|BULK\s+INSERT|INTO)\b/i;
 
 function validateSql(sqlStr: string): void {
   const trimmed: string = sqlStr.trim().toUpperCase();

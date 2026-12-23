@@ -183,3 +183,27 @@
 - 맞는 행동: 같은 파일의 주석("macOS 에는 timeout 명령이 없다")을 읽고 bash 3.2 와 macOS 명령만으로 쓴다
 - 출처: 0321-check-on-windows.md after 1
 - 막는 규칙: `scripts/check.sh` 의 주석, CLAUDE.md 의 "가장 위험한 실패"
+
+## 24. 파일을 확인하지 않고 일회용 스크립트로 고쳤다 (21번의 되풀이)
+
+- 상황: #319 FIX 1. 테스트의 템플릿 목록을 고칠 때
+- 한 행동: 작업 폴더의 줄바꿈이 CRLF 인 것을 보지 않아 수정이 적용되지 않았고, 예전 26건만 돌았다. 결과를 보고 다시 고쳤다
+- 맞는 행동: 줄바꿈을 먼저 보고, 바꾼 자리가 한 곳인지 스크립트가 확인하게 한다
+- 출처: 0319-gemini-mysql-into.md FIX 1
+- 막는 규칙: CLAUDE-snippet.md "추측을 사실처럼 쓰지 않는다"
+
+## 25. 조건을 빼고 통과했다고 커밋에 적었다 (19번의 되풀이)
+
+- 상황: #319 와 #317 의 after 1. 첫 커밋의 작동 증거
+- 한 행동: #319 는 모델을 바꾸고 MySQL 인증 캐시를 채운 뒤의 통과라는 것을, #317 은 TC-06 이 더 잦아졌는지 알 수 없다는 것을 적지 않았다. 독립 검토가 잡아 PR 본문에 적었다
+- 맞는 행동: 템플릿 그대로의 결과가 아니면 바꾼 조건을, 판단할 수 없으면 그렇다는 말을 결과와 같은 줄에 적는다
+- 출처: 0319-gemini-mysql-into.md after 1, 0317-windows-select-into.md after 1
+- 막는 규칙: CLAUDE-snippet.md "사용자에게 결과를 말할 때는"
+
+## 26. mergeable 이 UNKNOWN 인데 머지했다
+
+- 상황: #319 와 #317 의 after 4. 앞 PR 을 머지한 바로 뒤
+- 한 행동: `gh pr view --json mergeable` 의 값을 견주지 않고 `&&` 로 머지에 이어, `UNKNOWN` 인 채로 머지했다. 앞 PR 을 머지하기 전에는 셋 다 `MERGEABLE` 이었고 머지는 됐다
+- 맞는 행동: `MERGEABLE` 이 나올 때까지 기다리고, 확인과 머지를 다른 명령으로 돌린다
+- 출처: 0319-gemini-mysql-into.md after 4
+- 막는 규칙: docs/issue-workflow/README.md after 4단계

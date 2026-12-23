@@ -6,7 +6,7 @@
 | 브랜치 | issue/319-gemini-mysql-into |
 | 이슈 카테고리 | FIX |
 | 시작 시간 | 2026-12-24 01:01 |
-| 완료 시간 | |
+| 완료 시간 | 2026-12-24 06:25 |
 | PR | https://github.com/timonPark/database-chat/pull/323 |
 
 ## 중단
@@ -114,3 +114,32 @@ PR https://github.com/timonPark/database-chat/pull/323 를 만들었다. 바뀐 
 사용자: 지금 pr이 총 3개인데 테스트는 하나 아닌가?요
 사용자: 네 3개 모두 머지하세요
 PR #322, #323, #324 의 머지 승인을 받았다. 시연 창과 서버를 끄고 DB 비밀번호가 든 임시 `.env` 를 지웠다.
+
+### 2026-12-24 06:25 after 4. 추가 작업 또는 머지
+
+PR #323 을 squash 머지함. 상태 `MERGED`, 커밋 0dcb4f654bef1452110118f7f2532568f3a4d8d3. 리뷰와 댓글은 없었다. PR #322 를 머지한 바로 뒤라 `mergeable` 이 `UNKNOWN` 이었는데 기다리지 않고 머지했다(그 전에는 `MERGEABLE`).
+#322, #323, #324 가 모두 들어간 main(d9ab7189c344ad45322a56712c38ad3d712e98d5)에서 다시 돌렸다(Windows 11): `node --test scripts/tests/mysql-file-write.test.mjs` 39건 중 39 통과, 건너뜀 0. FIX 3 에서 실패했던 `scripts/check.sh` 는 종료 0.
+
+### 2026-12-24 06:25 after 5. 회고
+
+겪은 일:
+- 중단: PR 확인 대기: 올리지 않음, 정해진 멈춤
+- 사용자: 화면 시연과 실제 데이터 시연 부탁: 올리지 않음, 이 이슈의 결과물에 관한 부탁. 직접 브라우저를 열어 보여 주었다
+- 사용자: "앱 의응답 거절이 뭐에요?" 에서 "그럼 그렇게 설명을 하던가", "테스트는 하나 아닌가?요"까지: #317 과 함께 걸린 일이라 0317-windows-select-into.md 의 회고에서 다룬다
+- 반영하지 않은 지적: 없음
+- 테스트를 고치는 스크립트가 CRLF 를 생각하지 않음: 실수 문제집 항목 24
+- 커밋에 결과의 조건을 적지 않음: 실수 문제집 항목 25, PR 본문에서 고침
+- `mergeable` 이 `UNKNOWN` 인데 머지함: 실수 문제집 항목 26
+- 첫 접속이 `PUBLIC_KEY_RETRIEVAL_NOT_ALLOWED` 로 실패함: 올리지 않음, 열린 이슈 #299 가 다룬다
+- Gemini 템플릿의 기본 모델을 `agy` 가 모름: PR 확인에서 알림
+- `scripts/check.sh` 가 Windows 에서 실패함: 올리지 않음, #321 이 고쳤다
+
+제안: 없음
+
+올리지 않는 것:
+- 위의 실수 셋: 내 실수. 이미 규칙이 있다. 문제집에서 찾은 낱말: CRLF, 줄바꿈(항목 21), 통과(항목 19), mergeable, UNKNOWN (없음)
+
+### 2026-12-24 06:25 after 6. 최종 기록
+
+결과: Windows 의 gemini-mysql 앱이 숫자에 붙여 쓴 `INTO OUTFILE`, `INTO DUMPFILE` 도 DB 로 보내지 않고 거절한다. Windows 11 에서 확인했다. Mac 템플릿 셋은 #320 이 고친다.
+남은 것(이슈로 만들지 사용자에게 여쭐 것): Gemini 템플릿의 기본 모델 `gemini-3.8-flash-medium`.

@@ -10,6 +10,7 @@ import { loadAllSchemas, getSchema } from './scripts/load-schema-index.js';
 import { analyzeSql } from './scripts/sql-analyze.js';
 import { buildColumnsFromSql, isSensitiveColumn } from './scripts/build-columns.js';
 import { openHistoryDb, HistoryDbValidationError, PROMOTED_REASON_SIZE_CAP, type PromotedAttachmentRef } from './scripts/history-db.js';
+import { canRetrievePublicKey, connectErrorMessage } from './scripts/mysql-auth.js';
 
 // ── 환경 변수 ──────────────────────────────────────────────────────────────────
 
@@ -54,6 +55,7 @@ const pool: Pool = mysql.createPool({
   connectionLimit: 5,
   timezone: '+00:00',
   connectTimeout: 10_000,
+  allowPublicKeyRetrieval: canRetrievePublicKey(DB_HOST, process.env.DB_ALLOW_PUBLIC_KEY_RETRIEVAL),
 });
 
 // ── 타입 정의 ──────────────────────────────────────────────────────────────────
@@ -1079,7 +1081,7 @@ pool.getConnection()
     });
   })
   .catch((err: Error): void => {
-    console.error('MySQL 연결 실패:', err.message);
+    console.error(connectErrorMessage(err));
     process.exit(1);
   });
 

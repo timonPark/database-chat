@@ -1,4 +1,4 @@
-// 확인용 서버. 빌드한 CLI 로 Scaffolded Project 를 만들고, 접속 정보와 스키마 파일은
+// 확인용 서버. 빌드한 CLI 로 Scaffolded Project 를 만들고, 접속 정보와 Schema Index 는
 // 원래 폴더(첫 번째 git worktree)의 같은 이름 테스트 폴더에서 복사해 띄운다.
 import { execFileSync, spawn, spawnSync } from 'node:child_process';
 import fs from 'node:fs';
@@ -30,7 +30,7 @@ class UserError extends Error {}
 
 // ── 준비 확인 ───────────────────────────────────────────────────────────────
 
-function schemaFiles(combo) {
+function schemaIndexFiles(combo) {
   const entity = combo.endsWith('-mongodb') ? 'collection' : 'table';
   return ['index.md', `${entity}-mapping.md`, `${entity}s`];
 }
@@ -40,7 +40,7 @@ function originalFolder() {
   return list.split('\n')[0].replace(/^worktree /, '');
 }
 
-// 스키마를 뽑기 전에는 템플릿의 자리표시 파일이 그대로 있다.
+// Schema Index 를 만들기 전에는 템플릿의 자리표시 파일이 그대로 있다.
 function isExtracted(source, template) {
   if (!fs.existsSync(source)) return false;
   if (fs.statSync(source).isDirectory()) return fs.readdirSync(source).some((name) => name.endsWith('.md'));
@@ -50,7 +50,7 @@ function isExtracted(source, template) {
 function findMissing(sourceDir, combo) {
   if (!fs.existsSync(sourceDir)) return ['테스트 폴더'];
   const env = fs.existsSync(path.join(sourceDir, '.env')) ? [] : ['.env'];
-  const schema = schemaFiles(combo).filter(
+  const schema = schemaIndexFiles(combo).filter(
     (name) => !isExtracted(path.join(sourceDir, name), path.join(TEMPLATES, combo, name)),
   );
   return [...env, ...schema];
@@ -109,11 +109,11 @@ async function runCli(combo) {
   return readOutput();
 }
 
-function checkScaffolded(appDir, combo, cliOutput) {
-  const server = path.join(appDir, 'server.ts');
+function checkScaffolded(projectDir, combo, cliOutput) {
+  const server = path.join(projectDir, 'server.ts');
   const matches = fs.existsSync(server)
     && fs.readFileSync(server).equals(fs.readFileSync(path.join(TEMPLATES, combo, 'server.ts')));
-  const installed = fs.existsSync(path.join(appDir, 'node_modules/tsx'));
+  const installed = fs.existsSync(path.join(projectDir, 'node_modules/tsx'));
   if (!matches || !installed) throw new UserError(`CLI 로 ${combo} 프로젝트를 만들지 못했습니다.\n${cliOutput}`);
 }
 
@@ -123,20 +123,31 @@ function buildCli() {
 }
 
 async function scaffold(combo) {
-  const appDir = path.join(WORK_DIR, combo);
+  const projectDir = path.join(WORK_DIR, combo);
   buildCli();
-  fs.rmSync(appDir, { recursive: true, force: true });
+  fs.rmSync(projectDir, { recursive: true, force: true });
   fs.mkdirSync(WORK_DIR, { recursive: true });
-  checkScaffolded(appDir, combo, await runCli(combo));
-  return appDir;
+  checkScaffolded(projectDir, combo, await runCli(combo));
+  return projectDir;
 }
 
-function copyPreparedFiles(sourceDir, appDir, combo) {
+function copyPreparedFiles(sourceDir, projectDir, combo) {
   const erd = fs.existsSync(path.join(sourceDir, 'erd.mmd')) ? ['erd.mmd'] : [];
-  for (const name of ['.env', ...schemaFiles(combo), ...erd]) {
-    fs.cpSync(path.join(sourceDir, name), path.join(appDir, name), { recursive: true });
+  for (const name of ['.env', ...schemaIndexFiles(combo), ...erd]) {
+    fs.cpSync(path.join(sourceDir, name), path.join(projectDir, name), { recursive: true, dereference: true });
   }
-  fs.chmodSync(path.join(appDir, '.env'), 0o600);
+}
+
+export function withPort(envContent, port) {
+  const others = envContent.split('\n').filter((line) => !/^\s*(export\s+)?PORT\s*=/.test(line));
+  return [`PORT=${port}`, ...others].join('\n');
+}
+
+// run-cases.mjs 처럼 .env 에서 포트를 읽는 도구가 3111 의 다른 서버로 가지 않게 한다.
+function writePort(projectDir, port) {
+  const envFile = path.join(projectDir, '.env');
+  fs.writeFileSync(envFile, withPort(fs.readFileSync(envFile, 'utf8'), port));
+  fs.chmodSync(envFile, 0o600);
 }
 
 // ── 서버 ────────────────────────────────────────────────────────────────────
@@ -150,11 +161,11 @@ function pickFreePort() {
   return lsof.stdout.trim() === '' ? port : pickFreePort();
 }
 
-function launch(appDir, port) {
-  const entry = path.join(appDir, 'server.ts');
+function launch(projectDir, port) {
+  const entry = path.join(projectDir, 'server.ts');
   const log = fs.openSync(LOG_FILE, 'w', 0o600);
   const server = spawn(process.execPath, ['--import', 'tsx', entry], {
-    cwd: appDir, detached: true, stdio: ['ignore', log, log], env: { ...process.env, PORT: String(port) },
+    cwd: projectDir, detached: true, stdio: ['ignore', log, log], env: { ...process.env, PORT: String(port) },
   });
   fs.closeSync(log);
   server.unref();
@@ -178,7 +189,7 @@ function escapeRegExp(text) {
 
 // 짧은 값(sa 등)이 낱말 가운데를 바꾸지 않게 낱말 단위로 찾는다. 비밀번호는 어디에 있든 바꾼다.
 function valuePattern(key, value) {
-  const forms = [...new Set([value, encodeURIComponent(value)])].map(escapeRegExp).join('|');
+  const forms = [...new Set([value, encodeURIComponent(value), JSON.stringify(value).slice(1, -1)])].map(escapeRegExp).join('|');
   return key.includes('PASSWORD')
     ? new RegExp(forms, 'g')
     : new RegExp(`(?<![A-Za-z0-9_])(?:${forms})(?![A-Za-z0-9_])`, 'g');
@@ -196,11 +207,12 @@ function isOurServer({ pid, entry }) {
   return spawnSync('ps', ['-ww', '-o', 'command=', '-p', String(pid)], { encoding: 'utf8' }).stdout.includes(entry);
 }
 
+// 서버가 띄운 LLM CLI 도 함께 끝나게 프로세스 그룹에 보낸다. launch 의 detached 가 그룹을 만든다.
 async function terminate(state) {
-  process.kill(state.pid, 'SIGTERM');
+  process.kill(-state.pid, 'SIGTERM');
   const deadline = Date.now() + STOP_TIMEOUT_MS;
   while (isOurServer(state)) {
-    if (Date.now() > deadline) process.kill(state.pid, 'SIGKILL');
+    if (Date.now() > deadline) process.kill(-state.pid, 'SIGKILL');
     await sleep(100);
   }
 }
@@ -224,19 +236,21 @@ async function start(combo) {
   checkPrepared(sourceDir, combo);
   await stopServer();
   console.log(`${combo} 프로젝트를 만드는 중...`);
-  const appDir = await scaffold(combo);
-  copyPreparedFiles(sourceDir, appDir, combo);
-  const url = `http://localhost:${pickFreePort()}`;
-  await serve(appDir, url);
+  const projectDir = await scaffold(combo);
+  copyPreparedFiles(sourceDir, projectDir, combo);
+  const port = pickFreePort();
+  writePort(projectDir, port);
+  const url = `http://localhost:${port}`;
+  await serve(projectDir, port, url);
   console.log(`확인용 서버: ${url}\n끄기: scripts/dev-servers.sh stop`);
 }
 
-async function serve(appDir, url) {
-  const server = launch(appDir, new URL(url).port);
+async function serve(projectDir, port, url) {
+  const server = launch(projectDir, port);
   if (await waitUntilReady(server, url)) return;
   await stopServer();
   const log = fs.readFileSync(LOG_FILE, 'utf8');
-  const env = fs.readFileSync(path.join(appDir, '.env'), 'utf8');
+  const env = fs.readFileSync(path.join(projectDir, '.env'), 'utf8');
   throw new UserError(`서버가 뜨지 않았습니다. DB 가 켜져 있는지 확인하세요.\n${hideConnectionInfo(log, env)}`);
 }
 

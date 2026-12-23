@@ -73,3 +73,25 @@ CHORE. 이슈의 라벨과 같다.
 - `npm run build` 0. `node --test scripts/tests/dev-servers.test.mjs` 8 통과, 0 실패, 0 건너뜀.
 - 내놓는 것: `scripts/dev-servers.sh start <llm>-<db>`, `scripts/dev-servers.sh stop` 둘 다 있음. 지우거나 이름을 바꾼 파일 없음. 결정 기록 없음.
 - 독립 검토는 이 커밋을 읽는다. 단계가 끝나지 않음.
+
+### 2026-12-23 16:19 after 1. 테스트·검사와 검토
+
+검토: Claude Code 서브에이전트 (Claude Opus 5.6), 약 3분, 커밋 52fbf44d33a89bf015f9b82e22fbc0c8e638a4e6. 지적 9개, 높음 없음.
+
+| 지적한 도구 | 곳 | 내용 | 판정 | 확인한 것 / 부적합 이유 |
+|---|---|---|---|---|
+| Claude Code | CLAUDE.md:34 | Mac 템플릿만 띄운다는 말이 설정 표에 없음 (1부의 짐작한 곳과 같음) | 적합, 반영 | 행에 "Mac 템플릿만 띄운다" 를 더함 |
+| Claude Code | dev-servers.mjs:134 | 만든 프로젝트의 `.env` 에 `PORT=3111` 이 남아 run-cases.mjs 가 다른 서버로 감 | 적합, 반영 | `withPort` 로 고른 포트를 씀. 그 줄을 빼면 테스트 ".env 의 PORT 만 고른 포트로 바꾼다" 실패 |
+| Claude Code | dev-servers.mjs:13, CLAUDE.md:34 | 끄지 않고 worktree 를 지우면 끌 수 없는 서버가 남음 | 적합, 반영 | 행에 "worktree 를 지우기 전에 stop 한다" 를 더함 |
+| Claude Code | dev-servers.mjs:180 | 이스케이프된 비밀번호를 가리지 않음 | 적합, 반영 | JSON 이스케이프 모양도 찾음. 그 부분을 빼면 테스트 "이스케이프된 비밀번호도 가린다" 실패 |
+| Claude Code | dev-servers.mjs:137 | `.env` 가 심볼릭 링크면 원본 권한이 바뀜 | 적합, 반영 | `dereference: true` 로 복사. 테스트는 더하지 않음 |
+| Claude Code | dev-servers.mjs:200 | stop 이 서버의 자식(LLM CLI)을 끄지 않음 | 적합, 반영 | 프로세스 그룹에 신호를 보냄. pid 하나로 되돌리면 테스트 "stop 은 저장된 서버와 그 자식 프로세스를 끈다" 실패 |
+| Claude Code | dev-servers.test.mjs | start 성공 경로 등의 자동 테스트가 없음 | 일부 반영 | 위 세 테스트를 더함. start 성공 경로는 DB 와 실제 CLI 설치가 필요해 손으로 확인. 테스트를 검사 명령에 넣는 것은 #288 의 일 |
+| Claude Code | dev-servers.mjs | 용어집의 피할 말: appDir, 스키마 파일 | 적합, 반영 | `projectDir`, `schemaIndexFiles`, Schema Index 로 바꿈 |
+| Claude Code | CLAUDE.md:34 | #288 브랜치가 윗줄을 고쳐 머지 충돌이 남 | 사실, 범위 밖 | 나중에 머지하는 쪽이 두 줄을 모두 살림. PR 확인에서 알림 |
+
+반영 뒤: `npm run build` 0, 테스트 10 통과, 0 실패, 0 건너뜀. claude-mysql 로 화면(HTTP title), 바뀐 문구, 3111 의 다른 서버, git 상태와 원래 폴더 해시, 비밀번호 없음을 다시 확인해 모두 맞음. 만든 프로젝트의 `.env` PORT 가 실제 포트와 같음. `/chat` 과 다른 조합은 반영 뒤 다시 돌리지 않음.
+
+돌리다 멈춘 명령: 셸 오타(`$=true 2>/dev/null` 을 zsh 가 입력을 기다리는 명령으로 실행)로 확인 명령이 멈춰, 끄고 파일로 써서 다시 돌림. 그 전 CLI 조작 시험도 stdin 을 닫지 않아 5분 멈췄음.
+
+뒤에 바뀐 것의 확인을 맡긴다. 단계가 끝나지 않음.

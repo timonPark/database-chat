@@ -7,7 +7,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { hideConnectionInfo } from '../dev-servers.mjs';
+import { hideConnectionInfo, withPort } from '../dev-servers.mjs';
 
 const SCRIPTS = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const PLACEHOLDER = '# 자리표시\n';
@@ -60,9 +60,9 @@ test('테스트 폴더가 없으면 그 폴더와 준비 방법을 알리고 실
   assert.match(output, /준비 방법/);
 });
 
-test('없는 .env 와 아직 뽑지 않은 스키마 파일을 모두 알린다', () => {
+test('없는 .env 와 아직 만들지 않은 Schema Index 를 모두 알린다', () => {
   write('claude-mysql/index.md', PLACEHOLDER);
-  write('claude-mysql/table-mapping.md', '# 뽑은 스키마\n');
+  write('claude-mysql/table-mapping.md', '# 만든 Schema Index\n');
   const { code, output } = run('start', 'claude-mysql');
   assert.notEqual(code, 0);
   assert.match(output, /\.env/);
@@ -88,14 +88,18 @@ test('저장된 pid 를 다른 프로세스가 쓰고 있으면 stop 은 끄지 
   }
 });
 
-test('stop 은 저장된 서버를 끈다', async () => {
+test('stop 은 저장된 서버와 그 자식 프로세스를 끈다', async () => {
   const entry = path.join(repo, '.dev-servers/claude-mysql/server.ts');
-  write('.dev-servers/claude-mysql/server.ts', 'setInterval(() => {}, 1000);\n');
-  const server = spawn(process.execPath, [entry]);
+  write('.dev-servers/claude-mysql/server.ts', `const { spawn } = require('node:child_process');
+console.log(spawn('sleep', ['30']).pid);
+setInterval(() => {}, 1000);\n`);
+  const server = spawn(process.execPath, [entry], { detached: true });
   const exited = new Promise((resolve) => server.on('exit', resolve));
+  const childPid = await new Promise((resolve) => server.stdout.once('data', (data) => resolve(String(data).trim())));
   write('.dev-servers/server.json', JSON.stringify({ pid: server.pid, entry }));
   assert.equal(run('stop').code, 0);
   await exited;
+  assert.notEqual(spawnSync('kill', ['-0', childPid]).status, 0);
   assert.equal(fs.existsSync(path.join(repo, '.dev-servers/server.json')), false);
 });
 
@@ -103,4 +107,14 @@ test('오류 출력에서 접속 정보의 값을 이름으로 바꾼다', () =>
   const env = 'PORT=3111\nDB_HOST=db.internal\nDB_USER_NAME=sa\nDB_USER_PASSWORD="p@ss#1"\nDB_DATABASE=shop\nDB_PORT=\n';
   const hidden = hideConnectionInfo("message: sa@db.internal/shop p@ss#1 p%40ss%231 PORT 3111", env);
   assert.equal(hidden, 'message: <DB_USER_NAME>@<DB_HOST>/<DB_DATABASE> <DB_USER_PASSWORD> <DB_USER_PASSWORD> PORT 3111');
+});
+
+test('이스케이프된 비밀번호도 가린다', () => {
+  const env = "DB_USER_PASSWORD='a\\b\"c'\n";
+  assert.equal(hideConnectionInfo(JSON.stringify({ password: 'a\\b"c' }), env), '{"password":"<DB_USER_PASSWORD>"}');
+});
+
+test('.env 의 PORT 만 고른 포트로 바꾼다', () => {
+  assert.equal(withPort('PORT=3111\nDB_PORT=3306\n', 20001), 'PORT=20001\nDB_PORT=3306\n');
+  assert.equal(withPort('DB_PORT=3306\n', 20001), 'PORT=20001\nDB_PORT=3306\n');
 });

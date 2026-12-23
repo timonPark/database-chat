@@ -126,7 +126,7 @@ before(async () => {
   work = fs.mkdtempSync(path.join(os.tmpdir(), 'select-into-'));
   await Promise.all(TEMPLATES.map(install));
   for (const template of TEMPLATES) await startServer(template);
-}, { timeout: 180_000 });
+}, { timeout: 300_000 });
 
 after(async () => {
   for (const { child } of Object.values(servers)) {

@@ -70,3 +70,25 @@ Windows 11, Node v26.15.0 에서 돌렸다.
 ### 2026-12-24 06:32 after 1. 테스트 · 검사
 
 검사 결과는 FIX 3 과 같다. 완료 기준: 1, 2 는 `/db-query` 테스트로 채움. 3 은 여섯 프롬프트에서 확인. 4 는 Windows 11 에서만 확인했다고 적음. `/chat` 이 같은 `validateSql` 을 지나는 것은 코드로만 확인했다. 지우거나 이름을 바꾼 것은 없다.
+
+### 2026-12-24 07:58 after 1. 독립 검토와 반영
+
+검토한 커밋: 644b97dfe3d723cc26c193e258d4e3f8e39f6358. 새 서브에이전트(Claude Opus 5.6), 약 1분 24초. 지적 5개: 적합 3개는 반영, 부적합 1개, 범위 밖 1개.
+
+| 지적한 도구 | 곳 | 내용 | 판정 | 확인한 것 / 부적합 이유 |
+|---|---|---|---|---|
+| Claude Code | 커밋 644b97d 본문 | MSSQL 에서 숫자로 시작해 금지 키워드로 끝나는 말(`'2024UPDATE'`)도 새로 거절되는데 위험에 없다 | 적합 | PR 본문에 적는다. 커밋은 고치지 않는다 |
+| Claude Code | work_history/0318-mac-select-into.md before 6 | 우회 둘도 Mac 에서 막겠다고 사용자에게 알렸다는 근거를 찾지 못했다 | 부적합 | 대화에서 알렸다: 세 PR 의 머지를 여쭌 메시지의 "위의 MSSQL·PostgreSQL 우회는 Mac 템플릿에도 있어 #318에서 함께 막겠습니다". 범위를 넘은 차단은 PR 본문에 분명히 적는다 |
+| Claude Code | scripts/tests/select-into.test.mjs 의 `before` | 템플릿이 12개로 늘었는데 준비 제한 시간이 180초 그대로다 | 적합 | 300초로 늘렸다 |
+| Claude Code | 테스트 | `/chat` 은 코드로만 확인했다 | 적합 | PR 본문에 적는다. 완료 기준이 `/db-query` 라 테스트는 더하지 않는다 |
+| Claude Code | 여섯 `server.ts` 의 차단식 | 목록에 없는 문장을 이어 붙이면 지난다(PostgreSQL `SELECT 1; VACUUM`, `COMMENT ON`, `REFRESH MATERIALIZED VIEW`, MSSQL `BACKUP DATABASE`, `DENY`) | 사실, 범위 밖 | 전부터 있던 문제이고 Windows 도 같다. DB 가 실제로 실행하는지는 확인하지 않음. PR 확인에서 알린다 |
+
+반영한 뒤(Windows 11, Node v26.15.0): `node --test scripts/tests/select-into.test.mjs` 186건 중 186 통과, 건너뜀 0(69초). `scripts/check.sh` 통과. 템플릿은 바뀌지 않아 `scripts/check.sh templates` 는 다시 돌리지 않았다.
+
+### 2026-12-24 07:58 after 1. 복사한 Mac 템플릿으로 실제 DB 조회
+
+#320 의 검토가 이 PC 에서도 할 수 있다고 한 확인을 여기서도 했다. 이 PC(Windows 11, Node v26.15.0)에서 Mac 템플릿 여섯을 복사해 띄우고, 사용자가 준 Mac 의 DB 에 `run-cases.mjs --skip-chat` 을 돌렸다.
+- PostgreSQL `dvdrental`: claude, codex, gemini 각각 직접 조회 12건 중 12 통과.
+- MSSQL `AdventureWorksLT2022`: 각각 16건 중 16 통과. 주소가 IP 이면 접속하지 못해 `localhost` 중계를 거쳤다.
+이번에 막은 쓰기 쿼리는 실제 DB 로 보내지 않았다. 처음에는 접속이 시간 초과로 실패했다. 사용자: "아이피 변경되었어요". 새 주소로 다시 돌렸다.
+FIX 3 의 "실제 DB 조회도 돌리지 않았다"는 이 항목으로 바뀐다. 여전히 확인하지 못한 것: 실제 Mac 에서 돌리는 것, CLI 로 새로 만든 Mac 앱, 자연어(`/chat`) 케이스.

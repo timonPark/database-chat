@@ -120,3 +120,25 @@ FIX. 이슈에 카테고리 라벨이 없어 `FIX` 라벨을 붙인다.
 - 실행과 검사: FIX 3 의 결과 그대로다(그 뒤로 코드가 바뀌지 않았다). 건너뛴 테스트 1개(실행 권한 유지)는 이번 변경을 다루지만 이 PC 에서 돌릴 수 없어 확인하지 못함으로 둔다.
 - 내놓는 것 셋이 모두 있다: `.gitattributes`, 스캐폴더의 줄 끝 맞춤, `docs/windows-platform-spec.md` 12절. 지우거나 이름을 바꾼 것, 더한 결정 기록은 없다.
 - 단계가 끝나지 않음. 독립 검토가 남았다.
+
+### 2026-12-24 08:32 after 1. 테스트·검사와 검토
+
+독립 검토: Claude Code 서브에이전트(claude-opus-5-6), 약 2분 45초(164547ms). 지적 7건(높음 1, 중간 1, 낮음 5).
+
+| 지적한 도구 | 곳 | 내용 | 판정 | 확인한 것 / 부적합 이유 |
+|---|---|---|---|---|
+| Claude Code | src/line-endings.ts:11 | 이미 있는 폴더에 만들면 사용자의 `.bat`, `.sh` 까지 고치고 CP949 파일을 망가뜨린다 | 적합, 반영 | 이름을 인자로 주면 폴더가 있는지 보지 않는다(`src/index.ts` main). 폴더를 훑지 않고 템플릿에 있는 `.bat` 과 스캐폴더가 쓰는 파일만 맞추게 바꿨다. 테스트를 더했고, 프로젝트 폴더를 훑게 깨뜨리면 "폴더에 원래 있던 파일은 그대로 둔다"가 실패한다 |
+| Claude Code | docs/windows-platform-spec.md:287 | `install.bat` 은 14개 조합에서 여전히 실패하고, #74 에 그 내용이 없다 | 사실, 범위 밖 | 문서의 "#74 에서 다룬다"를 "아직 고치지 않았다"로 바꿨다. 어떻게 할지는 PR 확인에서 여쭌다 |
+| Claude Code | docs/windows-platform-spec.md:290 | `.ps1` 도 스캐폴더가 맞추는 것으로 읽힌다 | 적합, 반영 | 지금 `.ps1` 은 없다. 문서에 생기면 `.bat` 과 같이 다루라고 적었다 |
+| Claude Code | scripts/tests/line-endings.test.mjs:48 | 실행 권한 테스트가 어디서도 돌지 않는다 | 적합, 반영 | 이제 `.sh` 를 다시 쓰지 않아 권한을 건드리지 않는다. 테스트를 뺐다 |
+| Claude Code | src/line-endings.ts:11 | Node 18.0~18.16 은 하위 폴더를 훑지 않는다 | 적합, 반영 | 하위 폴더를 훑는 코드를 없앴다 |
+| Claude Code | docs/windows-platform-spec.md:293 | 받아 둔 폴더를 맞추는 방법이 "새로 복제" 뿐이다 | 적합, 반영 | 파일을 지우고 다시 푸는 방법을 적었다 |
+| Claude Code | FIX 3 | npm 패키지에 `docker/`, `seeds/` 가 없으므로 확인한 범위를 나눠 적어야 한다 | 적합, 반영 | `npm pack --dry-run`: seeds 0, docker 0. 누락은 전부터 있던 문제다. PR 에 나눠 적는다 |
+
+반영 뒤 다시 돌린 결과:
+- `node --import tsx --test scripts/tests/line-endings.test.mjs`: pass 3, fail 0, skipped 0. `toCrlf` 의 `\r?` 를 빼면 "줄 끝이 섞여 있어도 한 가지로 맞춘다"가 실패한다. 구현 파일은 복사본으로 되돌렸고 `cmp` 로 같다
+- `scripts/check.sh` 통과(Windows 라서 첫 질문과 실행 권한은 확인하지 못함), `scripts/check.sh templates` 는 달라진 템플릿 없음
+- LF 로 묶은 패키지로 claude-mysql 을 이미 있는 폴더에 스캐폴드: `.bat` 4개 모두 CRLF, 미리 둔 CP949 `mine.bat` 과 CRLF `mine.sh` 는 그대로. `start.bat` 은 `.env` 가 없으면 안내를 보이고, 있으면 `npm start`(가짜)를 부른다
+- `process.platform` 만 `darwin` 으로 바꿔 Docker, 샘플 데이터로 스캐폴드(패키지에 없는 `seeds`, `docker` 는 넣어 줌): `.bat` 2개는 CRLF, `.sh` 4개는 LF. CRLF 로 넣은 `seed.sh` 도 LF 로 나왔다. FIX 3 의 같은 확인에서도 `seeds`, `docker` 를 넣어 주었다
+- 바로잡음: before 6 의 구현 방법과 FIX 2 의 "두 곳에서 부른다"는 더는 맞지 않는다. 이제 `writeTemplateBatFiles()`, `toCrlf()`, `toLf()` 로 파일을 쓰는 곳에서 맞춘다
+- 단계가 끝나지 않음. 뒤에 바뀐 것의 확인이 남았다.

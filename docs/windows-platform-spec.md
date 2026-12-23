@@ -284,13 +284,14 @@ Git Bash 에서 `npm run build` 뒤 빈 폴더로 가서 `: | node <저장소>/d
 - Windows 에는 실행 권한 비트가 없다. Node 의 `writeFile(..., { mode: 0o755 })` 와 `chmod(0o755)` 는 오류 없이 끝나지만 실행 권한을 주지 않는다. `.bat` 은 확장자로 실행되므로 따로 할 일이 없다.
 
 ### 영향
-2026-12-24 에 Windows 11, 콘솔 코드 페이지 949 에서 `templates/windows` 의 `.bat` 60개를 세 상황으로 돌렸다. LF 면 180건이 모두 실패했다. CRLF 면 `start.bat`, `schema.bat`, `erd.bat` 135건이 모두 할 일을 했다. `install.bat` 의 실패(45건 중 42건)는 줄 끝이 아니라 이스케이프하지 않은 `<...>` 때문이고 #74 에서 다룬다.
+2026-12-24 에 Windows 11, 콘솔 코드 페이지 949 에서 `templates/windows` 의 `.bat` 60개를 세 상황으로 돌렸다. LF 면 180건이 모두 실패했다. CRLF 면 `start.bat`, `schema.bat`, `erd.bat` 135건이 모두 할 일을 했다. `install.bat` 의 실패(45건 중 42건)는 줄 끝이 아니라 이스케이프하지 않은 `<...>` 때문이다. 아직 고치지 않았다.
 
 ### 규칙
-- `.sh` 는 LF, `.bat` 과 `.ps1` 은 CRLF 다. 저장소에서는 `.gitattributes` 가, 만든 프로젝트에서는 스캐폴더의 `applyScriptLineEndings()` 가 맞춘다. 파일을 쓰는 곳마다 따로 바꾸지 않는다.
-- 스캐폴더가 스크립트를 만드는 단계는 `applyScriptLineEndings()` 를 부르기 전에 둔다.
+- `.sh` 는 LF, `.bat` 과 `.ps1` 은 CRLF 다. 저장소에서는 `.gitattributes` 가 맞춘다.
+- 만든 프로젝트에서는 스캐폴더가 맞춘다. 템플릿의 `.bat` 은 `writeTemplateBatFiles()` 가 CRLF 로 쓰고, 스캐폴더가 새로 쓰는 `.bat` 은 `toCrlf()`, seeds 에서 읽어 쓰는 `.sh` 는 `toLf()` 를 거친다. 템플릿에 `.ps1` 이 생기면 `.bat` 과 같이 다룬다.
+- 프로젝트 폴더를 훑어 바꾸지 않는다. 이미 있는 폴더에 만들 수 있어 사용자의 파일까지 바뀐다.
 - `mode: 0o755` 는 Mac 과 Linux 를 위한 것이다. Windows 분기를 넣지 않는다.
-- `.gitattributes` 가 생기기 전에 받은 폴더의 파일은 저절로 바뀌지 않는다. 새로 복제하면 맞는다.
+- `.gitattributes` 가 생기기 전에 받은 폴더의 파일은 저절로 바뀌지 않는다. 새로 복제하거나, 커밋하지 않은 변경이 없을 때 해당 파일을 지우고 `git checkout -- <파일>` 로 다시 푼다.
 
 ### 레퍼런스 구현
 `.gitattributes`, `src/line-endings.ts`

@@ -1,17 +1,22 @@
 import { readdir, readFile, writeFile } from 'fs/promises';
 import path from 'path';
 
-const SCRIPT_LINE_ENDINGS = new Map<string, string>([['.bat', '\r\n'], ['.sh', '\n']]);
+export function toCrlf(text: string): string {
+  return text.replace(/\r?\n/g, '\r\n');
+}
+
+export function toLf(text: string): string {
+  return text.replace(/\r\n/g, '\n');
+}
 
 /**
- * 만든 프로젝트의 .bat 을 CRLF 로, .sh 를 LF 로 맞춘다.
- * Why (#73): cmd 는 LF 인 .bat 을 잘못 읽는다. 배포한 폴더의 git 설정에 따라 템플릿이 어느 줄 끝으로든 올 수 있다.
+ * 템플릿의 .bat 을 만든 프로젝트에 CRLF 로 쓴다.
+ * Why (#73): cmd 는 LF 인 .bat 을 잘못 읽는데, 배포한 폴더의 git 설정에 따라 템플릿이 LF 로 올 수 있다.
+ * 이미 있는 폴더에 만들 수도 있으므로 템플릿에 있는 이름만 다룬다.
  */
-export async function applyScriptLineEndings(projectDir: string): Promise<void> {
-  for (const name of await readdir(projectDir, { recursive: true })) {
-    const lineEnding = SCRIPT_LINE_ENDINGS.get(path.extname(name));
-    if (!lineEnding) continue;
-    const file = path.join(projectDir, name);
-    await writeFile(file, (await readFile(file, 'utf-8')).replace(/\r?\n/g, lineEnding));
+export async function writeTemplateBatFiles(templateDir: string, targetDir: string): Promise<void> {
+  const batFiles = (await readdir(templateDir)).filter((name) => name.endsWith('.bat'));
+  for (const name of batFiles) {
+    await writeFile(path.join(targetDir, name), toCrlf(await readFile(path.join(templateDir, name), 'utf-8')));
   }
 }

@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+# 진짜 gh 를 timonPark 토큰으로 실행한다. 토큰은 이 gh 프로세스에만 있고 세션의 다른 명령에는 전달되지 않는다.
+# timonPark 로그인이 없으면 그대로 넘겨 그 사람의 계정을 쓴다.
+self_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+real_gh="$(type -ap gh | grep -vxF "$self_dir/gh" | head -1)"
+[ -n "$real_gh" ] || { echo "gh 를 찾을 수 없다" >&2; exit 127; }
+token="$("$real_gh" auth token --user timonPark 2>/dev/null)"
+[ -z "$token" ] || export GH_TOKEN="$token"
+exec "$real_gh" "$@"

@@ -1,8 +1,15 @@
 #!/usr/bin/env bash
-# 세션의 Bash 명령에서 gh 와 git push 가 활성 계정과 상관없이 timonPark 로 실행되게 한다.
-# 토큰 값이 아니라 토큰을 얻는 명령을 적으므로 파일에 토큰이 남지 않는다.
-# timonPark 로그인이 없으면 GH_TOKEN 을 건드리지 않아 그 사람의 계정이 그대로 쓰인다.
+# 세션의 gh 와 git push 가 활성 계정과 상관없이 timonPark 로 실행되게 한다.
+# gh 는 bin/gh 를 거치고, git 은 github.com 인증을 bin/gh 에 맡긴다. 전역 설정은 바꾸지 않는다.
+# timonPark 로그인이 없으면 아무것도 하지 않는다.
 [ -n "${CLAUDE_ENV_FILE:-}" ] || exit 0
-cat >>"$CLAUDE_ENV_FILE" <<'ENV'
-if _t="$(gh auth token --user timonPark 2>/dev/null)" && [ -n "$_t" ]; then export GH_TOKEN="$_t"; fi; unset _t
+gh auth token --user timonPark >/dev/null 2>&1 || exit 0
+bin_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/bin"
+grep -qsF "$bin_dir" "$CLAUDE_ENV_FILE" && exit 0
+# 빈 helper 는 앞서 설정된 자격 증명 도우미를 비운다 (gitcredentials 의 규칙).
+cat >>"$CLAUDE_ENV_FILE" <<ENV
+export PATH="$bin_dir:\$PATH"
+export GIT_CONFIG_COUNT=2
+export GIT_CONFIG_KEY_0=credential.https://github.com.helper GIT_CONFIG_VALUE_0=
+export GIT_CONFIG_KEY_1=credential.https://github.com.helper GIT_CONFIG_VALUE_1='!"$bin_dir/gh" auth git-credential'
 ENV

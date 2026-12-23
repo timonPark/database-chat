@@ -56,3 +56,28 @@ CHORE. 이슈의 라벨과 같다.
 - 로컬에서 `scripts/check.sh` 통과(0), `scripts/check.sh templates` 는 "달라진 템플릿이 없습니다"로 통과(0).
 - 완료 기준은 GitHub 에서 돌려야 확인된다. 검토하는 쪽이 그 결과까지 보도록 PR 을 초안으로 먼저 열고 플랜 3, 4 를 한다.
 - 단계가 끝나지 않음.
+
+### 2026-12-23 17:56 CHORE 1. 환경설정
+
+완료 기준을 GitHub 에서 확인했다. PR https://github.com/timonPark/database-chat/pull/302 (초안).
+
+| 확인 | 커밋 | 결과 |
+|---|---|---|
+| 이 PR 에서 실행 | 352623db74cdb0879ec5db331018ffca5e54c158 | 통과. Node v22.24.0. https://github.com/timonPark/database-chat/actions/runs/51291735621 |
+| 빌드에서 실행 권한을 뺌 | fe35e8b1f03cd7336441e93ecccc2580a8c440aa | 실패 "dist/index.js 에 실행 권한이 없습니다". https://github.com/timonPark/database-chat/actions/runs/51291851541 |
+| 문서만 바꾼 임시 PR #303 | a21ca61 | 40초 넘게 지나도 실행 없음 |
+| 문서와 `src/` 를 바꾼 임시 PR #304 (대조) | d163649489cbdfa0785a45eeaf884967bba972b0 | 실행되고 통과. https://github.com/timonPark/database-chat/actions/runs/51291880521 |
+
+- #303, #304 는 `branches` 에 임시 base 이름만 더한 같은 워크플로를 base 로 썼다.
+- 깨뜨린 커밋을 `git revert` 로 되돌렸고 352623db74cdb0879ec5db331018ffca5e54c158 과 파일 차이가 없다.
+- 확인하지 못함: `main` 푸시에서의 실행. 머지해야 볼 수 있다.
+
+### 2026-12-23 17:57 CHORE 2. 완료 확인
+
+사용자가 직접 할 일이 없어 멈추지 않는다. 임시 PR #303, #304 를 닫고 임시 브랜치 셋을 이 PC 와 GitHub 에서 지웠다. 앞 표의 #303 커밋 전체 값은 a21ca619dbdbf7d96ed6402e74bf6fec9aa470de.
+
+### 2026-12-23 17:57 after 1. 테스트·검사와 검토
+
+- `scripts/check.sh` 통과(0), `scripts/check.sh templates` 통과(0, 달라진 템플릿 없음). 건너뛴 테스트 없음.
+- 지우거나 이름을 바꾼 것 없음. 이슈의 내놓는 것은 "없음". 더한 결정 기록과 용어 없음.
+- 단계가 끝나지 않음.

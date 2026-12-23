@@ -167,3 +167,19 @@
 - 맞는 행동: `src/index.ts` 의 선택 순서를 먼저 읽는다
 - 출처: 0306-block-mysql-file-write.md after 5
 - 막는 규칙: CLAUDE-snippet.md "추측을 사실처럼 쓰지 않는다"
+
+## 22. 확인하지 않은 것을 확인했다고 말하는 문구를 만들었다 (19번과 비슷함)
+
+- 상황: #321 CHORE 1. `scripts/check.sh` 의 통과 문구
+- 한 행동: Windows 에서 CLI 가 0 으로 끝나면 실행 권한을 확인했다고 말하게 두었다. 독립 검토가 잡았다
+- 맞는 행동: 확인할 수 없는 환경이면 결과와 상관없이 확인하지 못했다고 말하게 한다
+- 출처: 0321-check-on-windows.md after 1
+- 막는 규칙: CLAUDE.md 의 "확인하지 않은 OS 를 검증됐다고 말하는 것"
+
+## 23. macOS 에서 돌지 않을 셸 코드를 썼다
+
+- 상황: #321 CHORE 1. `scripts/check.sh` 와 그 테스트를 고칠 때
+- 한 행동: bash 3.2 에서 문법 오류가 될 수 있는 `@(...)` 와, macOS 에 없는 `timeout` 을 부르는 테스트를 썼다. 앞의 것은 직접, 뒤의 것은 독립 검토가 잡았다
+- 맞는 행동: 같은 파일의 주석("macOS 에는 timeout 명령이 없다")을 읽고 bash 3.2 와 macOS 명령만으로 쓴다
+- 출처: 0321-check-on-windows.md after 1
+- 막는 규칙: `scripts/check.sh` 의 주석, CLAUDE.md 의 "가장 위험한 실패"

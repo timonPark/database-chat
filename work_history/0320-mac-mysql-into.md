@@ -7,12 +7,13 @@
 | 이슈 카테고리 | FIX |
 | 시작 시간 | 2026-12-24 06:26 |
 | 완료 시간 | |
-| PR | |
+| PR | https://github.com/timonPark/database-chat/pull/326 |
 
 ## 중단
 
 | 중단 시간 | 중단 사유 | 재개 시간 |
 |---|---|---|
+| 2026-12-24 08:00 | PR 확인 대기 | |
 
 ## 이력
 
@@ -88,3 +89,7 @@ Windows 11, Node v26.15.0 에서 돌렸다.
 
 새 서브에이전트(Claude Opus 5.6)가 `46d2ef8b4f7edb984250a29315ab5f3b2b2b7344` 과 `463dfe8bc57173550c8da76b72c52260096d17ed` 의 차이와 실제 DB 보고서를 읽었다. 지적 없음. 걸린 시간은 받지 못했다. 테스트는 다시 돌리지 않았다.
 권한 한 줄을 여기 더한다: 실제 DB 조회에 쓴 Mac 템플릿 복사본에는 #317, #319 때 Windows 앱에서 만든 `tables`, `index.md`, `table-mapping.md` 를 넣었다. Mac 앱의 스키마 추출은 돌리지 않았다.
+
+### 2026-12-24 08:00 after 2. 커밋 · 푸시 · PR
+
+PR https://github.com/timonPark/database-chat/pull/326 를 만들었다. 바뀐 파일이 워크플로의 `paths` 에 들지 않아 CI 는 돌지 않는다. 뒤에 바뀐 것의 확인은 약 46초 걸렸다.

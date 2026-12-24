@@ -99,3 +99,10 @@ macOS, Node v24.22.1 에서 돌렸다.
 | Claude Code | 이 기록 FIX 3 | TC-03 비교와 임시 DB 확인의 보고서가 파일로 없다 | 적합, 반영 | 둘 다 명령의 출력으로만 봤고 파일로 남기지 않았다. 이 줄로 밝힌다 |
 
 더한 테스트를 고치기 전에 돌렸다: 21건 중 18 실패, 3 통과. 고친 뒤: 21건 중 21 통과, 건너뜀 0. `scripts/check.sh templates` 통과. `build-columns.ts` 셋의 md5 는 같다.
+
+### 2026-12-24 12:40 after 1. 반영 뒤 실제 확인
+
+macOS, Node v24.22.1. 반영한 템플릿으로 앱 셋을 CLI 로 다시 만들었다.
+- 임시 MongoDB 8.0: 문서에 DBRef 와 Code(scope)도 넣어 FIX 3 과 같은 9가지를 다시 봤다. 세 앱 모두 민감 값이 없고 건수, `secretary`, `passport` 는 그대로였다. 컨테이너는 지웠다.
+- `run-cases.mjs --db mongodb`: claude, codex, gemini 각각 19건 중 19 통과. gemini 는 `.env` 의 모델을 `gemini-4-hydrogen-medium` 으로 바꿔 돌렸다.
+- `scripts/check.sh`: 통과.

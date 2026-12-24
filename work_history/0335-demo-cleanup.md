@@ -60,3 +60,16 @@ OPEN, 라벨 `DOCS`, 막는 이슈 없음, 댓글 없음. 부모는 에픽 #334.
 
 `scripts/check.sh` 통과(Windows 라서 첫 질문과 실행 권한은 확인하지 못함), `scripts/check.sh templates` 는 달라진 템플릿 없음.
 - 단계가 끝나지 않음. 독립 검토가 남았다.
+
+### 2026-12-24 15:25 after 1. 테스트·검사와 검토
+
+독립 검토: Claude Code 서브에이전트(claude-opus-5-6), 커밋 dc25c8824840c90747deed8d4617ddfbe0750300. 걸린 시간은 알림에 없어 적지 못함. 네 상황의 답이 모두 이슈의 답과 같았다. 다만 검토한 쪽이 사용자의 말을 배경으로 일부 알고 있었다고 했다. 지적 3건.
+
+| 지적한 도구 | 곳 | 내용 | 판정 | 확인한 것 / 부적합 이유 |
+|---|---|---|---|---|
+| Claude Code | CLAUDE.md:82 | 진짜 DB 가 꼭 필요한 때가 없어 `FEAT` 의 실제 확인도 흉내 DB 로 끝내도 된다고 읽힐 수 있다 | 적합, 반영 | `categories.md` 의 FEAT 3 은 가짜로 대신할 수 없다고 한다. 예로 넣었다 |
+| Claude Code | CLAUDE.md:83 | 시연을 이어 가는 말에도 닫게 읽힌다 | 적합, 반영 | "그 화면에 관한 말이면 둔다"를 더했다 |
+| Claude Code | CLAUDE.md:82 | 저장소 폴더가 worktree 만인지 분명하지 않다 | 적합, 반영 | `.env` 는 git 이 무시해 worktree 에 없다. "worktree 면 원래 폴더도"를 더했다 |
+
+반영 뒤: 합계 153줄, `scripts/check.sh` 통과(Windows 라서 첫 질문과 실행 권한은 확인하지 못함), `scripts/check.sh templates` 는 달라진 템플릿 없음.
+- 단계가 끝나지 않음. 뒤에 바뀐 것의 확인이 남았다.

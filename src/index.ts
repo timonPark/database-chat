@@ -1524,7 +1524,8 @@ fi
 `;
 }
 
-// rem 은 cmd 가 이어진 한글 줄을 잘못 읽지 않게 한다 (docs/windows-platform-spec.md 12절)
+// rem 은 cmd 가 이어진 한글 줄을 잘못 읽지 않게 한다 (docs/windows-platform-spec.md 12절).
+// %%AGY_BIN%% 은 for 가 띄우는 cmd 가 펼친다. 여기서 펼치면 값에 남은 따옴표가 괄호 블록의 문법을 깬다.
 function buildAgyCheckBat(): string {
   return `echo   [2/5] Antigravity CLI ^(agy^) 확인...
 set "AGY_BIN="
@@ -1539,7 +1540,7 @@ if not defined AGY_BIN (
   rem
   echo     agy login 으로 구독 계정 로그인을 완료하세요.
 ) else (
-  for /f "tokens=*" %%v in ('call "%AGY_BIN%" --version 2^>nul') do echo [v] Antigravity CLI ^(agy^) %%v
+  for /f "tokens=*" %%v in ('call "%%AGY_BIN%%" --version 2^>nul') do echo [v] Antigravity CLI ^(agy^) %%v
 )`;
 }
 

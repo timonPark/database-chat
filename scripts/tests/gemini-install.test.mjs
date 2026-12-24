@@ -136,6 +136,15 @@ for (const { script, run, fake, extension, skip, skipMissing } of RUNNERS) {
   });
 }
 
+for (const { script, run, fake, extension, skip } of RUNNERS) {
+  test(`${script}: AGY_CLI_PATH 의 값 뒤에 주석이 있어도 설치를 마친다`, { skip }, () => {
+    const dir = scaffold('darwin', 'mysql');
+    const custom = path.join(fake(`${script}-custom`, { agy: '9.9.9' }), `agy${extension}`);
+    fs.writeFileSync(path.join(dir, '.env'), `AGY_CLI_PATH="${custom}" # my (local) agy\n`);
+    assertFinished(run(dir, fake(`${script}-with-agy`, { ...BASE, agy: '1.2.3' })));
+  });
+}
+
 test('install.bat: agy 를 확인하는 단계에 한글이 든 줄이 바로 이어지지 않는다', () => {
   const lines = fs.readFileSync(path.join(scaffold('darwin', 'mysql'), 'install.bat'), 'utf8').split('\r\n');
   const step = lines.slice(lines.findIndex((line) => line.includes('[2/5]')), lines.findIndex((line) => line.includes('3/5.')));

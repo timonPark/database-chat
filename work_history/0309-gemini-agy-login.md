@@ -106,3 +106,17 @@ OPEN, 라벨 `FIX`, 막는 이슈 없음, 댓글 없음, 마일스톤 없음. �
 - 진짜 `agy` 1.6.3 으로 `install.bat`(cmd)과 `install.sh`(Git Bash)를 다시 돌림: 둘 다 서버를 시작했고, 서버는 DB 가 없어 `MySQL 연결 실패` 로 끝났다. 3111 포트에 남은 것은 없었다.
 - `scripts/check.sh` 통과(Windows 라서 첫 질문과 실행 권한은 확인하지 못함), `scripts/check.sh templates` 는 달라진 템플릿 없음.
 - 단계가 끝나지 않음. 뒤에 바뀐 것의 확인이 남았다.
+
+### 2026-12-24 15:57 after 1. 테스트·검사와 검토
+
+뒤에 바뀐 것의 확인(`git diff 4ecb9bf`, 커밋 c7f4913a2a145df713eddae8d6e689d57acde090): Claude Code 서브에이전트(claude-opus-5-6), 약 3분 38초(217981ms). 지적 2건, 모두 낮음.
+
+| 지적한 도구 | 곳 | 내용 | 판정 | 확인한 것 / 부적합 이유 |
+|---|---|---|---|---|
+| Claude Code | src/index.ts:1532,1542 | `AGY_CLI_PATH="..." # 주석` 이고 그 CLI 가 모르는 인자를 무시하면 `install.bat` 이 2단계에서 끝난다. c7f4913 에서 생겼다 | 적합, 반영 | 테스트를 먼저 더해 `install.bat` 이 코드 255 로 끝나는 것을 봤다. 경로를 `for` 가 띄우는 cmd 가 펼치게 했다. 앞 항목의 "안내만 틀리며 설치는 이어진다"는 c7f4913 의 `install.bat` 에서는 틀린 말이었다 |
+| Claude Code | gemini-install.test.mjs:127 | "실패하는 후보"의 실패를 `install.sh` 에서 봤다는 기록이 없다 | 적합, 바로잡음 | 앞 항목의 실패는 `install.bat` 에서만 봤다. `install.sh` 는 고치기 전에도 통과했다. 확인한 쪽이 사본에서 종료 코드를 무시하게 바꿔 실패를 봤다. 새 "값 뒤의 주석" 테스트도 `install.sh` 는 처음부터 통과했다 |
+
+반영 뒤:
+- `gemini-install.test.mjs`: tests 21, pass 21, fail 0, skipped 0. `scripts/check.sh` 통과(Windows 라서 첫 질문과 실행 권한은 확인하지 못함). 템플릿은 바뀌지 않아 `scripts/check.sh templates` 는 다시 돌리지 않았다.
+- 30개를 다시 만들어 견줌: Claude 와 Codex 차이 0건, Gemini 20개 파일, `GEMINI_API_KEY` 0건.
+- 진짜 `agy` 1.6.3 으로 새 `install.bat`(cmd)과 `install.sh`(Git Bash): 둘 다 서버를 시작했고 서버는 DB 가 없어 `MySQL 연결 실패` 로 끝났다. 처음 한 번은 예전에 만든 `install.bat` 을 돌려 버리고 다시 돌렸다.

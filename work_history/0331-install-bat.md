@@ -4,7 +4,7 @@
 |---|---|
 | 이슈 | https://github.com/timonPark/database-chat/issues/331 |
 | 브랜치 | issue/331-install-bat |
-| 이슈 카테고리 | |
+| 이슈 카테고리 | FIX |
 | 시작 시간 | 2026-12-24 12:29 |
 | 완료 시간 | |
 | PR | |
@@ -67,3 +67,25 @@ OPEN, 라벨 `FIX`, `platform:windows`, 막는 이슈 없음, 댓글 없음. 부
 ### 2026-12-24 12:41 FIX 3. 테스트·검사 통과
 
 `windows-bat.test.mjs`: tests 90, pass 90, fail 0, skipped 0. `scripts/check.sh` 통과(Windows 라서 첫 질문과 실행 권한은 확인하지 못함). `scripts/check.sh templates` 는 Windows 템플릿의 타입 검사 통과.
+
+### 2026-12-24 12:52 FIX 3. 테스트·검사 통과
+
+진짜 npm 으로 새로 만든 claude-mysql 앱에서 `install.bat` 을 가상 터미널로 돌렸다.
+- `.env` 없음: 다섯 단계를 지나 `.env` 를 만들고(`.env.example` 과 같음), 키를 누르자 `npm start` 까지 갔다. 예시 접속 값이라 서버는 `MySQL 연결 실패` 로 끝났다(앱의 원래 동작).
+- `.env` 있음: 서버가 떠 http://localhost:3111 이 200 을 돌려줬고 `.env` 는 그대로였다. DB 는 `mysql2` 로 흉내 낸 서버다. Mac 의 시험용 DB(10.100.19.71)는 다섯 포트 모두 응답하지 않았다.
+- `docs/test-cases/run-cases.mjs` 는 돌리지 않았다: 시험용 DB 에 닿지 않는다. 바뀐 것은 `.bat` 뿐이고 서버와 채팅 코드는 그대로다.
+
+### 2026-12-24 12:52 after 1. 테스트·검사와 검토
+
+독립 검토: Claude Code 서브에이전트(claude-opus-5-6), 커밋 4ecf1e3f1130caa9e9b1cb2f8b2187319ba35eac, 약 7분 49초(468642ms). 지적 5건, 모두 낮음. 실제 파일의 출력을 한글을 `x` 로 바꾼 파일과 435개 상황에서 비교해 차이가 없었다고 했다.
+
+| 지적한 도구 | 곳 | 내용 | 판정 | 확인한 것 / 부적합 이유 |
+|---|---|---|---|---|
+| Claude Code | scripts/tests/windows-bat.test.mjs:53,66,74 | node 가 없거나 `npm install` 이 실패하는 갈래를 보지 않는다 | 적합, 반영 | 두 갈래의 테스트를 더했다. `exit /b 1` 을 없애면 실패한다. 안내 문구를 줄마다 견주는 것과 없는 라벨은 넣지 않았다(문구를 고칠 때마다 테스트도 고쳐야 한다) |
+| Claude Code | scripts/tests/windows-bat.test.mjs:44 | node 폴더에 진짜 CLI 가 있으면 틀리게 실패한다 | 적합, 반영 | node 도 가짜로 두고 그 폴더를 PATH 에서 뺐다 |
+| Claude Code | scripts/tests/windows-bat.test.mjs:58 | `.DS_Store` 를 조합으로 센다 | 적합, 반영 | 폴더만 센다. 그 파일을 두고 돌려 실패가 없었다 |
+| Claude Code | docs/windows-platform-spec.md:296 | 이스케이프 규칙이 좁다 | 적합, 반영 | `<`, `>`, `&`, `\|` 는 블록 밖에서도 붙인다고 고쳤다 |
+| Claude Code | docs/windows-platform-spec.md:288 | `erd.bat` 의 오류가 빠졌다 | 적합, 반영 | 한 문장을 더했다 |
+
+반영 뒤: `windows-bat.test.mjs` tests 105, pass 105, fail 0, skipped 0. `scripts/check.sh` 통과(Windows 라서 첫 질문과 실행 권한은 확인하지 못함). 템플릿은 그 뒤로 바뀌지 않아 `scripts/check.sh templates` 는 다시 돌리지 않았다.
+- 단계가 끝나지 않음. 뒤에 바뀐 것의 확인이 남았다.

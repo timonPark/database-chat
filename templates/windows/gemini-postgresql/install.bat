@@ -1,18 +1,19 @@
 @echo off
 chcp 65001 >nul: 2>nul:
 :: ================================================================
-::  gemini-postgresql — Install Script (Windows)
+::  gemini-postgresql - Install Script (Windows)
 ::  LLM Provider : Gemini (agy CLI)
 ::  Database     : PostgreSQL  (port: 5432)
 ::  DB Docs      : https://www.postgresql.org/docs/
 :: ================================================================
 ::
-:: [DB 조회 최적화 팁] — 자세한 내용: https://www.postgresql.org/docs/
-::   - EXPLAIN ANALYZE 로 실행 계획과 실제 소요 시간을 확인하세요
-::   - 자주 조회하는 컬럼에 CREATE INDEX 로 인덱스를 추가하세요
-::   - pg_stat_statements 로 느린 쿼리(slow query)를 추적하세요
-::   - VACUUM ANALYZE 로 통계 정보를 최신 상태로 유지하세요
+:: [DB query tuning tips] Details: https://www.postgresql.org/docs/
+::   - Check the plan and the actual time with EXPLAIN ANALYZE
+::   - Add indexes to frequently queried columns with CREATE INDEX
+::   - Track slow queries with pg_stat_statements
+::   - Keep statistics up to date with VACUUM ANALYZE
 ::
+:: The rem lines keep Korean lines apart: cmd misreads UTF-8 lines that follow each other.
 :: ================================================================
 
 echo.
@@ -25,10 +26,12 @@ echo ================================================================
 echo.
 
 :: ── 1/5. Node.js 확인 ──────────────────────────────────────────
+rem
 echo   [1/5] Node.js 확인...
 where node >nul: 2>nul:
 if %ERRORLEVEL% neq 0 (
   echo [오류] Node.js 가 설치되어 있지 않습니다.
+  rem
   echo   https://nodejs.org 에서 Node.js 18 이상을 설치하세요.
   pause
   exit /b 1
@@ -40,7 +43,8 @@ echo.
 echo   [2/5] Antigravity CLI (agy) 확인...
 where agy >nul: 2>nul:
 if %ERRORLEVEL% neq 0 (
-  echo [!] Antigravity CLI (agy) 가 설치되어 있지 않습니다.
+  echo [!] Antigravity CLI ^(agy^) 가 설치되어 있지 않습니다.
+  rem
   echo     https://antigravity.dev 를 참고해 agy 를 설치하세요.
 ) else (
   for /f "tokens=*" %%v in ('agy --version 2^>nul') do echo [v] agy %%v
@@ -70,7 +74,7 @@ if not exist .env (
   echo.
   echo   DB_HOST=127.0.0.1
   echo   DB_PORT=5432
-  echo   DB_DATABASE=<데이터베이스명>
+  echo   DB_DATABASE=^<데이터베이스명^>
   echo   DB_USER_NAME=postgres
   echo   DB_USER_PASSWORD=^<DB 비밀번호^>
   echo.

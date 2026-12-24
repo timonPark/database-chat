@@ -282,13 +282,18 @@ Git Bash 에서 `npm run build` 뒤 빈 폴더로 가서 `: | node <저장소>/d
 - cmd 는 LF 인 `.bat` 을 잘못 읽는다. 한글(UTF-8)이 있으면 줄이 중간에서 잘려 나머지가 명령으로 실행된다. 반대로 Mac 과 Linux 의 bash 는 CRLF 인 `.sh` 를 읽지 못한다(`env: bash\r`).
 - 저장소에는 모든 파일이 LF 로 들어 있고, 받는 PC 의 git 설정(`core.autocrlf`)에 따라 다르게 풀린다. `npm publish` 는 그 폴더의 줄 끝 그대로 묶는다.
 - Windows 에는 실행 권한 비트가 없다. Node 의 `writeFile(..., { mode: 0o755 })` 와 `chmod(0o755)` 는 오류 없이 끝나지만 실행 권한을 주지 않는다. `.bat` 은 확장자로 실행되므로 따로 할 일이 없다.
+- CRLF 여도 `chcp 65001` 뒤에 한글(UTF-8)이 든 줄이 바로 이어지면 cmd 가 줄 위치를 잃고 다음 줄의 중간부터 명령으로 실행할 때가 있다. 주석, `echo`, 괄호 블록 안에서 모두 난다. 줄의 내용에 따라 나거나 나지 않고, 파일 안의 위치와는 상관없다. 왜 그런지는 확인하지 못했다.
 
 ### 영향
-2026-12-24 에 Windows 11, 콘솔 코드 페이지 949 에서 `templates/windows` 의 `.bat` 60개를 세 상황으로 돌렸다. LF 면 180건이 모두 실패했다. CRLF 면 `start.bat`, `schema.bat`, `erd.bat` 135건이 모두 할 일을 했다. `install.bat` 의 실패(45건 중 42건)는 줄 끝이 아니라 이스케이프하지 않은 `<...>` 때문이다. 아직 고치지 않았다.
+2026-12-24 에 Windows 11, 콘솔 코드 페이지 949 에서 `templates/windows` 의 `.bat` 60개를 세 상황으로 돌렸다. LF 면 180건이 모두 실패했다. CRLF 면 `start.bat`, `schema.bat`, `erd.bat` 135건이 모두 할 일을 했다. `install.bat` 의 실패(45건 중 42건)는 줄 끝이 아니라 괄호 블록 안에서 이스케이프하지 않은 `<...>` 와 `(agy)` 때문이었고 #331 에서 고쳤다.
+
+같은 날 무작위 문장으로 재면, 한글이 든 줄 넷이 바로 이어질 때 238번 중 143번, 괄호 블록 안에서는 264번 중 157번 오류가 났다. 사이에 영문 줄, `echo.`, `rem` 을 한 줄 두면 1,004번 중 한 번도 나지 않았다(#331).
 
 ### 규칙
 - `.sh` 는 LF, `.bat` 과 `.ps1` 은 CRLF 다. 저장소에서는 `.gitattributes` 가 맞춘다.
 - 만든 프로젝트에서는 스캐폴더가 맞춘다. 템플릿의 `.bat` 은 `writeTemplateBatFiles()` 가 CRLF 로 쓰고, 스캐폴더가 새로 쓰는 `.bat` 은 `toCrlf()`, seeds 에서 읽어 쓰는 `.sh` 는 `toLf()` 를 거친다. 템플릿에 `.ps1` 이 생기면 `.bat` 과 같이 다룬다.
+- `.bat` 에는 한글이 든 줄을 바로 이어 쓰지 않는다. 여러 줄짜리 주석은 영어로 쓰고, 화면에 보일 한글 줄이 이어지면 사이에 `rem` 을 한 줄 둔다.
+- 괄호 블록 안의 `echo` 문구에서는 `<`, `>`, `(`, `)` 앞에 `^` 를 붙인다.
 - 프로젝트 폴더를 훑어 바꾸지 않는다. 이미 있는 폴더에 만들 수 있어 사용자의 파일까지 바뀐다.
 - `mode: 0o755` 는 Mac 과 Linux 를 위한 것이다. Windows 분기를 넣지 않는다.
 - `.gitattributes` 가 생기기 전에 받은 폴더의 파일은 저절로 바뀌지 않는다. 새로 복제하거나, 커밋하지 않은 변경이 없을 때 해당 파일을 지우고 `git checkout -- <파일>` 로 다시 푼다.
@@ -298,6 +303,7 @@ Git Bash 에서 `npm run build` 뒤 빈 폴더로 가서 `: | node <저장소>/d
 
 ### 검증 방법
 - `node --import tsx --test scripts/tests/line-endings.test.mjs`
+- `node --test scripts/tests/windows-bat.test.mjs`: `templates/windows` 의 `.bat` 을 가짜 npm 과 LLM CLI 로 돌린다(Windows 에서만 돈다. 다른 OS 에서는 글자만 본다)
 - 새로 복제한 폴더에서 `git ls-files --eol '*.sh' '*.bat'`: `.sh` 는 `w/lf`, `.bat` 은 `w/crlf`
 - `.bat` 을 자동으로 돌려 볼 때는 콘솔이 있어야 한다. Node 의 `spawn` 에 `detached: true` 를 주면 콘솔 없이 떠서 `chcp 65001` 이 듣지 않고, CRLF 인 파일도 깨져 보인다.
 

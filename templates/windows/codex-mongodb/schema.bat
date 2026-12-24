@@ -1,10 +1,10 @@
 @echo off
 chcp 65001 >nul: 2>nul:
 cd /d "%~dp0"
-:: codex-mongodb — 스키마 인덱스 생성 (npm run schema)
-::   - DB 컬렉션 목록/건수/필드를 추출하고 AI CLI 로 다음 파일을 갱신합니다.
-::     index.md · collection-mapping.md · collections/*.md
-::   - 대화형: AI 모델 선택 + 업데이트 범위(전체/누락/직접 지정) 를 물어봅니다.
+:: codex-mongodb - Build the schema index (npm run schema)
+::   - Extracts collection names, counts and fields, then updates these files with the AI CLI:
+::     index.md, collection-mapping.md, collections/*.md
+::   - Interactive: asks for the AI model and the update scope (all / missing / chosen).
 
 if not exist node_modules goto :no_modules
 if not exist .env goto :no_env

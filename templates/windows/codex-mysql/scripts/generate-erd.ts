@@ -11,6 +11,7 @@ import 'dotenv/config';
 import fs from 'fs';
 import path from 'path';
 import mysql from 'mysql2/promise';
+import { canRetrievePublicKey, connectErrorMessage } from './mysql-auth.js';
 
 const { DB_HOST, DB_PORT, DB_DATABASE, DB_USER_NAME, DB_USER_PASSWORD } = process.env;
 
@@ -27,6 +28,10 @@ const conn = await mysql.createConnection({
   database: DB_DATABASE,
   user: DB_USER_NAME,
   password: DB_USER_PASSWORD,
+  allowPublicKeyRetrieval: canRetrievePublicKey(DB_HOST ?? 'localhost', process.env.DB_ALLOW_PUBLIC_KEY_RETRIEVAL),
+}).catch((err: Error): never => {
+  console.error(connectErrorMessage(err));
+  process.exit(1);
 });
 
 // ── 테이블 목록 ────────────────────────────────────────────────────────────────

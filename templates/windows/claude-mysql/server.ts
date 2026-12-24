@@ -12,6 +12,7 @@ import { fileURLToPath } from 'url';
 import { loadAllSchemas } from './scripts/load-schema-index.js';
 import { analyzeSql } from './scripts/sql-analyze.js';
 import { buildColumnsFromSql, isSensitiveColumn } from './scripts/build-columns.js';
+import { canRetrievePublicKey, connectErrorMessage } from './scripts/mysql-auth.js';
 
 // Windows: import.meta.dirname 미지원 → fileURLToPath 로 파생
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -237,6 +238,7 @@ const pool = mysql.createPool({
   waitForConnections: true,
   connectionLimit: 5,
   queueLimit: 0,
+  allowPublicKeyRetrieval: canRetrievePublicKey(DB_HOST, process.env.DB_ALLOW_PUBLIC_KEY_RETRIEVAL),
 });
 
 // ── 내부 실행 함수 ──────────────────────────────────────────────────────────
@@ -641,7 +643,7 @@ pool.getConnection()
     });
   })
   .catch((err: Error): void => {
-    console.error('MySQL 연결 실패:', err.message);
+    console.error(connectErrorMessage(err));
     process.exit(1);
   });
 

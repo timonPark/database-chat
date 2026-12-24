@@ -214,7 +214,7 @@ my-app/
 | `DB_HOST` | DB host | `localhost` |
 | `DB_USER_NAME` | DB user | — |
 | `DB_USER_PASSWORD` | DB password | — |
-| `DB_ALLOW_PUBLIC_KEY_RETRIEVAL` | MySQL on Mac only: set to `true` to reach MySQL 8 on another machine without TLS. The password can be intercepted, so use it only on a trusted network | — |
+| `DB_ALLOW_PUBLIC_KEY_RETRIEVAL` | MySQL only: set to `true` to reach MySQL 8 on another machine without TLS. The password can be intercepted, so use it only on a trusted network | — |
 | `CLAUDE_MODEL` | Claude model (Claude provider only) | `claude-haiku-4-5-20251001` |
 | `CLAUDE_MAX_TURNS` | Currently unused — still in `.env.example`, but the server always runs a single turn (Claude provider only) | `10` |
 | `CODEX_MODEL` | Codex model (Codex provider only) | `gpt-5.6-luna` |

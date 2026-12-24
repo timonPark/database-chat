@@ -1254,7 +1254,11 @@ ${pmCmd} run schema
       ['CLAUDE_MODEL',     'Claude 모델',    'claude-haiku-4-5-20251001'],
       ['CLAUDE_MAX_TURNS', '최대 턴 수',     '10'],
     ] as [string, string, string][] : []),
-    ...(provider === 'gemini' ? [['GEMINI_API_KEY', 'Gemini API 키', '—']] as [string, string, string][] : []),
+    ...(provider === 'gemini' ? [
+      ['GEMINI_MODEL', 'Gemini 모델', 'gemini-3.8-flash-medium'],
+      ['GEMINI_PRINT_TIMEOUT', 'agy 응답 제한 시간', '5m'],
+      ['AGY_CLI_PATH', 'agy CLI 경로 (PATH 로 못 찾을 때만)', '(선택)'],
+    ] as [string, string, string][] : []),
     ...(provider === 'codex' ? [
       ['CODEX_MODEL', 'Codex 모델', 'gpt-5.6-luna'],
       ['CODEX_CLI_PATH', 'Codex CLI 경로 (PATH 로 못 찾을 때만)', '(선택)'],
@@ -1344,6 +1348,26 @@ async function generateReadme(
   await writeFile(path.join(targetDir, 'README.md'), content);
 }
 
+// 찾는 순서와 방법(--version 이 성공하는 첫 후보)은 서버의 resolveAgyCli() 와 같다.
+// install.sh 는 set -euo pipefail 이라 .env 가 없을 때의 grep 실패를 || true 로 넘긴다.
+function buildAgyCheckSh(): string {
+  return `echo ""
+echo "  [2/5] Antigravity CLI(agy) 확인..."
+AGY_ENV_PATH=$(grep '^ *AGY_CLI_PATH=' .env 2>/dev/null | cut -d= -f2- | tr -d '\\r"' || true)
+for AGY_BIN in "\$AGY_ENV_PATH" agy /opt/homebrew/bin/agy; do
+  if AGY_VER=$("\$AGY_BIN" --version 2>/dev/null); then break; fi
+  AGY_VER=""
+done
+if [ -z "\$AGY_VER" ]; then
+  echo -e "\${YELLOW}[!] Antigravity CLI(agy)가 설치되어 있지 않습니다.\${NC}"
+  echo "      brew install --cask antigravity-cli 로 설치하거나"
+  echo "      https://antigravity.google/docs/cli/install 을 참고하세요."
+  echo "      설치한 뒤 agy login 으로 구독 계정 로그인을 완료하세요."
+else
+  echo -e "\${GREEN}[✔] Antigravity CLI(agy) \${AGY_VER}\${NC}"
+fi`;
+}
+
 function buildInstallSh(
   projectName: string,
   provider: string,
@@ -1375,16 +1399,7 @@ else
   echo -e "\${GREEN}[✔] Claude CLI \${CLAUDE_VER}\${NC}"
 fi`
     : provider === 'gemini'
-    ? `echo ""
-echo "  [2/5] GEMINI_API_KEY 확인..."
-ENV_KEY=$(grep -v '^#' .env 2>/dev/null | grep 'GEMINI_API_KEY' | cut -d= -f2 | tr -d ' \\r')
-if [ -z "\${GEMINI_API_KEY:-}" ] && [ -z "\${ENV_KEY:-}" ]; then
-  echo -e "\${YELLOW}[!] GEMINI_API_KEY가 설정되어 있지 않습니다.\${NC}"
-  echo "      .env 파일에 GEMINI_API_KEY=<키값> 을 추가하세요."
-  echo "      API 키 발급: https://aistudio.google.com/app/apikey"
-else
-  echo -e "\${GREEN}[✔] GEMINI_API_KEY 확인\${NC}"
-fi`
+    ? buildAgyCheckSh()
     : `echo ""
 echo "  [2/5] Codex CLI 확인..."
 if ! command -v codex &>/dev/null; then
@@ -1397,11 +1412,7 @@ else
 fi`;
 
   // .env에 추가할 provider 환경변수 안내
-  const providerEnvHint = provider === 'claude'
-    ? ''
-    : provider === 'gemini'
-    ? '  GEMINI_API_KEY=<Gemini API 키>'
-    : '  CODEX_MODEL=gpt-5.6-luna';
+  const providerEnvHint = provider === 'codex' ? '  CODEX_MODEL=gpt-5.6-luna' : '';
 
   // DB 환경변수 안내
   const dbEnvHint = database === 'oracle'
@@ -1513,6 +1524,26 @@ fi
 `;
 }
 
+// rem 은 cmd 가 이어진 한글 줄을 잘못 읽지 않게 한다 (docs/windows-platform-spec.md 12절).
+// %%AGY_BIN%% 은 for 가 띄우는 cmd 가 펼친다. 여기서 펼치면 값에 남은 따옴표가 괄호 블록의 문법을 깬다.
+function buildAgyCheckBat(): string {
+  return `echo   [2/5] Antigravity CLI ^(agy^) 확인...
+set "AGY_BIN="
+for /f "tokens=1,* delims==" %%a in ('findstr /r /c:"^ *AGY_CLI_PATH=" .env 2^>nul') do (
+  call "%%~b" --version >nul 2>&1 && set "AGY_BIN=%%~b"
+)
+if not defined AGY_BIN call agy --version >nul 2>&1 && set "AGY_BIN=agy"
+if not defined AGY_BIN (
+  echo [!] Antigravity CLI ^(agy^) 가 설치되어 있지 않습니다.
+  rem
+  echo     https://antigravity.google/docs/cli/install 을 참고해 설치한 뒤
+  rem
+  echo     agy login 으로 구독 계정 로그인을 완료하세요.
+) else (
+  for /f "tokens=*" %%v in ('call "%%AGY_BIN%%" --version 2^>nul') do echo [v] Antigravity CLI ^(agy^) %%v
+)`;
+}
+
 function buildInstallBat(
   projectName: string,
   provider: string,
@@ -1542,15 +1573,7 @@ if %ERRORLEVEL% neq 0 (
   for /f "tokens=*" %%v in ('claude --version 2^>nul') do echo [v] Claude CLI %%v
 )`
     : provider === 'gemini'
-    ? `echo   [2/5] GEMINI_API_KEY 확인...
-findstr /i "GEMINI_API_KEY=" .env >nul 2>&1
-if %ERRORLEVEL% neq 0 (
-  echo [!] GEMINI_API_KEY 가 .env 에 설정되어 있지 않습니다.
-  echo     .env 파일에 GEMINI_API_KEY=^<키값^> 을 추가하세요.
-  echo     API 키 발급: https://aistudio.google.com/app/apikey
-) else (
-  echo [v] GEMINI_API_KEY 확인
-)`
+    ? buildAgyCheckBat()
     : `echo   [2/5] Codex CLI 확인...
 where codex >nul 2>&1
 if %ERRORLEVEL% neq 0 (
@@ -1561,11 +1584,7 @@ if %ERRORLEVEL% neq 0 (
   for /f "tokens=*" %%v in ('codex --version 2^>nul') do echo [v] Codex CLI %%v
 )`;
 
-  const providerEnvHint = provider === 'claude'
-    ? ''
-    : provider === 'gemini'
-    ? `  echo   GEMINI_API_KEY=^<Gemini API 키^>`
-    : `  echo   CODEX_MODEL=gpt-5.6-luna`;
+  const providerEnvHint = provider === 'codex' ? `  echo   CODEX_MODEL=gpt-5.6-luna` : '';
 
   const dbEnvHint = database === 'oracle'
     ? `  echo   DB_SERVICE_NAME=^<Oracle 서비스명^>`

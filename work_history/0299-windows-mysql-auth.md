@@ -7,13 +7,14 @@
 | 이슈 카테고리 | FIX |
 | 시작 시간 | 2026-12-24 08:10 |
 | 완료 시간 | |
-| PR | |
+| PR | https://github.com/timonPark/database-chat/pull/341 |
 
 ## 중단
 
 | 중단 시간 | 중단 사유 | 재개 시간 |
 |---|---|---|
 | 2026-12-24 08:11 | Mac 의 임시 MySQL 8.0(3307)과 임시 비밀번호를 기다림 | 2026-12-24 17:39 |
+| 2026-12-24 18:16 | PR 확인을 기다림 | |
 
 ## 이력
 
@@ -139,3 +140,17 @@ FIX. 이슈의 라벨과 같다.
 반영 뒤: `windows-mysql-auth.test.mjs` 54 통과, 0 실패, 0 건너뜀. `scripts/check.sh` 0, `scripts/check.sh templates` 0. 템플릿은 검토 뒤에 바뀌지 않아 `run-cases.mjs` 는 다시 돌리지 않았다.
 이름을 바꾸거나 지운 파일·함수는 없다. 내놓는 것 `DB_ALLOW_PUBLIC_KEY_RETRIEVAL` 은 세 템플릿의 접속하는 아홉 곳과 `.env.example` 에 있다. 결정 기록은 더하지 않았다.
 뒤에 바뀐 것의 확인을 맡긴다. 단계가 끝나지 않음.
+
+### 2026-12-24 18:16 after 2. 커밋 · 푸시 · PR
+
+사용자: 네 pr 올리세요
+뒤에 바뀐 것의 확인이 끝나기 전에 사용자의 요청으로 PR https://github.com/timonPark/database-chat/pull/341 을 만듦. 라벨 `risk:medium`. 시연용 서버와 MySQL 은 껐다(포트 3308, 32995 에서 듣는 것이 없음).
+
+### 2026-12-24 18:16 after 1. 테스트·검사와 검토
+
+뒤에 바뀐 것의 확인: Claude Code 서브에이전트(Claude Opus 5.6, claude-opus-5-6), 커밋 da40ba2f5f61df3a89cbadd9a69a5acbea698599. 지적 없음. PR 을 만든 뒤에 결과를 받았다. 서브에이전트가 다시 돌린 결과: `windows-mysql-auth.test.mjs` 54 통과, 0 실패, 0 건너뜀, `scripts/check.sh` 0, `scripts/check.sh templates` 0.
+참고로 받은 것: 앞 항목의 "이름을 바꾸거나 지운 파일·함수는 없다"는 main 에 있던 것을 두고 한 말이다. 이 브랜치에서 새로 쓴 `initializeData` 는 검토 뒤에 없어졌다.
+
+### 2026-12-24 18:16 after 3. PR 확인
+
+PR #341 을 알리고 멈춤. CI(`check`) 통과(커밋 da40ba2f5f61df3a89cbadd9a69a5acbea698599), `MERGEABLE`. 함께 알린 것: 실제 다른 컴퓨터의 MySQL 은 확인하지 못함, Gemini 템플릿의 기본 모델을 `agy` 가 모름(이슈로 만들기를 추천), codex TC-01 은 고치기 전에도 실패.

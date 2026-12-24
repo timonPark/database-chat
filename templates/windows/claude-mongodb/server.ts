@@ -10,7 +10,7 @@ import { fileURLToPath } from 'url';
 import crypto from 'crypto';
 import { loadAllSchemas } from './scripts/load-schema-index.js';
 import { analyzePipeline } from './scripts/pipeline-analyze.js';
-import { buildColumnsFromQuery, buildColumnsFromPipeline } from './scripts/build-columns.js';
+import { buildColumnsFromQuery, buildColumnsFromPipeline, isSensitiveField, stripSensitiveFields } from './scripts/build-columns.js';
 
 // Windows: import.meta.dirname 미지원 → fileURLToPath 로 파생
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -240,7 +240,7 @@ ${buildCollectionSummary()}
 ${buildCollectionGuide()}
 
 규칙:
-- password · passHash 는 반드시 제외
+- 이름에 password · passwd · passhash 가 들어 있거나 pwd · secret 이 따로 떨어진 낱말로 있는 필드는 반드시 제외
 - Date · ObjectId · Decimal128 조건은 MongoDB Extended JSON: {"$date":"2020-01-01T00:00:00.000Z"}, {"$oid":"..."}, {"$numberDecimal":"123.45"}
 - 필드 네이밍 규약 — 접미사 \`Idx\` = String, \`Obj\` = ObjectId. \`Idx\` 필드는 절대 {"$oid":"..."} 로 감싸지 말 것 (문자열 그대로). \`Obj\` 필드는 {"$oid":"..."} 로 감쌈. "환자식별자" 같이 모호한 표현은 컬렉션 스키마에서 정확한 필드명 확인 (예: patientObj vs patientIdx)
 - 단순 필터 · 정렬 · 필드 선택은 kind:"query", $group · $lookup · $unwind · 계산 필드가 필요할 때만 kind:"aggregate"
@@ -285,19 +285,17 @@ function convertOid(obj: unknown): unknown {
   return obj;
 }
 
+// 민감 필드는 결과에서 걷어 낸다 (stripSensitiveFields). 여기서는 민감 필드 제외를 지워,
+// 포함 projection 에 섞이면 (예: { name: 1, password: 0 }) MongoDB 가 거절하는 것만 막는다.
 function applyProjectionSecurity(projection: Projection): void {
-  const isInclusion: boolean = Object.values(projection).some(v => v === 1 || v === true);
-  if (isInclusion) {
-    delete projection.passHash;
-    delete projection.password;
-  } else {
-    projection.passHash = 0;
-    projection.password = 0;
-  }
+  const excluded: string[] = Object.keys(projection).filter((key) => !projection[key] && isSensitiveField(key));
+  for (const key of excluded) delete projection[key];
+  // { _id: 1, password: 0 } 은 나머지를 모두 달라는 뜻인데, _id: 1 만 남으면 _id 만 나온다. _id 는 적지 않아도 나온다
+  const isInclusion: boolean = Object.entries(projection).some(([key, v]) => key !== '_id' && (v === 1 || v === true));
+  if (excluded.length > 0 && projection._id && !isInclusion) delete projection._id;
 }
 
 const BLOCKED_AGGREGATION_STAGES: Set<string> = new Set(['$out', '$merge']);
-const SENSITIVE_FIELDS: string[] = ['password', 'passHash'];
 
 function getAggregationStageName(stage: Document): string | undefined {
   return Object.keys(stage)[0];
@@ -348,10 +346,6 @@ function pipelineWithoutTerminalLimit(pipeline: Document[]): Document[] {
   const lastNonProject: Document | undefined = [...pipeline].reverse().find((s: Document) => !isPresentationStage(s));
   const isTerminalLimit: boolean = lastNonProject != null && '$limit' in lastNonProject;
   return pipeline.filter((stage: Document) => !(isTerminalLimit && stage === lastNonProject));
-}
-
-function withSensitiveFieldsUnset(pipeline: Document[]): Document[] {
-  return [...pipeline, { $unset: SENSITIVE_FIELDS }];
 }
 
 // ── 내부 실행 함수 (HTTP 라우트 및 /chat 이 공유) ───────────────────────────
@@ -441,7 +435,7 @@ async function executeQueryInternal(params: ExecuteQueryParams): Promise<{ body:
     .find(convertedFilter, { projection: convertOid(projection) as Document })
     .maxTimeMS(DB_TIMEOUT_MS);
   if (sort) cursor = cursor.sort(sort);
-  const docs: WithId<Document>[] = await cursor.limit(limit).toArray();
+  const docs: Document[] = stripSensitiveFields(await cursor.limit(limit).toArray());
   const dbTimeMs: number = Date.now() - dbStart;
 
   const cols = buildColumnsFromQuery(collection, docs, projection);
@@ -463,7 +457,6 @@ async function executeAggregateInternal(params: ExecuteAggregateParams): Promise
     : [...pipeline, { $limit: limit }];
   const autoLimited: boolean = !hadTerminalLimit;
 
-  const execPipeline: Document[] = withSensitiveFieldsUnset(effectivePipeline);
   const countPipeline: Document[] = [
     ...pipelineForCount(effectivePipeline),
     { $count: 'total' },
@@ -472,10 +465,10 @@ async function executeAggregateInternal(params: ExecuteAggregateParams): Promise
   const dbStart: number = Date.now();
   const [countResult, docsResult]: [Document[], Document[]] = await Promise.all([
     db.collection(collection).aggregate(convertOid(countPipeline) as Document[], { maxTimeMS: DB_TIMEOUT_MS }).toArray(),
-    db.collection(collection).aggregate(convertOid(execPipeline) as Document[], { maxTimeMS: DB_TIMEOUT_MS }).toArray(),
+    db.collection(collection).aggregate(convertOid(effectivePipeline) as Document[], { maxTimeMS: DB_TIMEOUT_MS }).toArray(),
   ]);
   const totalCount: number = (countResult[0]?.total as number) ?? docsResult.length;
-  const docs: Document[] = docsResult;
+  const docs: Document[] = stripSensitiveFields(docsResult);
   const dbTimeMs: number = Date.now() - dbStart;
 
   const analysis = analyzePipeline(collection, pipeline);
@@ -787,7 +780,7 @@ app.post('/db-export', async (req: Request<object, object, DbExportBody>, res: R
     if (pipeline && pipeline.length > 0) {
       assertReadOnlyPipeline(pipeline);
       // 터미널 $limit만 제거하고, $project는 보존해 사용자가 본 필드 형태와 내보내기 형태를 맞춘다.
-      const exportPipeline: Document[] = withSensitiveFieldsUnset(pipelineWithoutTerminalLimit(pipeline));
+      const exportPipeline: Document[] = pipelineWithoutTerminalLimit(pipeline);
       docs = await db
         .collection(collection)
         .aggregate(convertOid(exportPipeline) as Document[], { maxTimeMS: DB_TIMEOUT_MS })
@@ -802,6 +795,7 @@ app.post('/db-export', async (req: Request<object, object, DbExportBody>, res: R
       if (sort) cursor = cursor.sort(sort);
       docs = await cursor.toArray();
     }
+    docs = stripSensitiveFields(docs);
 
     console.log(`${ts()} [엑셀 내보내기] ${collection} ${docs.length}건`);
     return res.json({ count: docs.length, data: docs, collection });

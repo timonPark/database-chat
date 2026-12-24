@@ -16,6 +16,8 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
 const TEMPLATES = [
   'windows/claude-postgresql', 'windows/codex-postgresql', 'windows/gemini-postgresql',
   'windows/claude-mssql', 'windows/codex-mssql', 'windows/gemini-mssql',
+  'mac/claude-postgresql', 'mac/codex-postgresql', 'mac/gemini-postgresql',
+  'mac/claude-mssql', 'mac/codex-mssql', 'mac/gemini-mssql',
 ];
 const TABLE_WRITES = [
   'SELECT * INTO new_t FROM item',
@@ -124,7 +126,7 @@ before(async () => {
   work = fs.mkdtempSync(path.join(os.tmpdir(), 'select-into-'));
   await Promise.all(TEMPLATES.map(install));
   for (const template of TEMPLATES) await startServer(template);
-}, { timeout: 180_000 });
+}, { timeout: 300_000 });
 
 after(async () => {
   for (const { child } of Object.values(servers)) {

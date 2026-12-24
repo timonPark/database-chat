@@ -248,7 +248,7 @@ ${buildColumnList()}
 ${buildBusinessDefinitions()}
 규칙:
 - 이름에 password · passwd · pwd · secret 이 들어간 컬럼 (PasswordHash · PasswordSalt · user_password 등) 은 반드시 SELECT 에서 제외
-- SELECT · EXPLAIN · SHOW · DESCRIBE · DESC 만 허용 (INSERT · UPDATE · DELETE · DROP · ALTER · CREATE · TRUNCATE · REPLACE · MERGE · EXEC · EXECUTE · CALL · GRANT · REVOKE · BULK 절대 금지)
+- SELECT · EXPLAIN · SHOW · DESCRIBE · DESC 만 허용 (INSERT · UPDATE · DELETE · DROP · ALTER · CREATE · TRUNCATE · REPLACE · MERGE · EXEC · EXECUTE · CALL · GRANT · REVOKE · BULK · INTO 절대 금지)
 - **반드시 스키마 포함 테이블명 사용** (예: SalesLT.Product, dbo.ErrorLog) — 스키마 없이 쓰면 오류
 - **LIMIT 문법 없음** — 상위 N 은 \`SELECT TOP N ...\` 또는 \`OFFSET 0 ROWS FETCH NEXT N ROWS ONLY\` (ORDER BY 필수). N 은 사용자가 건수를 말하면 그 수 (단 ${limit} 이하), 말하지 않으면 ${limit}
 - LLM 이 TOP 를 안 붙였을 때 서버는 강제 주입하지 않으므로 반드시 프롬프트에서 명시
@@ -261,7 +261,8 @@ ${buildBusinessDefinitions()}
 // ── SQL 보안 검증 ─────────────────────────────────────────────────────────────
 
 const ALLOWED_SQL_PREFIXES: string[] = ['SELECT', 'WITH', 'EXPLAIN', 'SHOW', 'DESCRIBE', 'DESC'];
-const BLOCKED_SQL_KEYWORDS: RegExp = /\b(INSERT|UPDATE|DELETE|DROP|ALTER|CREATE|TRUNCATE|REPLACE|MERGE|EXEC|EXECUTE|CALL|GRANT|REVOKE|BULK\s+INSERT|INTO\s+OUTFILE|INTO\s+DUMPFILE)\b/i;
+// SELECT INTO 는 테이블을 만든다. T-SQL 은 `SELECT 1DELETE FROM t` 처럼 숫자에 붙은 키워드도 따로 읽을 수 있어 함께 막는다
+const BLOCKED_SQL_KEYWORDS: RegExp = /\b(?:\d\w*)?(INSERT|UPDATE|DELETE|DROP|ALTER|CREATE|TRUNCATE|REPLACE|MERGE|EXEC|EXECUTE|CALL|GRANT|REVOKE|BULK\s+INSERT|INTO)\b/i;
 
 function validateSql(sqlStr: string): void {
   const trimmed: string = sqlStr.trim().toUpperCase();

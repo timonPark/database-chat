@@ -7,12 +7,13 @@
 | 이슈 카테고리 | FIX |
 | 시작 시간 | 2026-12-24 12:29 |
 | 완료 시간 | |
-| PR | |
+| PR | https://github.com/timonPark/database-chat/pull/333 |
 
 ## 중단
 
 | 중단 시간 | 중단 사유 | 재개 시간 |
 |---|---|---|
+| 2026-12-24 12:54 | PR 확인 대기 | |
 
 ## 이력
 
@@ -93,3 +94,7 @@ OPEN, 라벨 `FIX`, `platform:windows`, 막는 이슈 없음, 댓글 없음. 부
 ### 2026-12-24 12:53 after 1. 테스트·검사와 검토
 
 뒤에 바뀐 것의 확인(`git diff 4ecf1e3`): Claude Code 서브에이전트(claude-opus-5-6). 걸린 시간은 알림에 없어 적지 못함. 지적 1건(낮음): 12절의 검증 방법에 node 도 가짜라는 말이 빠짐 → 적합, 고쳤다(문서의 낱말뿐이라 시험은 다시 돌리지 않았다). `windows-bat.test.mjs` 105개 통과를 그쪽에서도 확인했다.
+
+### 2026-12-24 12:54 after 2. 커밋 · 푸시 · PR
+
+PR: https://github.com/timonPark/database-chat/pull/333 (라벨 `FIX`, `platform:windows`, `risk:low`)

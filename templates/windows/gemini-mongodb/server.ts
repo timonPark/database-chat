@@ -226,7 +226,7 @@ ${buildCollectionSummary()}
 ${buildCollectionGuide()}
 
 규칙:
-- 이름에 password · passwd · passhash 가 들어 있거나 pwd · secret 이 따로 떨어진 낱말로 있는 필드 (passwordHash · user_password · userPwd · clientSecret 등, 중첩 문서 안도 포함. secretary 는 해당 없음) 는 반드시 제외
+- 이름에 password · passwd · passhash 가 들어 있거나 pwd · secret 이 따로 떨어진 낱말로 있는 필드는 반드시 제외
 - Date · ObjectId · Decimal128 조건은 MongoDB Extended JSON: {"$date":"2020-01-01T00:00:00.000Z"}, {"$oid":"..."}, {"$numberDecimal":"123.45"}
 - 필드 네이밍 규약 — 접미사 \`Idx\` = String, \`Obj\` = ObjectId. \`Idx\` 필드는 절대 {"$oid":"..."} 로 감싸지 말 것 (문자열 그대로). \`Obj\` 필드는 {"$oid":"..."} 로 감쌈. "환자식별자" 같이 모호한 표현은 컬렉션 스키마에서 정확한 필드명 확인 (예: patientObj vs patientIdx)
 - MongoDB 연산자는 반드시 $ 로 시작: $regex, $options, $in, $lt, $gte, $exists, $ne 등. "options"/"regex" 처럼 $ 누락 금지
@@ -309,12 +309,14 @@ function convertOid(obj: unknown): unknown {
   return obj;
 }
 
-// 민감 필드는 결과에서 걷어 낸다 (stripSensitiveFields). 여기서는 MongoDB 가 거절하는,
-// 포함 projection 에 섞인 제외 (예: { name: 1, password: 0 }) 만 막는다. _id: 1 은 제외 projection 에도 쓸 수 있다.
+// 민감 필드는 결과에서 걷어 낸다 (stripSensitiveFields). 여기서는 민감 필드 제외를 지워,
+// 포함 projection 에 섞이면 (예: { name: 1, password: 0 }) MongoDB 가 거절하는 것만 막는다.
 function applyProjectionSecurity(projection: Projection): void {
-  const isInclusion: boolean = Object.entries(projection).some(([k, v]) => k !== '_id' && (v === 1 || v === true));
-  if (!isInclusion) return;
-  for (const key of Object.keys(projection)) if (!projection[key] && isSensitiveField(key)) delete projection[key];
+  const excluded: string[] = Object.keys(projection).filter((key) => !projection[key] && isSensitiveField(key));
+  for (const key of excluded) delete projection[key];
+  // { _id: 1, password: 0 } 은 나머지를 모두 달라는 뜻인데, _id: 1 만 남으면 _id 만 나온다. _id 는 적지 않아도 나온다
+  const isInclusion: boolean = Object.entries(projection).some(([key, v]) => key !== '_id' && (v === 1 || v === true));
+  if (excluded.length > 0 && projection._id && !isInclusion) delete projection._id;
 }
 
 const BLOCKED_AGGREGATION_STAGES: Set<string> = new Set(['$out', '$merge']);

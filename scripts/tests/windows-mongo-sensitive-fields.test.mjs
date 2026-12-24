@@ -258,11 +258,22 @@ for (const template of TEMPLATES) {
     assert.deepEqual(await sentProjection(template, projection), { name: 1 });
   });
 
-  // _id 는 제외 projection 에도 1 로 적을 수 있다. 제외를 지우면 _id 만 남는다
-  test(`${template}: _id 와 민감 필드 제외만 있으면 나머지 필드가 그대로 나온다`, async () => {
+  test(`${template}: 중첩 객체로 적은 포함 projection 에 민감 필드 제외가 섞여도 조회한다`, async () => {
     setDocs(template, DOCS);
+    const projection = { user: { nick: 1 }, password: 0 };
+    assert.deepEqual(await sentProjection(template, projection), { user: { nick: 1 } });
+  });
+
+  // _id 는 제외 projection 에도 1 로 적을 수 있다. 민감 필드 제외만 지우면 _id 만 나온다
+  test(`${template}: _id 와 민감 필드 제외만 있으면 나머지 필드가 그대로 나온다`, async () => {
     const projection = { _id: 1, passwordHash: 0 };
-    assert.deepEqual(await sentProjection(template, projection), projection);
+    setDocs(template, DOCS);
+    assert.deepEqual(await sentProjection(template, projection), {});
+    const sliced = { accounts: { $slice: 1 } };
+    assert.deepEqual(await sentProjection(template, { ...projection, ...sliced }), sliced);
+    setDocs(template, []);
+    const { columns } = await postJson(template, '/db-query', { ...QUERY, projection });
+    assert.deepEqual(columns.map((column) => column.key), [...VISIBLE, 'user.nick']);
   });
 
   // 키를 지워 빈 projection 이 되면 요청하지 않은 필드가 모두 나온다

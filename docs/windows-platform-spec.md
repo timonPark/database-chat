@@ -303,7 +303,7 @@ Git Bash 에서 `npm run build` 뒤 빈 폴더로 가서 `: | node <저장소>/d
 
 ### 검증 방법
 - `node --import tsx --test scripts/tests/line-endings.test.mjs`
-- `node --test scripts/tests/windows-bat.test.mjs`: `templates/windows` 의 `.bat` 을 가짜 npm 과 LLM CLI 로 돌린다(Windows 에서만 돈다. 다른 OS 에서는 글자만 본다)
+- `node --test scripts/tests/windows-bat.test.mjs`: `templates/windows` 의 `.bat` 을 가짜 node, npm, LLM CLI 로 돌린다(Windows 에서만 돈다. 다른 OS 에서는 글자만 본다)
 - 새로 복제한 폴더에서 `git ls-files --eol '*.sh' '*.bat'`: `.sh` 는 `w/lf`, `.bat` 은 `w/crlf`
 - `.bat` 을 자동으로 돌려 볼 때는 콘솔이 있어야 한다. Node 의 `spawn` 에 `detached: true` 를 주면 콘솔 없이 떠서 `chcp 65001` 이 듣지 않고, CRLF 인 파일도 깨져 보인다.
 

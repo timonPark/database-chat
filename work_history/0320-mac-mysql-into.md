@@ -100,3 +100,11 @@ PR https://github.com/timonPark/database-chat/pull/326 를 만들었다. 바뀐 
 사용자: 우선 두고요 이건 맥에서 제가 검증할께요 다음부터는 본인이 하지 마세요
 Mac 에서 확인할 수 없는 이슈를 여쭙지 않고 시작한 것이 잘못이다. PR 은 열어 두고 머지하지 않는다. 사용자가 Mac 에서 확인한다.
 단계가 끝나지 않음.
+
+### 2026-12-24 12:38 after 3. PR 확인
+
+사용자가 병렬로 할 수 있는 Mac 이슈를 진행하라고 해, 사용자의 Mac(macOS, Node v24.22.1)에서 확인했다. 확인한 커밋: 80f2e29. 코드는 바꾸지 않았다.
+- `node --test scripts/tests/mysql-file-write.test.mjs`: 78건 중 78 통과, 건너뜀 0. `scripts/check.sh`, `scripts/check.sh templates`: 통과(Mac 셋).
+- CLI 로 새로 만든 Mac 앱 셋을 실제 MySQL 에 붙여 `run-cases.mjs` 를 돌렸다(Schema Index 는 원래 폴더의 `claude-mysql` 것). 자연어 포함: claude 26건 중 26 통과. 직접 조회만: codex, gemini 각 12건 중 12 통과.
+- 여전히 확인하지 못한 것: codex, gemini 의 자연어 케이스. 막은 쓰기 쿼리는 실제 DB 로 보내지 않았다.
+머지 승인을 기다린다. 단계가 끝나지 않음.

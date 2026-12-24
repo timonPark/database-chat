@@ -1,0 +1,98 @@
+# #299 Windows MySQL 템플릿이 새로 설치한 mysql2 로 MySQL 8 에 접속하지 못하는 문제 수정
+
+| 항목 | 값 |
+|---|---|
+| 이슈 | https://github.com/timonPark/database-chat/issues/299 |
+| 브랜치 | issue/299-windows-mysql-auth |
+| 이슈 카테고리 | FIX |
+| 시작 시간 | 2026-12-24 08:10 |
+| 완료 시간 | |
+| PR | |
+
+## 중단
+
+| 중단 시간 | 중단 사유 | 재개 시간 |
+|---|---|---|
+| 2026-12-24 08:11 | Mac 의 임시 MySQL 8.0(3307)과 임시 비밀번호를 기다림 | 2026-12-24 17:39 |
+
+## 이력
+
+### 2026-12-24 08:10 before 5. 이슈 기록 생성 · 진행 표시
+
+299번. 라벨 FIX, 막는 이슈 #298 은 CLOSED, 부모 에픽 #297, 댓글 없음. worktree 는 origin/main(ff6383867bc9547ea98d0e02d743ff43283679fb)에서 만듦. 원래 폴더는 `C:\Project\database-chat`. 준비 명령 성공, `git status --short` 출력 없음. GitHub 프로젝트는 설정이 `없음`.
+
+### 2026-12-24 08:11 before 6. 브레인스토밍
+
+- 되짚기: 새로 설치한 Windows MySQL 프로젝트가 MySQL 8 에 처음 접속하지 못한다. 같은 컴퓨터면 바로 붙고, 다른 컴퓨터면 사용자가 `.env` 로 허용할 때만 붙어야 한다. 판정과 문구는 #298 의 `mysql-auth.ts` 와 같게 한다.
+- 닿는 곳: `templates/windows/{claude,codex,gemini}-mysql` 의 `server.ts`, `scripts/extract-schema.ts`, `scripts/generate-erd.ts`. 스크립트 둘은 세 템플릿에서 내용이 같다(`md5sum`). Windows 스캐폴드는 템플릿의 파일을 남기고 `package.json` 의 이름과 `erd` 스크립트만 바꾼다(`src/index.ts` 를 읽음).
+- 어긋남: 에픽은 이 이슈의 파일을 `templates/windows/*-mysql/` 로 정했다. 그런데 `src/index.ts` 1248줄에 "Windows 템플릿은 아직 이 설정을 읽지 않는다 (#299)"가 있고 README.md, README.ko.md 는 "Mac 의 MySQL 만", `2. database/MySQL/connection.md` 는 "Mac 템플릿은"이라고 적어, 고치고 나면 틀린 말이 된다. 이 네 곳의 그 줄만 함께 고친다.
+- 구현 방법: Mac 의 `mysql-auth.ts` 를 세 템플릿에 그대로 복사하고 접속하는 아홉 곳에서 쓴다. `mysql2` 는 Mac 과 같은 `^3.27.0`(지금 최신판). 세 템플릿의 공용 파일로 빼지 않는다: 템플릿은 저마다 완결된 폴더다.
+- 만들 것: 위의 것, `.env.example` 주석, Windows 용 테스트. 내놓는 것: `.env` 의 `DB_ALLOW_PUBLIC_KEY_RETRIEVAL`(`true` 일 때만 허용).
+- 만들지 않을 것: Mac 템플릿과 `seeds/mysql/`, TLS 설정, 서버가 뜬 뒤의 오류 처리, 채팅 화면 문구. `scripts/tests/mysql-auth.test.mjs`(Mac, Docker)는 여기서 돌려 볼 수 없어 고치지 않고 Windows 용을 따로 만든다.
+- 완료 기준: 이슈의 넷.
+- 확인 수단: 이 PC(Windows 11)에서 세 템플릿을 설치하고, 접속마다 `FLUSH PRIVILEGES` 로 캐시를 비운 임시 MySQL 8.0 에 접속한다. 다른 주소는 Mac 의 실제 주소, `127.0.0.1` 은 이 PC 의 작은 중계로 본다. 고친 앱의 `run-cases.mjs` 는 임시 MySQL 에 sakila 를 넣어 돌린다.
+- 모자란 것: 캐시를 비울 권한이 있는 임시 MySQL. Mac 의 3307 은 닫혀 있다(2026-12-24 두 번 접속해 봄, 3306 은 열림). DB 는 Mac 의 것을 쓰기로 사용자가 정했으므로 사용자에게 부탁한다.
+- 카테고리: FIX.
+단계가 끝나지 않음.
+
+### 2026-12-24 12:25 before 6. 브레인스토밍
+
+사용자: 그래서 저에게 말하고 싶은게 뭐에요?
+부탁 하나에 진행 계획과 고칠 파일 목록까지 붙여 길게 적었다. 부탁만 다시 짧게 말한다.
+단계가 끝나지 않음.
+
+### 2026-12-24 12:26 before 6. 브레인스토밍
+
+사용자: 그럼 이건 그냥 여기서 정리할께요 다른곳에서 진행하겠습니다
+이 세션은 여기서 멈춘다. 코드는 고치지 않았고 버그도 재현하지 않았다. 임시 MySQL 은 받지 못했다. 이어서 할 때는 캐시를 비울 수 있는 MySQL 8.0 을 먼저 갖추고 이 단계부터 잇는다.
+단계가 끝나지 않음.
+
+### 2026-12-24 17:40 before 6. 브레인스토밍
+
+- 재개: worktree 를 origin/main(4e7edeea 로 시작하는 커밋, `git log --oneline -1` 의 4e7edee)으로 ff 하고 준비 명령을 다시 돌림. `git status --short` 에는 이 기록만 나옴. 임시 MySQL 은 이 PC 에 내려받아 쓴다(사용자가 2026-12-24 허락).
+- 앞의 06 항목(2026-12-24 08:11)의 만들 것, 만들지 않을 것, 완료 기준은 그대로다. `src/index.ts` 의 주석은 지금 1249줄.
+- 확인 수단을 바꿈: MySQL 8.0.46 zip 을 세션 임시 폴더에 풀어 `mysqld` 를 직접 띄운다. `127.0.0.1` 과 `127.0.0.2` 에만 묶고, `127.0.0.2` 가 "그 밖의 주소"를 대신한다. 실제로는 같은 컴퓨터의 주소다. 테스트는 푼 폴더를 `MYSQL_HOME` 으로 받는다.
+- 다시 확인한 것: `npm view mysql2 version` 은 3.27.0. `schema.bat` 은 `npm run schema` → `generate-schema.ts` → `extract-schema.ts`, `erd.bat` 은 `npm run erd` → `generate-erd.ts` 로 이어진다.
+- 결정 기록 넷(0001~0004)은 첨부, 세션, xlsx, 업무 정의에 관한 것이라 이 이슈에 닿지 않는다. 여쭐 것 없음.
+
+### 2026-12-24 17:40 before 7. 이슈 카테고리 확정
+
+FIX. 이슈의 라벨과 같다.
+
+### 2026-12-24 17:40 before 8. 과거 기록 확인
+
+- `0298-mysql-auth.md`(Mac 의 같은 수정. 판정, 문구, 테스트 모양을 따름), `0319-gemini-mysql-into.md`(Windows gemini-mysql 의 첫 접속이 이 오류로 실패한 것을 봄. `agy` 가 기본 모델을 몰라 `gemini-4-neon-medium` 으로 바꿔 케이스를 돌림), `0306-block-mysql-file-write.md`(TC-01 은 이 변경과 무관하게 실패할 때가 있음). 찾은 낱말: mysql2, caching_sha2, PUBLIC_KEY.
+- 바로잡음: 앞 항목의 "4e7edeea 로 시작하는 커밋"은 틀렸다. 커밋은 4e7edee23a50fca9fa0a10a6f5628dad1ea06c69 다(`git rev-parse HEAD`).
+
+### 2026-12-24 17:41 before 9. 플랜 작성
+
+1. `scripts/tests/windows-mysql-auth.test.mjs`: 임시 폴더에 세 템플릿을 설치하고 임시 MySQL 8.0 을 띄워, 접속마다 캐시를 비우고 서버·스키마 추출·ERD 생성을 돌린다. 확인: 고치기 전에 `PUBLIC_KEY_RETRIEVAL_NOT_ALLOWED` 의 문구로 실패한다.
+2. 세 템플릿에 `scripts/mysql-auth.ts`(Mac 과 같은 내용)를 더하고 접속하는 아홉 곳에서 쓴다. `mysql2` 하한, `tsconfig.json`, `.env.example`. 확인: 1번 테스트 통과, `md5sum` 이 Mac 의 것과 같음.
+3. 틀린 말이 되는 네 곳(`src/index.ts`, README 둘, `connection.md`)을 고친다. 확인: Windows 로 만든 MySQL 프로젝트의 README 표에 이 설정이 있다.
+4. 설정의 "실행과 검사". 확인: 둘 다 0.
+5. CLI 로 새로 만든 세 앱에서 `schema.bat`·`erd.bat`·`start.bat` 이 부르는 명령과 `run-cases.mjs` 를 임시 MySQL 의 sakila 로 돌린다. 확인: 안내가 화면에 보이고, 케이스 결과가 예전 기록보다 나빠지지 않는다.
+6. 독립 검토, PR. 끝나면 임시 MySQL 을 끄고 지운다.
+
+### 2026-12-24 17:42 FIX 1. 버그 재현 대기
+
+테스트로 재현하는 버그라 멈추지 않음. 이 PC(Windows 11)에서 임시 MySQL 8.0.46(`mysqld.exe` 서명 Oracle America, Inc., 유효)으로 고치기 전 코드에 `MYSQL_HOME=<푼 폴더> node --test scripts/tests/windows-mysql-auth.test.mjs`: 45개 가운데 0 통과, 45 실패, 0 건너뜀. 서버 출력 `MySQL 연결 실패: Server requested authentication using caching_sha2_password, which needs the server's RSA public key...`. "비밀번호가 틀리면" 테스트도 실패한 것은 비밀번호를 확인하기 전에 이 오류로 막히기 때문이다.
+테스트는 "같은 컴퓨터"를 `127.0.0.1` 과 `.env.example` 의 기본값인 `localhost` 둘로 본다.
+
+### 2026-12-24 17:43 FIX 2. 코드 수정
+
+- 원인: Mac(#298)과 같다. `mysql2` 최신판이 TLS 없는 연결에서 공개키 받기를 기본으로 막는다.
+- `templates/windows/{claude,codex,gemini}-mysql` 에 Mac 과 같은 `scripts/mysql-auth.ts` 를 더하고(`md5sum` 여섯 파일이 225dd74a712689f9a48c04a315205207 로 같음) 서버, 스키마 추출, ERD 생성 아홉 곳에서 쓴다. `mysql2` 는 `^3.27.0`. `tsconfig.json` 과 `.env.example` 도 Mac 과 같게 했다.
+- 스크립트 둘은 접속에 실패하면 스택 대신 메시지로 끝난다(종료 코드는 1).
+- 틀린 말이 되는 네 곳을 고침: `src/index.ts`(만든 프로젝트의 README 표에 Windows 도 이 설정을 넣음), README.md, README.ko.md, `2. database/MySQL/connection.md`.
+
+### 2026-12-24 18:01 FIX 3. 테스트·검사 통과
+
+모두 이 PC(Windows 11, Node v26.15.0)와 임시 MySQL 8.0.46 에서 돌렸다. "다른 주소"는 `127.0.0.2` 이고 실제로는 같은 컴퓨터의 주소다.
+- `MYSQL_HOME=<푼 폴더> node --test scripts/tests/windows-mysql-auth.test.mjs`: 45 통과, 0 실패, 0 건너뜀(고치기 전 45 실패). `MYSQL_HOME` 이 없으면 묶음 전체를 건너뛴다.
+- `scripts/check.sh` 0(첫 질문과 실행 권한은 Windows 라서 확인하지 못함). `scripts/check.sh templates` 0: windows 의 claude·codex·gemini-mysql.
+- `node --test scripts/tests/mysql-file-write.test.mjs`: 39 통과, 0 실패, 0 건너뜀.
+- CLI(`src/index.ts`, `scaffold-answers.mjs` 로 답함)로 세 앱을 새로 만들어 `npm install`: `mysql2` 3.27.0, README 표와 `.env.example` 에 `DB_ALLOW_PUBLIC_KEY_RETRIEVAL` 이 있다. 네 파일(`server.ts`, `mysql-auth.ts`, `extract-schema.ts`, `generate-erd.ts`)이 템플릿과 같다.
+- 세 앱에서 캐시를 비우고 `npm start`, `npm run erd`, `npm run schema` 를 `127.0.0.2` 로: 9건 모두 안내를 보이고 종료 코드 1. `npm run erd` 를 `127.0.0.1` 로, 또 `127.0.0.2` 와 `true` 로: 6건 모두 0, 엔티티 16개. 열다섯 번의 출력에 비밀번호 없음. `.bat` 을 직접 돌리지는 않았다(바꾸지 않았고 이 npm 명령을 부른다).
+- `npm run schema` 를 `127.0.0.1` 로: 셋 다 접속해 테이블 16개를 만들었다. gemini 는 처음에 기본 모델 `gemini-3.8-flash-medium` 으로 돌려 추출 뒤 LLM 단계에서 실패했고(`agy` 가 모르는 모델), `gemini-4-neon-medium` 을 골라 다시 돌려 성공했다.
+- `run-cases.mjs --db mysql`(sakila, 캐시를 비운 뒤 서버 시작): claude 26건 중 26 통과, gemini 26건 중 26 통과(모델을 `gemini-4-neon-medium` 으로 바꿈), codex 26건 중 24 통과, TC-01 과 TC-13 실패(둘 다 500건 반환).
+- codex 의 두 케이스를 3번씩 더 돌림: TC-01 은 고친 뒤 3번, 고치기 전 `server.ts`(캐시를 채운 채) 3번 모두 실패해 이 변경 탓이 아니다(#306 기록과 같음). TC-13 은 고친 뒤 3번, 고치기 전 3번 모두 통과해, 첫 실행의 한 번만 실패했다. LLM 이 만든 LIMIT 이 달라진 것이고 접속 코드와는 상관없다.

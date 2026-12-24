@@ -1,6 +1,7 @@
 #!/usr/bin/env tsx
 import 'dotenv/config';
 import mysql from 'mysql2/promise';
+import { canRetrievePublicKey, connectErrorMessage } from './mysql-auth.js';
 
 const { DB_HOST, DB_PORT, DB_DATABASE, DB_USER_NAME, DB_USER_PASSWORD } = process.env;
 
@@ -21,6 +22,10 @@ const conn = await mysql.createConnection({
   database: DB_DATABASE,
   user: DB_USER_NAME,
   password: DB_USER_PASSWORD,
+  allowPublicKeyRetrieval: canRetrievePublicKey(DB_HOST ?? 'localhost', process.env.DB_ALLOW_PUBLIC_KEY_RETRIEVAL),
+}).catch((err: Error): never => {
+  console.error(connectErrorMessage(err));
+  process.exit(1);
 });
 
 // 뷰는 정의 시점 서브쿼리를 매 조회마다 실행해 매우 느려질 수 있고, 시스템 오브젝트에 대한

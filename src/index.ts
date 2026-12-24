@@ -1246,8 +1246,7 @@ ${pmCmd} run schema
     ...(database === 'oracle' ? [['DB_SERVICE_NAME', 'Oracle 서비스명', '—'] as [string, string, string]] : []),
     ['DB_USER_NAME',   'DB 계정',           '—'],
     ['DB_USER_PASSWORD', 'DB 비밀번호',     '—'],
-    // Windows 템플릿은 아직 이 설정을 읽지 않는다 (#299)
-    ...(database === 'mysql' && !IS_WINDOWS ? [
+    ...(database === 'mysql' ? [
       ['DB_ALLOW_PUBLIC_KEY_RETRIEVAL', '다른 컴퓨터의 MySQL 8 에 TLS 없이 접속하려면 true. 비밀번호가 샐 수 있으니 믿을 수 있는 네트워크에서만', '(선택)'],
     ] as [string, string, string][] : []),
     ...(provider === 'claude' ? [

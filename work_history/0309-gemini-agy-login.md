@@ -7,7 +7,7 @@
 | 이슈 카테고리 | FIX |
 | 시작 시간 | 2026-12-24 15:41 |
 | 완료 시간 | |
-| PR | |
+| PR | https://github.com/timonPark/database-chat/pull/337 |
 
 ## 중단
 
@@ -127,3 +127,8 @@ OPEN, 라벨 `FIX`, 막는 이슈 없음, 댓글 없음, 마일스톤 없음. �
 - 그쪽에서 `gemini-install.test.mjs` 21개 통과, 30개 견줌(Claude 와 Codex 차이 0건), `AGY_CLI_PATH` 값 16가지로 전과 뒤의 `install.bat` 을 견줘 새로 깨진 것이 없음을 봤다.
 - `.env` 의 값 뒤 주석에 `&` 가 있으면 그 뒤의 낱말이 명령으로 실행되려 하지만 설치는 끝까지 간다. 고칠 필요는 없다고 했고, 두 번째 확인 뒤라 고치지 않는다.
 - 내놓는 것 없음. 결정 기록과 용어집에 더한 것 없음. 지우거나 이름을 바꾼 파일과 함수 없음.
+
+### 2026-12-24 16:01 after 2. 커밋 · 푸시 · PR
+
+PR: https://github.com/timonPark/database-chat/pull/337 (라벨 `FIX`, `provider:gemini`, `risk:low`)
+앞 항목에서 적지 못한 두 번째 확인의 시간은 약 2분 53초(172755ms)다.

@@ -1,4 +1,4 @@
-import type { Document } from 'mongodb';
+import { Code, DBRef, type Document } from 'mongodb';
 import type { CollectionSchema } from './load-schema-index.js';
 import { getSchema } from './load-schema-index.js';
 import type { PipelineAnalysis } from './pipeline-analyze.js';
@@ -24,19 +24,22 @@ const SENSITIVE_SUBSTRINGS = ['password', 'passwd', 'passhash'];
 const SENSITIVE_WORDS = new Set<string>(['pwd', 'secret']);
 
 export function isSensitiveField(key: string): boolean {
-  const flat = key.toLowerCase().replace(/[^a-z0-9]/g, '');
+  // 중첩 경로의 점은 남긴다. pass.hash 는 passhash 가 아니다
+  const flat = key.toLowerCase().replace(/[^a-z0-9.]/g, '');
   if (SENSITIVE_SUBSTRINGS.some((s) => flat.includes(s))) return true;
   const words = key.replace(/([a-z0-9])([A-Z])/g, '$1 $2').toLowerCase().split(/[^a-z0-9]+/);
   return words.some((w) => SENSITIVE_WORDS.has(w));
 }
 
-// ObjectId · Date · Decimal128 같은 값은 필드를 가진 문서가 아니므로 그대로 둔다
+// ObjectId · Date · Decimal128 같은 값은 필드를 가진 문서가 아니므로 그대로 둔다 (DBRef · Code 는 stripValue 가 다룬다)
 function isSubdocument(value: unknown): value is Document {
   return value !== null && typeof value === 'object' && Object.getPrototypeOf(value) === Object.prototype;
 }
 
 function stripValue(value: unknown): unknown {
   if (Array.isArray(value)) return value.map(stripValue);
+  if (value instanceof DBRef) return new DBRef(value.collection, value.oid, value.db, stripDocument(value.fields));
+  if (value instanceof Code) return new Code(value.code, value.scope && stripDocument(value.scope));
   return isSubdocument(value) ? stripDocument(value) : value;
 }
 

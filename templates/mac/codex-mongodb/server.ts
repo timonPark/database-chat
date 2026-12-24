@@ -273,7 +273,7 @@ ${buildCollectionGuide()}
 ${buildFieldList()}
 ${buildBusinessDefinitions()}
 규칙:
-- 이름에 password · passwd · pwd · secret 이 들어간 필드 (passwordHash · user_password · clientSecret 등, 중첩 문서 안도 포함) 는 반드시 제외
+- 이름에 password · passwd · passhash 가 들어 있거나 pwd · secret 이 따로 떨어진 낱말로 있는 필드 (passwordHash · user_password · userPwd · clientSecret 등, 중첩 문서 안도 포함. secretary 는 해당 없음) 는 반드시 제외
 - Date · ObjectId · Decimal128 조건은 MongoDB Extended JSON: {"$date":"2020-01-01T00:00:00.000Z"}, {"$oid":"..."}, {"$numberDecimal":"123.45"}
 - 필드 네이밍 규약 — 접미사 \`Idx\` = String, \`Obj\` = ObjectId. \`Idx\` 필드는 절대 {"$oid":"..."} 로 감싸지 말 것 (문자열 그대로). \`Obj\` 필드는 {"$oid":"..."} 로 감쌈. "환자식별자" 같이 모호한 표현은 컬렉션 스키마에서 정확한 필드명 확인 (예: patientObj vs patientIdx)
 - 단순 필터 · 정렬 · 필드 선택은 kind:"query", $group · $lookup · $unwind · 계산 필드가 필요할 때만 kind:"aggregate"
@@ -346,7 +346,7 @@ function convertOid(obj: unknown): unknown {
 function applyProjectionSecurity(projection: Projection): void {
   const isInclusion: boolean = Object.values(projection).some(v => v === 1 || v === true);
   if (!isInclusion) return;
-  for (const key of Object.keys(projection)) if (isSensitiveField(key)) delete projection[key];
+  for (const key of Object.keys(projection)) if (!projection[key] && isSensitiveField(key)) delete projection[key];
 }
 
 const BLOCKED_AGGREGATION_STAGES: Set<string> = new Set(['$out', '$merge']);

@@ -83,3 +83,19 @@ macOS, Node v24.22.1 에서 돌렸다.
 
 검사 결과는 FIX 3 과 같다. 내놓는 것: 판정 기준과 그것을 쓰는 `build-columns.ts` 가 세 템플릿에 같은 내용으로 있다. 지운 이름 `SENSITIVE_FIELDS`, `withSensitiveFieldsUnset` 은 `CLAUDE.md`, `README.ko.md`, `docs/test-cases/README.md` 에 없다.
 단계가 끝나지 않음. 독립 검토가 남았다.
+
+### 2026-12-24 12:38 after 1. 독립 검토와 반영
+
+검토한 커밋: bf27a75438bdca31161dd1cc24d4565b21fe0069. 새 서브에이전트(Claude Opus 5.6), 147초. 지적 7개(중간 3, 낮음 4): 6개 반영, 1개 범위 밖.
+
+| 지적한 도구 | 곳 | 내용 | 판정 | 확인한 것 / 부적합 이유 |
+|---|---|---|---|---|
+| Claude Code | build-columns.ts `isSubdocument` | DBRef 와 Code 안의 민감 필드가 남는다 | 적합, 반영 | 테스트 문서에 둘을 더해 `leaked-value` 가 나오는 실패를 본 뒤 고쳤다 |
+| Claude Code | server.ts 시스템 프롬프트 | 제외 안내가 판정 기준과 다르다(`secretary` 도 걸리게 읽힌다) | 적합, 반영 | 판정 기준대로 적었다. 테스트가 먼저 실패했다 |
+| Claude Code | server.ts `buildCollectionGuide` | `collection-mapping.md` 의 "주요 필드"에 적힌 민감 필드 이름은 프롬프트에 들어간다 | 사실, 범위 밖 | 이슈는 `collections/*.md` 로 만드는 필드 목록만 정했다. 값이 아니라 이름이다. PR 확인에서 알린다 |
+| Claude Code | server.ts `applyProjectionSecurity` | 민감 필드만 고르면 전체 필드 조회가 된다 | 적합, 반영 | 포함(1)은 남기고 제외(0)만 지운다. 테스트가 먼저 실패했다 |
+| Claude Code | build-columns.ts `isSensitiveField` | `pass.hash` 를 `passhash` 로 본다 | 적합, 반영 | 점을 남긴다. 테스트가 먼저 실패했다 |
+| Claude Code | 이 기록 before 2 | 기다리는 이슈는 #311 과 #308 둘이다 | 적합, 반영 | 이 줄로 바로잡는다 |
+| Claude Code | 이 기록 FIX 3 | TC-03 비교와 임시 DB 확인의 보고서가 파일로 없다 | 적합, 반영 | 둘 다 명령의 출력으로만 봤고 파일로 남기지 않았다. 이 줄로 밝힌다 |
+
+더한 테스트를 고치기 전에 돌렸다: 21건 중 18 실패, 3 통과. 고친 뒤: 21건 중 21 통과, 건너뜀 0. `scripts/check.sh templates` 통과. `build-columns.ts` 셋의 md5 는 같다.

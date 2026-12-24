@@ -19,25 +19,30 @@ const SENSITIVE = [
   'password', 'passHash', 'passwordHash', 'user_password', 'PASSWD', 'pass_hash',
   'client_secret', 'clientSecret', 'userPwd', 'pwd',
 ];
-const VISIBLE = ['name', 'secretary', 'passport'];
+const VISIBLE = ['name', 'secretary', 'passport', 'pass.hash']; // pass 문서 안의 hash 는 값도 나온다
 const LEAK = 'leaked-value';
 const OID = '64b000000000000000000001';
 
 const secrets = Object.fromEntries(SENSITIVE.map((key) => [key, LEAK]));
 const DOCS = [{
-  _id: { $oid: OID }, name: 'kim', secretary: 'lee', passport: 'M1', joined: { $date: '2026-01-02T03:04:05.000Z' },
+  _id: { $oid: OID }, name: 'kim', secretary: 'lee', passport: 'M1', pass: { hash: 'h' }, joined: { $date: '2026-01-02T03:04:05.000Z' },
   price: { $numberDecimal: '12.30' }, ...secrets,
   user: { ...secrets, nick: 'k', deep: { ...secrets, level: 2 } },
   accounts: [{ ...secrets, site: 'a' }, [{ ...secrets, site: 'b' }]],
+  // 드라이버가 일반 객체가 아닌 DBRef, Code 로 주는 문서
+  team: { $ref: 'teams', $id: { $oid: OID }, ...secrets, lead: { ...secrets, level: 1 } },
+  script: { $code: 'f()', $scope: { ...secrets, level: 3 } },
 }];
 const SAFE_DOC = {
-  _id: OID, name: 'kim', secretary: 'lee', passport: 'M1', joined: '2026-01-02T03:04:05.000Z',
+  _id: OID, name: 'kim', secretary: 'lee', passport: 'M1', pass: { hash: 'h' }, joined: '2026-01-02T03:04:05.000Z',
   price: { $numberDecimal: '12.30' },
   user: { nick: 'k', deep: { level: 2 } },
   accounts: [{ site: 'a' }, [{ site: 'b' }]],
+  team: { $ref: 'teams', $id: OID, lead: { level: 1 } },
+  script: { code: 'f()', scope: { level: 3 } },
 };
 const FAKE_MONGODB = `const fs = require('node:fs');
-const { EJSON, ObjectId, Decimal128 } = require('bson');
+const { EJSON, ObjectId, Decimal128, DBRef, Code } = require('bson');
 const docs = () => EJSON.parse(fs.readFileSync(process.env.FAKE_DOCS, 'utf8'));
 const log = (call) => fs.appendFileSync(process.env.FAKE_DB_LOG, JSON.stringify(call) + '\\n');
 const cursorOf = (rows) => ({ maxTimeMS() { return this; }, sort() { return this; }, limit() { return this; }, toArray: async () => rows });
@@ -48,6 +53,8 @@ const collection = () => ({
 });
 exports.ObjectId = ObjectId;
 exports.Decimal128 = Decimal128;
+exports.DBRef = DBRef;
+exports.Code = Code;
 exports.MongoClient = class { async connect() { return this; } async close() {} db() { return { collection, command: async () => ({ ok: 1 }) }; } };
 `;
 // 세 CLI 의 답하는 방법을 모두 흉내 낸다. 받은 인자(시스템 프롬프트 포함)를 적는다.
@@ -158,7 +165,7 @@ function assertSafe(body) {
   assert.ok(!JSON.stringify(body).includes(LEAK));
   const shown = body.columns.map((column) => column.key);
   for (const key of SENSITIVE) assert.ok(!shown.some((name) => name.split('.').includes(key)), `결과 열에 ${key}`);
-  for (const key of VISIBLE) assert.ok(shown.includes(key), `결과 열에 ${key} 가 없다`);
+  for (const key of VISIBLE) assert.ok(shown.includes(key.split('.')[0]), `결과 열에 ${key} 가 없다`);
 }
 
 before(async () => {
@@ -221,7 +228,7 @@ for (const template of TEMPLATES) {
     await chatResult(template, QUERY);
     const prompt = fs.readFileSync(fileOf(template, 'fake-cli.log'), 'utf8');
     assert.ok(prompt.includes(`\nmembers | ${[...VISIBLE, 'user.nick'].join(', ')}\n`), prompt);
-    assert.match(prompt, /password · passwd · pwd · secret 이 들어간 필드/);
+    assert.match(prompt, /password · passwd · passhash 가 들어 있거나 pwd · secret 이 따로 떨어진 낱말로 있는 필드/);
   });
 
   // MongoDB 는 포함과 제외를 섞은 projection 을 거절한다
@@ -230,5 +237,13 @@ for (const template of TEMPLATES) {
     fs.writeFileSync(fileOf(template, 'fake-db.log'), '');
     await postJson(template, '/db-query', { ...QUERY, projection: { name: 1, password: 0, 'user.passwordHash': 0 } });
     assert.deepEqual(JSON.parse(fs.readFileSync(fileOf(template, 'fake-db.log'), 'utf8')), { name: 1 });
+  });
+
+  // 키를 지워 빈 projection 이 되면 요청하지 않은 필드가 모두 나온다
+  test(`${template}: 민감 필드만 고른 조회가 전체 조회로 바뀌지 않는다`, async () => {
+    setDocs(template, DOCS);
+    fs.writeFileSync(fileOf(template, 'fake-db.log'), '');
+    await postJson(template, '/db-query', { ...QUERY, projection: { passwordHash: 1 } });
+    assert.deepEqual(JSON.parse(fs.readFileSync(fileOf(template, 'fake-db.log'), 'utf8')), { passwordHash: 1 });
   });
 }

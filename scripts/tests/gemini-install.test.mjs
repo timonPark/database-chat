@@ -17,10 +17,10 @@ const DATABASES = ['mongodb', 'mysql', 'postgresql', 'oracle', 'mssql'];
 const WORK = fs.mkdtempSync(path.join(os.tmpdir(), 'gemini-install-'));
 after(() => fs.rmSync(WORK, { recursive: true }));
 
-function scaffold(platform, database, dbMode = 'existing') {
+function scaffold(platform, database) {
   const dir = fs.mkdtempSync(path.join(WORK, `${platform}-${database}-`));
   const load = ['tsx', pathToFileURL(path.join(TESTS, 'scaffold-answers.mjs')).href].flatMap((name) => ['--import', name]);
-  const env = { ...process.env, SCAFFOLD: JSON.stringify({ platform, answers: ['gemini', database, dbMode, 'npm'] }) };
+  const env = { ...process.env, SCAFFOLD: JSON.stringify({ platform, answers: ['gemini', database, 'existing', 'npm'] }) };
   execFileSync(process.execPath, [...load, 'src/index.ts', dir], { cwd: ROOT, env, windowsHide: true });
   return dir;
 }
@@ -40,17 +40,17 @@ function readmeSettings(readme) {
   return [...readme.matchAll(/^\| `((?:GEMINI|AGY)_\w+)` \|.*\| `(.*)` \|$/gm)].map(([, name, value]) => [name, value]);
 }
 
-function fakeShellCommands(name, commands) {
+function fakeShellCommands(name, commands, exitCode = 0) {
   const dir = path.join(WORK, name);
   fs.mkdirSync(dir, { recursive: true });
-  for (const [command, output] of Object.entries(commands)) fs.writeFileSync(path.join(dir, command), `#!/bin/sh\necho "${output}"\n`, { mode: 0o755 });
+  for (const [command, output] of Object.entries(commands)) fs.writeFileSync(path.join(dir, command), `#!/bin/sh\necho "${output}"\nexit ${exitCode}\n`, { mode: 0o755 });
   return dir;
 }
 
-function fakeCmdCommands(name, commands) {
+function fakeCmdCommands(name, commands, exitCode = 0) {
   const dir = path.join(WORK, name);
   fs.mkdirSync(dir, { recursive: true });
-  for (const [command, output] of Object.entries(commands)) fs.writeFileSync(path.join(dir, `${command}.cmd`), `@echo ${output}\r\n@exit /b 0\r\n`);
+  for (const [command, output] of Object.entries(commands)) fs.writeFileSync(path.join(dir, `${command}.cmd`), `@echo ${output}\r\n@exit /b ${exitCode}\r\n`);
   return dir;
 }
 
@@ -84,6 +84,7 @@ const RUNNERS = [
 ];
 const BASE = { node: '22', npm: 'FAKE npm' };
 
+// install.bat 의 표준 오류는 보지 않는다. 세 provider 가 함께 쓰는 주석의 한글 줄이 이어져 있어 cmd 의 오류 문구가 섞인다.
 function assertFinished(result) {
   assert.deepEqual([result.status, result.stdout.match(/FAKE npm/g)?.length], [0, 2], result.stdout + result.stderr);
 }
@@ -102,9 +103,9 @@ for (const platform of ['darwin', 'win32']) {
 
 for (const { script, run, fake, extension, skip, skipMissing } of RUNNERS) {
   test(`${script}: PATH 에 agy 가 있으면 버전을 알리고 설치를 마친다`, { skip }, () => {
-    const result = run(scaffold('darwin', 'mysql'), fake(`${script}-with-agy`, { ...BASE, agy: '1.2.3' }));
+    const result = run(scaffold('darwin', 'mysql'), fake(`${script}-with-agy`, { ...BASE, agy: '1.2.3 (abc) x64' }));
     assertFinished(result);
-    assert.match(result.stdout, /Antigravity CLI ?\(agy\) 1\.2\.3/);
+    assert.match(result.stdout, /Antigravity CLI ?\(agy\) 1\.2\.3 \(abc\) x64/);
   });
 
   test(`${script}: agy 가 없으면 설치와 로그인 방법을 알리고 설치를 이어 간다`, { skip: skipMissing }, () => {
@@ -117,14 +118,15 @@ for (const { script, run, fake, extension, skip, skipMissing } of RUNNERS) {
   test(`${script}: .env 의 AGY_CLI_PATH 를 PATH 의 agy 보다 먼저 쓴다`, { skip }, () => {
     const dir = scaffold('darwin', 'mysql');
     const custom = path.join(fake(`my tools ${script}`, { agy: '9.9.9' }), `agy${extension}`);
-    fs.writeFileSync(path.join(dir, '.env'), `DB_HOST=localhost\nAGY_CLI_PATH="${custom}"\r\n`);
+    fs.writeFileSync(path.join(dir, '.env'), `DB_HOST=localhost\n AGY_CLI_PATH="${custom}"\r\n`);
     const result = run(dir, fake(`${script}-with-agy`, { ...BASE, agy: '1.2.3' }));
     assertFinished(result);
     assert.match(result.stdout, /\(agy\) 9\.9\.9/);
   });
 
-  test(`${script}: AGY_CLI_PATH 가 비었거나 틀리면 PATH 의 agy 를 쓴다`, { skip }, () => {
-    for (const value of ['', path.join(WORK, 'no-such-agy')]) {
+  test(`${script}: AGY_CLI_PATH 가 비었거나 틀리거나 실패하면 PATH 의 agy 를 쓴다`, { skip }, () => {
+    const broken = path.join(fake(`${script}-broken`, { agy: 'boom' }, 1), `agy${extension}`);
+    for (const value of ['', path.join(WORK, 'no-such-agy'), broken]) {
       const dir = scaffold('darwin', 'mysql');
       fs.writeFileSync(path.join(dir, '.env'), `AGY_CLI_PATH=${value}\n`);
       const result = run(dir, fake(`${script}-with-agy`, { ...BASE, agy: '1.2.3' }));
@@ -133,3 +135,11 @@ for (const { script, run, fake, extension, skip, skipMissing } of RUNNERS) {
     }
   });
 }
+
+test('install.bat: agy 를 확인하는 단계에 한글이 든 줄이 바로 이어지지 않는다', () => {
+  const lines = fs.readFileSync(path.join(scaffold('darwin', 'mysql'), 'install.bat'), 'utf8').split('\r\n');
+  const step = lines.slice(lines.findIndex((line) => line.includes('[2/5]')), lines.findIndex((line) => line.includes('3/5.')));
+  const hasKorean = (line = '') => /[^\x00-\x7f]/.test(line);
+  assert.ok(step.length > 5);
+  assert.deepEqual(step.filter((line, index) => hasKorean(line) && hasKorean(step[index + 1])), []);
+});

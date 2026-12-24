@@ -1353,7 +1353,7 @@ async function generateReadme(
 function buildAgyCheckSh(): string {
   return `echo ""
 echo "  [2/5] Antigravity CLI(agy) 확인..."
-AGY_ENV_PATH=$(grep '^AGY_CLI_PATH=' .env 2>/dev/null | cut -d= -f2- | tr -d '\\r"' || true)
+AGY_ENV_PATH=$(grep '^ *AGY_CLI_PATH=' .env 2>/dev/null | cut -d= -f2- | tr -d '\\r"' || true)
 for AGY_BIN in "\$AGY_ENV_PATH" agy /opt/homebrew/bin/agy; do
   if AGY_VER=$("\$AGY_BIN" --version 2>/dev/null); then break; fi
   AGY_VER=""
@@ -1527,19 +1527,19 @@ fi
 // rem 은 cmd 가 이어진 한글 줄을 잘못 읽지 않게 한다 (docs/windows-platform-spec.md 12절)
 function buildAgyCheckBat(): string {
   return `echo   [2/5] Antigravity CLI ^(agy^) 확인...
-set "AGY_VER="
-for /f "tokens=1,* delims==" %%a in ('findstr /b "AGY_CLI_PATH=" .env 2^>nul') do (
-  for /f "tokens=*" %%v in ('call "%%~b" --version 2^>nul') do set "AGY_VER=%%v"
+set "AGY_BIN="
+for /f "tokens=1,* delims==" %%a in ('findstr /r /c:"^ *AGY_CLI_PATH=" .env 2^>nul') do (
+  call "%%~b" --version >nul 2>&1 && set "AGY_BIN=%%~b"
 )
-if not defined AGY_VER for /f "tokens=*" %%v in ('agy --version 2^>nul') do set "AGY_VER=%%v"
-if not defined AGY_VER (
+if not defined AGY_BIN call agy --version >nul 2>&1 && set "AGY_BIN=agy"
+if not defined AGY_BIN (
   echo [!] Antigravity CLI ^(agy^) 가 설치되어 있지 않습니다.
   rem
   echo     https://antigravity.google/docs/cli/install 을 참고해 설치한 뒤
   rem
   echo     agy login 으로 구독 계정 로그인을 완료하세요.
 ) else (
-  echo [v] Antigravity CLI ^(agy^) %AGY_VER%
+  for /f "tokens=*" %%v in ('call "%AGY_BIN%" --version 2^>nul') do echo [v] Antigravity CLI ^(agy^) %%v
 )`;
 }
 

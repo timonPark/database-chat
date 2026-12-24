@@ -84,3 +84,25 @@ OPEN, 라벨 `FIX`, 막는 이슈 없음, 댓글 없음, 마일스톤 없음. �
 - 그때 `install.bat` 의 표준 오류에 `'사용되는' is not recognized` 가 나왔다. 세 provider 가 함께 쓰는 "DB 조회 최적화 팁" 주석이 한글로 이어진 탓이고 고치기 전에도 나왔다. Claude 와 Codex 의 파일을 바꾸게 되므로 고치지 않았다.
 - `scripts/check.sh` 통과(Windows 라서 첫 질문과 실행 권한은 확인하지 못함). `scripts/check.sh templates` 는 달라진 템플릿 없음. `line-endings.test.mjs` 3개 통과.
 - 확인하지 못함: 진짜 Mac 에서의 `install.sh`, Homebrew 위치(`/opt/homebrew/bin/agy`)로 찾는 갈래.
+
+### 2026-12-24 15:52 after 1. 테스트·검사와 검토
+
+독립 검토: Claude Code 서브에이전트(claude-opus-5-6), 커밋 4ecb9bf0fa0ef5ae6102bb2b2cbf4b4d24783e79, 약 4분 27초(267039ms). 지적 8건(중간 1, 낮음 7).
+
+| 지적한 도구 | 곳 | 내용 | 판정 | 확인한 것 / 부적합 이유 |
+|---|---|---|---|---|
+| Claude Code | src/index.ts:1542 | `agy --version` 에 `)` 같은 글자가 있으면 `install.bat` 이 2단계에서 끝난다 | 적합, 반영 | 가짜 버전을 `1.2.3 (abc) x64` 로 바꾸니 `x64 was unexpected at this time.`, 코드 255. 블록 안에서 `%%v` 로 출력하게 고쳤다 |
+| Claude Code | src/index.ts:1351,1531 | `install.bat` 은 실패한 후보도 찾은 것으로 친다 | 적합, 반영 | `boom` 을 내고 코드 1 로 끝나는 가짜로 실패를 봤다. 서버처럼 종료 코드로 정한다 |
+| Claude Code | src/index.ts:1356,1531 | `.env` 를 읽는 방식이 dotenv 보다 좁다 | 적합, 일부 반영 | 줄 앞의 공백은 `.env.example` 의 `# ` 에서 `#` 만 지우면 생겨 받아들인다. 실패를 봤다. 작은따옴표, 값 뒤의 주석, `=` 앞뒤의 공백은 넣지 않았다: 드물고, 안내만 틀리며 설치는 이어진다 |
+| Claude Code | gemini-install.test.mjs:19 | 쓰지 않는 `dbMode` 인자 | 적합, 반영 | 지웠다 |
+| Claude Code | gemini-install.test.mjs:85 | 표준 오류를 보지 않는다 | 적합, 반영 | 한계를 주석에 적고, 2단계에 한글 줄이 이어지지 않는지 보는 테스트를 더했다. `rem` 을 빼면 실패하고, 되돌린 파일은 `cmp` 로 같았다 |
+| Claude Code | 이 기록의 FIX 3 | `install.bat` 의 오류를 gemini-mysql 의 하나로만 적었다 | 적합, 바로잡음 | gemini-mysql 의 오류는 둘이다(다른 하나는 깨진 글자). DB 5개 모두에서 난다는 것은 검토한 쪽이 돌린 결과다 |
+| Claude Code | 커밋 4ecb9bf 의 작동 증거 | 서버가 `MySQL 연결 실패` 로 끝난 것과 표준 오류를 적지 않았다 | 적합, 반영 | PR 본문에 둘 다 적는다 |
+| Claude Code | 이 기록의 before 2~9, FIX 1~3 | 몰아서 적었다 | 적합, 반영하지 않음 | 사실이다. before 1~7, before 8~9, FIX 1~3 을 각각 한 번에 덧붙였다. 앞의 항목은 고칠 수 없어 실수 문제집에 적는다 |
+
+반영 뒤:
+- `gemini-install.test.mjs`: tests 19, pass 19, fail 0, skipped 0. `line-endings.test.mjs` 3개 통과.
+- 30개를 다시 만들어 견줌: Claude 와 Codex 차이 0건, Gemini 20개 파일, `GEMINI_API_KEY` 0건.
+- 진짜 `agy` 1.6.3 으로 `install.bat`(cmd)과 `install.sh`(Git Bash)를 다시 돌림: 둘 다 서버를 시작했고, 서버는 DB 가 없어 `MySQL 연결 실패` 로 끝났다. 3111 포트에 남은 것은 없었다.
+- `scripts/check.sh` 통과(Windows 라서 첫 질문과 실행 권한은 확인하지 못함), `scripts/check.sh templates` 는 달라진 템플릿 없음.
+- 단계가 끝나지 않음. 뒤에 바뀐 것의 확인이 남았다.

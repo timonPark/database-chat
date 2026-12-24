@@ -1,0 +1,85 @@
+# #307 Mac MongoDB 에서 비밀번호로 보이는 필드 숨기기
+
+| 항목 | 값 |
+|---|---|
+| 이슈 | https://github.com/timonPark/database-chat/issues/307 |
+| 브랜치 | issue/307-mongo-sensitive-fields |
+| 이슈 카테고리 | FIX |
+| 시작 시간 | 2026-12-24 12:25 |
+| 완료 시간 | |
+| PR | |
+
+## 중단
+
+| 중단 시간 | 중단 사유 | 재개 시간 |
+|---|---|---|
+
+## 이력
+
+### 2026-12-24 12:25 before 1. 이슈 식별자 받기
+
+사용자가 열린 Mac 이슈 가운데 "병렬 가능한것만 진행해주세요"라고 했다. 새로 시작할 수 있는 것은 307번 하나다. 함께 확인하는 PR #325(#318), #326(#320)은 각자의 worktree 에서 다룬다.
+
+### 2026-12-24 12:25 before 2. 이슈 읽기
+
+OPEN, 라벨 FIX, 막는 이슈 없음, 댓글 없음. 부모는 에픽 #305. #311 이 이 이슈를 기다린다.
+
+### 2026-12-24 12:25 before 3. 브랜치 생성
+
+`origin/main`(fbce993)에서 `issue/307-mongo-sensitive-fields` 를 만들었다. 원래 폴더는 `/Users/2309-n0018/Project/database-chat`(main).
+
+### 2026-12-24 12:25 before 4. worktree 로 들어가기
+
+준비 명령(`npm ci`, 예전 기록 복사)이 성공했고 `git status --short` 가 비었다. macOS, Node v24.22.1.
+
+### 2026-12-24 12:25 before 5. 이슈 기록 생성 · 진행 표시
+
+이 파일을 만들었다. GitHub 프로젝트가 `없음` 이라 진행 표시는 건너뛴다.
+
+### 2026-12-24 12:25 before 6. 브레인스토밍
+
+- 읽은 것: 이슈, `CLAUDE.md`, `GLOSSARY.md`, `docs/adr/` 넷의 제목(닿는 결정 없음), Mac MongoDB 셋의 `server.ts`(claude 는 조회·채팅·내보내기 전체, 나머지는 안전 검사 부분의 차이 비교와 CLI 호출 부분), `build-columns.ts`, `load-schema-index.ts`, `claude-mysql` 의 `isSensitiveColumn`.
+- 되짚기: 지금은 `password`, `passHash` 두 이름을 projection 과 `$unset` 으로 DB 에 빼 달라고 한다. 이름이 다르거나 중첩된 필드는 막지 못한다.
+- 구현 방법: DB 가 준 결과를 서버가 이름 기준으로 모든 깊이에서 걷어 낸다. 필드 이름을 미리 알 수 없으므로 projection 과 `$unset` 으로는 할 수 없다. 판정(`isSensitiveField`)과 걷어 내는 함수(`stripSensitiveFields`)는 `build-columns.ts` 에 두고 세 템플릿이 같은 파일을 쓴다. `$unset` 은 필요 없어져 뺀다.
+- 지켜야 할 것: `{name:1, password:0}` 처럼 섞인 projection 은 MongoDB 가 거절하므로, 포함 projection 에서 민감 필드를 지우는 지금 동작은 남긴다. ObjectId, Date, Decimal128 은 그대로 지난다.
+- 만들 것(내놓는 것): 판정 기준과 그것을 쓰는 `build-columns.ts`. 만들지 않을 것: Windows 템플릿(#308), 집계에서 다른 이름으로 바꿔 내보낸 값, `*.md` 파일 수정.
+- 완료 기준: 이슈의 다섯. 확인 수단: 가짜 DB·가짜 CLI 로 서버를 띄우는 새 테스트, 임시 MongoDB 컨테이너와 CLI 로 새로 만든 프로젝트, `run-cases.mjs`. 사용자의 DB 에는 쓰지 않는다.
+- 카테고리: FIX. 여쭐 것 없음.
+
+### 2026-12-24 12:25 before 7. 이슈 카테고리 확정
+
+FIX. 붙어 있던 라벨과 같다.
+
+### 2026-12-24 12:25 before 8. 과거 기록 확인
+
+`민감`, `isSensitiveColumn`, `227` 로 찾았다. #227 은 이슈 기록이 없고 커밋 e3efd01 에 있다. 판정식을 그대로 가져온다. 테스트 구조는 `0317-windows-select-into.md` 의 `scripts/tests/select-into.test.mjs` 를 따른다.
+
+### 2026-12-24 12:25 before 9. 플랜 작성
+
+1. `scripts/tests/mongo-sensitive-fields.test.mjs` 를 쓴다. 확인: 고치기 전에 실패한다.
+2. 세 템플릿의 `build-columns.ts` 와 `server.ts` 를 고친다. 확인: 같은 테스트가 통과하고 `build-columns.ts` 셋이 같다.
+3. `scripts/check.sh && scripts/check.sh templates`. 확인: 통과.
+4. 임시 MongoDB 와 CLI 로 만든 프로젝트로 조회와 엑셀을 확인하고, `run-cases.mjs` 를 돌린다. 확인: 민감 필드가 없고 케이스 결과가 전보다 나빠지지 않는다.
+
+### 2026-12-24 12:27 FIX 1. 버그 재현
+
+테스트로 재현했다(화면에서 따로 재현할 것이 없어 멈추지 않음). `node --test scripts/tests/mongo-sensitive-fields.test.mjs`, macOS, Node v24.22.1: 18건 중 18 실패, 건너뜀 0. 결과에 `+ passwordHash: 'leaked-value'`, `+ client_secret`, `+ pwd` 등이 맨 위, `user`, `accounts` 배열 안에 모두 나왔다. 가짜 DB 는 projection 과 `$unset` 을 적용하지 않으므로, 고치기 전 실제 DB 에서는 맨 위의 `password`, `passHash` 만은 빠진다.
+
+### 2026-12-24 12:27 FIX 2. 코드 수정
+
+세 템플릿에 같은 변경을 했다. `build-columns.ts` 에 `isSensitiveField` 와 `stripSensitiveFields` 를 두고(셋의 md5 가 같다), `server.ts` 의 찾기·집계·내보내기 결과를 거기에 통과시킨다. 채팅과 엑셀 자동 승격은 같은 함수의 결과를 쓴다. 필드 목록과 프롬프트의 제외 안내도 같은 기준이다. 쓰지 않게 된 `SENSITIVE_FIELDS`, `withSensitiveFieldsUnset` 은 지웠다.
+같은 테스트: 18건 중 18 통과, 건너뜀 0.
+
+### 2026-12-24 12:33 FIX 3. 테스트·검사 통과
+
+macOS, Node v24.22.1 에서 돌렸다.
+- `scripts/check.sh`: 통과. `scripts/check.sh templates`: MongoDB 셋 모두 통과(TS7016 0건).
+- 실제 확인: CLI 로 새로 만든 앱 셋을 임시 MongoDB 8.0 컨테이너에 붙였다. 민감 필드 9종을 맨 위, 중첩 문서, 배열 안에 넣은 문서 2건으로 찾기 3가지, 집계 3가지(`$lookup` 포함), 엑셀 3개를 봤다. 앱마다 9가지 모두 민감 값이 없고 건수와 `secretary`, `passport` 는 그대로였다. 컨테이너는 지웠다.
+- `run-cases.mjs --db mongodb`(사용자의 `sample_data` 를 읽기만 함. Schema Index 는 원래 폴더의 `claude-mongodb` 것): codex 19건 중 19 통과. claude 18 통과, 1 확인 필요(TC-03). gemini 직접 조회 11건 중 11 통과, 자연어 8건은 기본 모델 `gemini-3.8-flash-medium` 을 agy 1.6.3 이 모른다고 해 모두 실패했고, `.env` 의 모델을 `gemini-4-hydrogen-medium` 으로 바꿔 다시 돌려 8건 중 8 통과.
+- TC-03: LLM 이 projection 없이 조회하면 `mflix_users.md` 에 없는 `preferences` 가 나와 `partial` 이 된다. 같은 질문을 고치기 전과 뒤의 claude 앱에 12번씩 보내 둘 다 4번씩 나왔다(고치기 전의 나머지 1번은 되묻기). 이 수정과 무관하다. 그 전에 TC-03 만 5번씩 돌렸을 때는 고치기 전 1번, 뒤 3번이었다.
+기록에 따르면 2026-10-10 에는 셋 모두 19건 중 19 통과였다.
+
+### 2026-12-24 12:33 after 1. 테스트·검사와 검토
+
+검사 결과는 FIX 3 과 같다. 내놓는 것: 판정 기준과 그것을 쓰는 `build-columns.ts` 가 세 템플릿에 같은 내용으로 있다. 지운 이름 `SENSITIVE_FIELDS`, `withSensitiveFieldsUnset` 은 `CLAUDE.md`, `README.ko.md`, `docs/test-cases/README.md` 에 없다.
+단계가 끝나지 않음. 독립 검토가 남았다.

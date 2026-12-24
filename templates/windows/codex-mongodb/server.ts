@@ -275,9 +275,9 @@ function convertOid(obj: unknown): unknown {
 }
 
 // 민감 필드는 결과에서 걷어 낸다 (stripSensitiveFields). 여기서는 MongoDB 가 거절하는,
-// 포함 projection 에 섞인 제외 (예: { name: 1, password: 0 }) 만 막는다.
+// 포함 projection 에 섞인 제외 (예: { name: 1, password: 0 }) 만 막는다. _id: 1 은 제외 projection 에도 쓸 수 있다.
 function applyProjectionSecurity(projection: Projection): void {
-  const isInclusion: boolean = Object.values(projection).some(v => v === 1 || v === true);
+  const isInclusion: boolean = Object.entries(projection).some(([k, v]) => k !== '_id' && (v === 1 || v === true));
   if (!isInclusion) return;
   for (const key of Object.keys(projection)) if (!projection[key] && isSensitiveField(key)) delete projection[key];
 }

@@ -94,3 +94,16 @@ Windows 11, Node v26.15.0. 앞 항목에서 남은 둘을 돌렸다.
 
 검사 결과는 FIX 3 과 같다. 내놓는 것은 없다. 지운 이름 `SENSITIVE_FIELDS`, `withSensitiveFieldsUnset` 이 문서에 없는 것은 FIX 2 에 적었다.
 단계가 끝나지 않음. 독립 검토가 남았다.
+
+### 2026-12-24 17:58 after 1. 독립 검토와 반영
+
+검토한 커밋: edac0a65b3998aa2ee4e81dbcc2f737ee0a500d6. 새 서브에이전트(Claude Opus 5.6), 156초. 지적 2개(낮음 2): 1개 반영, 1개 범위 밖.
+
+| 지적한 도구 | 곳 | 내용 | 판정 | 확인한 것 / 부적합 이유 |
+|---|---|---|---|---|
+| Claude Code | server.ts `applyProjectionSecurity` | `{_id: 1, passwordHash: 0}` 이면 제외가 지워져 `_id` 만 나온다 | 적합, 반영 | 임시 MongoDB 8.0.13 에서 봤다. 고치기 전 앱은 `password` 만, 이 변경 뒤에는 `passwordHash` 도 그랬다. 포함인지 볼 때 `_id` 를 뺀다 |
+| Claude Code | server.ts `buildCollectionGuide`, before 6 의 "Mac 과 다른 점" | `collection-mapping.md` 의 "주요 필드"에 적힌 민감 필드 이름은 프롬프트에 들어간다. 그 파일을 만드는 `seeds/mongodb/extract-schema.ts` 도 두 이름만 뺀다 | 사실, 범위 밖 | 값이 아니라 이름이다. 이슈는 필드 목록이 Windows 에 없어 해당하지 않는다고 했고 `seeds/` 는 두 OS 가 함께 쓴다. #307 과 같은 판정. PR 확인에서 알린다 |
+
+`_id` 테스트 3건(템플릿마다 하나)을 더해 고치기 전에 돌렸다: 24건 중 3 실패(그 3건), 21 통과. 고친 뒤: 24건 중 24 통과, 건너뜀 0. `scripts/check.sh`, `scripts/check.sh templates` 통과(Windows 11).
+임시 MongoDB 비교도 다시 돌렸다. 새로 만든 앱에 고친 `server.ts` 를 넣어 FIX 3 의 6가지를 다시 보니 세 앱 모두 6 성공이고, claude 앱에서 `{_id: 1, passwordHash: 0}` 은 민감 필드만 빼고 나머지를 모두 보인다. `run-cases.mjs` 와 화면 확인은 다시 돌리지 않았다.
+Mac 의 `server.ts` 도 같은 줄이라 같은 문제가 있다(코드로만 봄). 고치지 않고 PR 확인에서 알린다.

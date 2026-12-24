@@ -258,6 +258,13 @@ for (const template of TEMPLATES) {
     assert.deepEqual(await sentProjection(template, projection), { name: 1 });
   });
 
+  // _id 는 제외 projection 에도 1 로 적을 수 있다. 제외를 지우면 _id 만 남는다
+  test(`${template}: _id 와 민감 필드 제외만 있으면 나머지 필드가 그대로 나온다`, async () => {
+    setDocs(template, DOCS);
+    const projection = { _id: 1, passwordHash: 0 };
+    assert.deepEqual(await sentProjection(template, projection), projection);
+  });
+
   // 키를 지워 빈 projection 이 되면 요청하지 않은 필드가 모두 나온다
   test(`${template}: 민감 필드만 고른 조회가 전체 조회로 바뀌지 않는다`, async () => {
     setDocs(template, DOCS);

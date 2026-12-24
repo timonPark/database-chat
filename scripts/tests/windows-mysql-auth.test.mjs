@@ -18,7 +18,7 @@ const { MYSQL_HOME } = process.env;
 const SKIP = (process.platform !== 'win32' && 'Windows 에서만 돈다') || (!MYSQL_HOME && 'MYSQL_HOME 이 없다');
 const TEMPLATES = ['claude-mysql', 'codex-mysql', 'gemini-mysql'];
 const PROGRAMS = ['server.ts', 'scripts/extract-schema.ts', 'scripts/generate-erd.ts'];
-const LOCAL_HOSTS = ['127.0.0.1', 'localhost'];
+const LOCAL_HOSTS = ['127.0.0.1', 'localhost', '::1'];
 // 이 컴퓨터로 가지만 같은 컴퓨터로 인정하는 이름이 아니라서, 다른 컴퓨터의 주소를 대신한다.
 const REMOTE_HOST = '127.0.0.2';
 const DB_PORT = '3307';
@@ -36,8 +36,7 @@ function mysql(sql) {
   });
 }
 
-function initializeData(options) {
-  execFileSync(path.join(MYSQL_HOME, 'bin/mysqld.exe'), [...options, '--initialize-insecure'], { stdio: 'pipe', windowsHide: true });
+function writeAccountsAndTable() {
   fs.writeFileSync(path.join(work, 'init.sql'), [
     `ALTER USER 'root'@'localhost' IDENTIFIED BY '${PASSWORD}';`,
     'CREATE DATABASE probe;',
@@ -49,10 +48,11 @@ function initializeData(options) {
 
 async function startMysql() {
   const options = ['--no-defaults', `--basedir=${MYSQL_HOME}`, `--datadir=${path.join(work, 'data')}`, `--log-error=${path.join(work, 'mysqld.log')}`];
-  initializeData(options);
+  execFileSync(path.join(MYSQL_HOME, 'bin/mysqld.exe'), [...options, '--initialize-insecure'], { stdio: 'pipe', windowsHide: true });
+  writeAccountsAndTable();
   // 루프백에만 묶어 방화벽 창이 뜨지 않게 하고, 감시 프로세스 없이 띄워 kill 한 번으로 끝나게 한다.
   mysqld = spawn(path.join(MYSQL_HOME, 'bin/mysqld.exe'), [
-    ...options, `--port=${DB_PORT}`, `--bind-address=127.0.0.1,${REMOTE_HOST}`, '--mysqlx=0', '--no-monitor', `--init-file=${path.join(work, 'init.sql')}`,
+    ...options, `--port=${DB_PORT}`, `--bind-address=127.0.0.1,::1,${REMOTE_HOST}`, '--mysqlx=0', '--no-monitor', `--init-file=${path.join(work, 'init.sql')}`,
   ], { stdio: 'ignore', windowsHide: true });
   for (let i = 0; i < 60; i += 1) {
     try { return mysql('SELECT 1'); } catch { await sleep(1000); }
@@ -92,7 +92,7 @@ function runProgram(project, program) {
 async function runWithEmptyAuthCache(template, program, settings) {
   const project = path.join(work, template);
   const env = {
-    PORT: '32990', DB_PORT, DB_DATABASE: 'probe', DB_USER_NAME: 'probe', DB_USER_PASSWORD: PASSWORD, ...settings,
+    PORT: '0', DB_PORT, DB_DATABASE: 'probe', DB_USER_NAME: 'probe', DB_USER_PASSWORD: PASSWORD, ...settings,
   };
   writeEnv(project, env);
   mysql('FLUSH PRIVILEGES');

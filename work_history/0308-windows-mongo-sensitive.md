@@ -1,0 +1,96 @@
+# #308 Windows MongoDB 에서 비밀번호로 보이는 필드 숨기기
+
+| 항목 | 값 |
+|---|---|
+| 이슈 | https://github.com/timonPark/database-chat/issues/308 |
+| 브랜치 | issue/308-windows-mongo-sensitive |
+| 이슈 카테고리 | FIX |
+| 시작 시간 | 2026-12-24 17:39 |
+| 완료 시간 | |
+| PR | |
+
+## 중단
+
+| 중단 시간 | 중단 사유 | 재개 시간 |
+|---|---|---|
+| 2026-12-24 17:41 | 브레인스토밍 질문: 임시 MongoDB 를 내려받아도 되는지 | 2026-12-24 17:43 |
+
+## 이력
+
+### 2026-12-24 17:39 before 1. 이슈 식별자 받기
+
+메인 세션이 만든 `.claude/issue-briefs/issue-308.md` 로 308번을 받았다.
+
+### 2026-12-24 17:39 before 2. 이슈 읽기
+
+OPEN, 라벨 FIX, 댓글 없음, 마일스톤 없음. 부모는 에픽 #305. 막는 이슈 #307 은 CLOSED.
+
+### 2026-12-24 17:39 before 3. 브랜치 생성
+
+`origin/main`(4e7edee23a50fca9fa0a10a6f5628dad1ea06c69)에서 `issue/308-windows-mongo-sensitive` 를 만들었다. 원래 폴더는 `C:/Project/database-chat`(main).
+
+### 2026-12-24 17:39 before 4. worktree 로 들어가기
+
+준비 명령(`npm ci`, 예전 기록 복사)이 성공했고 `git status --short` 가 비었다. Windows 11, Node v26.15.0.
+
+### 2026-12-24 17:39 before 5. 이슈 기록 생성 · 진행 표시
+
+이 파일을 만들었다. GitHub 프로젝트가 `없음` 이라 진행 표시는 건너뛴다.
+
+### 2026-12-24 17:43 before 6. 브레인스토밍
+
+- 읽은 것: 이슈, `CLAUDE.md`, `GLOSSARY.md`, `docs/adr/` 넷의 제목(닿는 결정 없음), `docs/test-cases/README.md` 의 앞부분, `docs/windows-platform-spec.md` 의 제목, `0307-mongo-sensitive-fields.md`, #307 의 커밋, Windows MongoDB claude 의 `server.ts` 와 `build-columns.ts` 전체, codex 와 gemini 는 CLI 를 띄우는 부분과 민감 필드에 관한 줄.
+- 되짚기: 지금은 `password`, `passHash` 두 이름만 projection 과 `$unset` 으로 뺀다. 이름이 다르거나 중첩된 필드는 화면과 엑셀에 나온다.
+- 구현 방법: #307 의 방법을 그대로 옮긴다. DB 가 준 결과를 서버가 이름 기준으로 모든 깊이에서 걷어 낸다. `build-columns.ts` 는 Windows 것과 Mac 것의 차이가 #307 의 변경뿐이라 Mac 것과 같은 내용이 된다(줄 끝은 CRLF 로 둔다).
+- Mac 과 다른 점: Windows 앱에는 세션, 필드 목록 프롬프트, 서버가 만드는 엑셀이 없다. 엑셀은 브라우저가 `/db-export` 의 데이터로 만들므로 그 응답을 막으면 된다.
+- 테스트: 새 파일로 만든다. Mac 테스트는 셔뱅으로 만든 가짜 CLI 를 쓰는데 Windows 에서는 실행되지 않는다. 이 PC 에서 돌리니 21건 중 16 통과, 5 실패였다(모두 채팅이나 시스템 프롬프트 시험). Mac 테스트를 고치면 여기서 확인할 수 없어 건드리지 않는다.
+- 만들 것(내놓는 것): 없음(이슈에 "없음"). 세 Windows 템플릿의 `server.ts`, `build-columns.ts` 와 테스트를 고친다. 만들지 않을 것: Mac 템플릿, 집계에서 다른 이름으로 바꿔 내보낸 값, `*.md` 파일 수정.
+- 완료 기준: 이슈의 다섯. 확인 수단: 가짜 DB·가짜 CLI 로 서버를 띄우는 새 테스트, 임시 MongoDB 와 CLI 로 새로 만든 앱, `run-cases.mjs`(사용자의 DB 는 조회만). 이 PC 에 MongoDB 가 없어 8.0 압축 파일을 내려받아도 되는지 여쭸다.
+- 사용자: "내려받아 쓰기" (임시 폴더에서 잠깐 띄우고 끝나면 지운다)
+- 카테고리: FIX.
+
+### 2026-12-24 17:43 before 7. 이슈 카테고리 확정
+
+FIX. 붙어 있던 라벨과 같다.
+
+### 2026-12-24 17:43 before 8. 과거 기록 확인
+
+`민감`, `isSensitive`, `SENSITIVE` 로 찾았다: `0307-mongo-sensitive-fields.md`. 받은 검토 지적(DBRef 와 Code 안의 필드, `pass.hash`, 민감 필드만 고른 projection, 제외 안내 문구)을 처음부터 테스트에 넣는다.
+
+### 2026-12-24 17:43 before 9. 플랜 작성
+
+1. `scripts/tests/windows-mongo-sensitive-fields.test.mjs` 를 쓴다. 확인: 고치기 전에 실패한다.
+2. 세 템플릿의 `build-columns.ts` 와 `server.ts` 를 고친다. 확인: 같은 테스트가 통과하고 `build-columns.ts` 셋이 같으며, 줄 끝을 빼면 Mac 것과도 같다.
+3. `scripts/check.sh && scripts/check.sh templates`. 확인: 통과.
+4. CLI 로 새로 만든 앱을 임시 MongoDB 에 붙여 조회와 엑셀을 고치기 전과 뒤로 비교하고, 사용자의 샘플 DB 로 `run-cases.mjs` 를 돌린다. 확인: 민감 필드가 없고 케이스 결과가 전보다 나빠지지 않는다.
+
+### 2026-12-24 17:44 FIX 1. 버그 재현
+
+테스트로 재현했다(직접 만들 수 있는 재현이라 멈추지 않음). Windows 11, Node v26.15.0 에서 `node --test scripts/tests/windows-mongo-sensitive-fields.test.mjs`: 21건 중 18 실패, 3 통과, 건너뜀 0. 결과에 `+ passwordHash: 'leaked-value'`, `+ client_secret`, `+ pwd` 등 열 가지가 맨 위, `user`, `accounts` 배열 안에 나왔다. 통과한 3건은 "민감 필드만 고른 조회" 시험으로, 지금도 되는 동작이 깨지지 않는지 보는 것이다. 가짜 DB 는 projection 과 `$unset` 을 적용하지 않으므로, 고치기 전 실제 DB 에서는 맨 위의 `password`, `passHash` 만은 빠진다.
+
+### 2026-12-24 17:45 FIX 2. 코드 수정
+
+세 템플릿에 #307 과 같은 변경을 했다. `build-columns.ts` 셋은 줄 끝을 빼면 Mac 것과 같다. `server.ts` 는 찾기·집계·내보내기 결과를 `stripSensitiveFields` 에 통과시키고, 채팅은 같은 함수의 결과를 쓴다. 프롬프트의 제외 안내도 같은 문구다. 쓰지 않게 된 `SENSITIVE_FIELDS`, `withSensitiveFieldsUnset` 은 지웠다. 두 이름은 `templates/windows`, `CLAUDE.md`, `README.ko.md`, `docs/test-cases/README.md`, `docs/windows-platform-spec.md` 에 없다.
+같은 테스트: 21건 중 21 통과, 건너뜀 0.
+
+### 2026-12-24 17:47 FIX 3. 테스트·검사 통과
+
+Windows 11, Node v26.15.0 에서 돌렸다.
+- `scripts/check.sh`: 통과(시작 화면의 이름까지만. 첫 질문과 실행 권한은 Windows 라 확인하지 못했다). `scripts/check.sh templates`: MongoDB 셋 모두 통과(TS7016 0건).
+- 실제 확인: CLI 로 새로 만든 앱 셋과, 거기서 `server.ts`, `build-columns.ts` 만 `origin/main` 의 것으로 바꾼 고치기 전 앱 셋을 임시 MongoDB 8.0.13 에 붙였다. 민감 필드 9종을 맨 위, 중첩 문서, 배열, DBRef, Code 안에 넣은 문서 3건으로 찾기 3가지와 집계 3가지(`$lookup` + `$unwind`, `$group` 포함)를 조회하고 가지마다 `/db-export` 도 불렀다. 민감 필드만 없는 같은 문서와 값까지 비교했다(`secretary`, `passport`, 건수 포함).
+  - 고치기 전: 앱마다 6가지 중 5 실패(화면과 엑셀 데이터에 민감 값), 1 성공.
+  - 고친 뒤: 앱마다 6가지 중 6 성공.
+단계가 끝나지 않음. `run-cases.mjs` 와 화면 확인이 남았다.
+
+### 2026-12-24 17:54 FIX 3. 테스트·검사 통과
+
+Windows 11, Node v26.15.0. 앞 항목에서 남은 둘을 돌렸다.
+- `run-cases.mjs --db mongodb`(사용자의 `sample_data` 를 읽기만 함. Schema Index 는 고친 claude 앱의 `npm run schema` 로 새로 만들어 셋이 같이 씀): 직접 조회는 세 앱 모두 11건 중 11 통과. 자연어는 claude 8건 중 7, codex 8건 중 7, gemini 8건 중 8 통과. gemini 는 `agy` 가 기본 모델 `gemini-3.8-flash-medium` 을 몰라(이슈 메모) `.env` 의 모델을 `gemini-4-hydrogen-medium` 으로 바꿔 돌렸다.
+- 실패한 것은 두 앱 모두 TC-02 다. LLM 이 `year` 가 아니라 `released` 로 걸러 500건이 나온다(기대 480건). 새로 만든 `collection-mapping.md` 의 주요 필드에 `year` 가 없다. 같은 Schema Index 로 같은 질문을 4번씩 보내 고치기 전 앱과 비교했다. 480건이 나온 것은 고치기 전 claude 1번, codex 0번, 고친 뒤 claude 0번, codex 2번이고 나머지는 모두 500건이다. 고치기 전에도 나므로 이 수정과 무관하다고 봤다.
+- 화면: 임시 MongoDB 8.0.13 에 고치기 전과 뒤의 앱을 하나씩 붙이고, 창을 숨긴 Chrome 에 `회원 전체 목록을 모든 필드로 보여줘` 를 넣어 진짜 LLM CLI 로 조회한 뒤 엑셀 버튼으로 받은 파일을 읽었다. 세 앱 모두 고치기 전에는 화면과 엑셀에 `passwordHash` 등 7개 열과 중첩된 민감 값이 있었고, 고친 뒤에는 둘 다 없었다. `secretary`, `passport`, 3건은 그대로였다.
+- 띄운 앱, Chrome, 임시 MongoDB 는 스크립트가 껐다. 27117 포트가 닫힌 것을 봤다.
+
+### 2026-12-24 17:54 after 1. 테스트·검사와 검토
+
+검사 결과는 FIX 3 과 같다. 내놓는 것은 없다. 지운 이름 `SENSITIVE_FIELDS`, `withSensitiveFieldsUnset` 이 문서에 없는 것은 FIX 2 에 적었다.
+단계가 끝나지 않음. 독립 검토가 남았다.

@@ -1,18 +1,19 @@
 @echo off
 chcp 65001 >nul: 2>nul:
 :: ================================================================
-::  codex-oracle — Install Script (Windows)
+::  codex-oracle - Install Script (Windows)
 ::  LLM Provider : Codex
 ::  Database     : Oracle  (port: 1521)
 ::  DB Docs      : https://docs.oracle.com/en/database/oracle/oracle-database/
 :: ================================================================
 ::
-:: [DB 조회 최적화 팁] — 자세한 내용: https://docs.oracle.com/en/database/oracle/oracle-database/
-::   - EXPLAIN PLAN FOR 로 실행 계획(FULL TABLE SCAN vs INDEX SCAN)을 확인하세요
-::   - 바인드 변수를 사용해 Shared Pool 의 Hard Parse 를 줄이세요
-::   - 자주 조회하는 컬럼에 CREATE INDEX 로 인덱스를 추가하세요
-::   - 통계 정보가 오래됐으면 DBMS_STATS.GATHER_TABLE_STATS 로 갱신하세요
+:: [DB query tuning tips] Details: https://docs.oracle.com/en/database/oracle/oracle-database/
+::   - Check the plan (FULL TABLE SCAN vs INDEX SCAN) with EXPLAIN PLAN FOR
+::   - Use bind variables to reduce hard parses in the shared pool
+::   - Add indexes to frequently queried columns with CREATE INDEX
+::   - Refresh stale statistics with DBMS_STATS.GATHER_TABLE_STATS
 ::
+:: The rem lines keep Korean lines apart: cmd misreads UTF-8 lines that follow each other.
 :: ================================================================
 
 echo.
@@ -25,10 +26,12 @@ echo ================================================================
 echo.
 
 :: ── 1/5. Node.js 확인 ──────────────────────────────────────────
+rem
 echo   [1/5] Node.js 확인...
 where node >nul: 2>nul:
 if %ERRORLEVEL% neq 0 (
   echo [오류] Node.js 가 설치되어 있지 않습니다.
+  rem
   echo   https://nodejs.org 에서 Node.js 18 이상을 설치하세요.
   pause
   exit /b 1
@@ -41,6 +44,7 @@ echo   [2/5] Codex CLI 확인...
 where codex >nul: 2>nul:
 if %ERRORLEVEL% neq 0 (
   echo [!] OpenAI Codex CLI 가 설치되어 있지 않습니다.
+  rem
   echo     https://help.openai.com/en/articles/10130031-codex-cli 를 참고하세요.
 ) else (
   for /f "tokens=*" %%v in ('codex --version 2^>nul') do echo [v] Codex CLI %%v
@@ -70,8 +74,10 @@ if not exist .env (
   echo.
   echo   DB_HOST=127.0.0.1
   echo   DB_PORT=1521
-  echo   DB_SERVICE_NAME=<서비스명>
+  echo   DB_SERVICE_NAME=^<서비스명^>
+  rem
   echo   DB_USER_NAME=^<DB 계정^>
+  rem
   echo   DB_USER_PASSWORD=^<DB 비밀번호^>
   echo.
   echo .env 파일 편집 후 아무 키나 누르면 서버가 시작됩니다.

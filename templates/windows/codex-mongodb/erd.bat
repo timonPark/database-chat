@@ -1,10 +1,10 @@
 @echo off
 chcp 65001 >nul: 2>nul:
 cd /d "%~dp0"
-:: codex-mongodb — ERD 다이어그램 생성 (npm run erd)
-::   - index.md · collection-mapping.md · collections/*.md 를 AI CLI 로 분석해
-::     프로젝트 루트에 erd.mmd (Mermaid ER 다이어그램) 를 생성합니다.
-::   - 사전 조건: npm run schema 로 collections/ 및 index.md 가 먼저 만들어져 있어야 합니다.
+:: codex-mongodb - Build the ERD diagram (npm run erd)
+::   - Analyzes index.md, collection-mapping.md and collections/*.md with the AI CLI
+::     and writes erd.mmd (a Mermaid ER diagram) to the project root.
+::   - Requires collections/ and index.md: run npm run schema first.
 
 if not exist node_modules goto :no_modules
 if not exist .env goto :no_env

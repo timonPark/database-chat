@@ -1,18 +1,19 @@
 @echo off
 chcp 65001 >nul: 2>nul:
 :: ================================================================
-::  claude-mysql — Install Script (Windows)
+::  claude-mysql - Install Script (Windows)
 ::  LLM Provider : Claude (Anthropic)
 ::  Database     : MySQL  (port: 3306)
 ::  DB Docs      : https://dev.mysql.com/doc/
 :: ================================================================
 ::
-:: [DB 조회 최적화 팁] — 자세한 내용: https://dev.mysql.com/doc/
-::   - EXPLAIN 으로 쿼리 실행 계획(type: ALL vs range/ref)을 확인하세요
-::   - 자주 조회하는 컬럼에 CREATE INDEX 로 인덱스를 추가하세요
-::   - SELECT * 대신 필요한 컬럼만 지정해 네트워크 트래픽을 줄이세요
-::   - Covering Index 로 인덱스만으로 응답해 테이블 액세스를 생략하세요
+:: [DB query tuning tips] Details: https://dev.mysql.com/doc/
+::   - Check the query plan (type: ALL vs range/ref) with EXPLAIN
+::   - Add indexes to frequently queried columns with CREATE INDEX
+::   - Select only the columns you need instead of SELECT * to cut network traffic
+::   - Use a covering index to answer from the index alone and skip table access
 ::
+:: The rem lines keep Korean lines apart: cmd misreads UTF-8 lines that follow each other.
 :: ================================================================
 
 echo.
@@ -25,10 +26,12 @@ echo ================================================================
 echo.
 
 :: ── 1/5. Node.js 확인 ──────────────────────────────────────────
+rem
 echo   [1/5] Node.js 확인...
 where node >nul: 2>nul:
 if %ERRORLEVEL% neq 0 (
   echo [오류] Node.js 가 설치되어 있지 않습니다.
+  rem
   echo   https://nodejs.org 에서 Node.js 18 이상을 설치하세요.
   pause
   exit /b 1
@@ -41,7 +44,9 @@ echo   [2/5] Claude CLI 확인...
 where claude >nul: 2>nul:
 if %ERRORLEVEL% neq 0 (
   echo [!] Claude CLI 가 설치되어 있지 않습니다.
+  rem
   echo     npm install -g @anthropic-ai/claude-code 로 설치하거나
+  rem
   echo     https://docs.anthropic.com/claude-code 를 참고하세요.
 ) else (
   for /f "tokens=*" %%v in ('claude --version 2^>nul') do echo [v] Claude CLI %%v
@@ -71,7 +76,7 @@ if not exist .env (
   echo.
   echo   DB_HOST=127.0.0.1
   echo   DB_PORT=3306
-  echo   DB_DATABASE=<데이터베이스명>
+  echo   DB_DATABASE=^<데이터베이스명^>
   echo   DB_USER_NAME=root
   echo   DB_USER_PASSWORD=^<DB 비밀번호^>
   echo.

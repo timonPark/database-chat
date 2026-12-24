@@ -1,18 +1,19 @@
 @echo off
 chcp 65001 >nul: 2>nul:
 :: ================================================================
-::  codex-mssql — Install Script (Windows)
+::  codex-mssql - Install Script (Windows)
 ::  LLM Provider : Codex
 ::  Database     : MSSQL  (port: 1433)
 ::  DB Docs      : https://learn.microsoft.com/ko-kr/sql/sql-server/
 :: ================================================================
 ::
-:: [DB 조회 최적화 팁] — 자세한 내용: https://learn.microsoft.com/ko-kr/sql/sql-server/
-::   - SET NOCOUNT ON 으로 영향받은 행수 메시지를 억제하세요
-::   - 실행 계획(Actual Execution Plan)으로 Missing Index 경고를 확인하세요
-::   - WITH (NOLOCK) 힌트로 읽기 잠금을 줄일 수 있습니다 (오염 읽기 주의)
-::   - 자주 조회하는 컬럼에 인덱스를 추가해 Table Scan 을 피하세요
+:: [DB query tuning tips] Details: https://learn.microsoft.com/ko-kr/sql/sql-server/
+::   - Suppress affected-row messages with SET NOCOUNT ON
+::   - Check the actual execution plan for Missing Index warnings
+::   - The WITH (NOLOCK) hint reduces read locks (beware of dirty reads)
+::   - Add indexes to frequently queried columns to avoid table scans
 ::
+:: The rem lines keep Korean lines apart: cmd misreads UTF-8 lines that follow each other.
 :: ================================================================
 
 echo.
@@ -25,10 +26,12 @@ echo ================================================================
 echo.
 
 :: ── 1/5. Node.js 확인 ──────────────────────────────────────────
+rem
 echo   [1/5] Node.js 확인...
 where node >nul: 2>nul:
 if %ERRORLEVEL% neq 0 (
   echo [오류] Node.js 가 설치되어 있지 않습니다.
+  rem
   echo   https://nodejs.org 에서 Node.js 18 이상을 설치하세요.
   pause
   exit /b 1
@@ -41,6 +44,7 @@ echo   [2/5] Codex CLI 확인...
 where codex >nul: 2>nul:
 if %ERRORLEVEL% neq 0 (
   echo [!] OpenAI Codex CLI 가 설치되어 있지 않습니다.
+  rem
   echo     https://help.openai.com/en/articles/10130031-codex-cli 를 참고하세요.
 ) else (
   for /f "tokens=*" %%v in ('codex --version 2^>nul') do echo [v] Codex CLI %%v
@@ -70,7 +74,7 @@ if not exist .env (
   echo.
   echo   DB_HOST=127.0.0.1
   echo   DB_PORT=1433
-  echo   DB_DATABASE=<데이터베이스명>
+  echo   DB_DATABASE=^<데이터베이스명^>
   echo   DB_USER_NAME=SA
   echo   DB_USER_PASSWORD=^<DB 비밀번호^>
   echo.

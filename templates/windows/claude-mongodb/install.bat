@@ -1,18 +1,19 @@
 @echo off
 chcp 65001 >nul 2>&1
 :: ================================================================
-::  claude-mongodb — Install Script (Windows)
+::  claude-mongodb - Install Script (Windows)
 ::  LLM Provider : Claude (Anthropic)
 ::  Database     : MongoDB  (port: 27017)
 ::  DB Docs      : https://www.mongodb.com/ko-kr/docs/
 :: ================================================================
 ::
-:: [DB 조회 최적화 팁] — 자세한 내용: https://www.mongodb.com/ko-kr/docs/
-::   - $match를 파이프라인 초반에 배치해 스캔 도큐먼트 수를 줄이세요
-::   - explain()으로 쿼리 실행 계획(IXSCAN vs COLLSCAN)을 확인하세요
-::   - 자주 조회하는 필드에 createIndex()로 인덱스를 추가하세요
-::   - Covered Query(인덱스만으로 응답)를 활용하면 도큐먼트 패치를 생략할 수 있습니다
+:: [DB query tuning tips] Details: https://www.mongodb.com/ko-kr/docs/
+::   - Put $match early in the pipeline to scan fewer documents
+::   - Check the query plan (IXSCAN vs COLLSCAN) with explain()
+::   - Add indexes to frequently queried fields with createIndex()
+::   - A covered query (answered by the index alone) skips fetching documents
 ::
+:: The rem lines keep Korean lines apart: cmd misreads UTF-8 lines that follow each other.
 :: ================================================================
 
 echo.
@@ -25,10 +26,12 @@ echo ================================================================
 echo.
 
 :: ── 1/5. Node.js 확인 ──────────────────────────────────────────
+rem
 echo   [1/5] Node.js 확인...
 where node >nul 2>&1
 if %ERRORLEVEL% neq 0 (
   echo [오류] Node.js 가 설치되어 있지 않습니다.
+  rem
   echo   https://nodejs.org 에서 Node.js 18 이상을 설치하세요.
   pause
   exit /b 1
@@ -41,7 +44,9 @@ echo   [2/5] Claude CLI 확인...
 where claude >nul 2>&1
 if %ERRORLEVEL% neq 0 (
   echo [!] Claude CLI 가 설치되어 있지 않습니다.
+  rem
   echo     npm install -g @anthropic-ai/claude-code 로 설치하거나
+  rem
   echo     https://docs.anthropic.com/claude-code 를 참고하세요.
 ) else (
   for /f "tokens=*" %%v in ('claude --version 2^>nul') do echo [v] Claude CLI %%v
@@ -72,7 +77,9 @@ if not exist .env (
   echo   DB_HOST=127.0.0.1
   echo   DB_PORT=27017
   echo   DB_DATABASE=^<데이터베이스명^>
+  rem
   echo   DB_USER_NAME=^<DB 계정^>
+  rem
   echo   DB_USER_PASSWORD=^<DB 비밀번호^>
   echo.
   echo .env 파일 편집 후 아무 키나 누르면 서버가 시작됩니다.

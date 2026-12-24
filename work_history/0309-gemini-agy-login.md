@@ -120,3 +120,10 @@ OPEN, 라벨 `FIX`, 막는 이슈 없음, 댓글 없음, 마일스톤 없음. �
 - `gemini-install.test.mjs`: tests 21, pass 21, fail 0, skipped 0. `scripts/check.sh` 통과(Windows 라서 첫 질문과 실행 권한은 확인하지 못함). 템플릿은 바뀌지 않아 `scripts/check.sh templates` 는 다시 돌리지 않았다.
 - 30개를 다시 만들어 견줌: Claude 와 Codex 차이 0건, Gemini 20개 파일, `GEMINI_API_KEY` 0건.
 - 진짜 `agy` 1.6.3 으로 새 `install.bat`(cmd)과 `install.sh`(Git Bash): 둘 다 서버를 시작했고 서버는 DB 가 없어 `MySQL 연결 실패` 로 끝났다. 처음 한 번은 예전에 만든 `install.bat` 을 돌려 버리고 다시 돌렸다.
+
+### 2026-12-24 16:00 after 1. 테스트·검사와 검토
+
+두 번째(마지막) 확인(`git diff c7f4913`, 커밋 9686036e2786c283dceb07df9d9334434432260f): Claude Code 서브에이전트(claude-opus-5-6). 지적 없음. 걸린 시간은 알림에 아직 없어 적지 못함.
+- 그쪽에서 `gemini-install.test.mjs` 21개 통과, 30개 견줌(Claude 와 Codex 차이 0건), `AGY_CLI_PATH` 값 16가지로 전과 뒤의 `install.bat` 을 견줘 새로 깨진 것이 없음을 봤다.
+- `.env` 의 값 뒤 주석에 `&` 가 있으면 그 뒤의 낱말이 명령으로 실행되려 하지만 설치는 끝까지 간다. 고칠 필요는 없다고 했고, 두 번째 확인 뒤라 고치지 않는다.
+- 내놓는 것 없음. 결정 기록과 용어집에 더한 것 없음. 지우거나 이름을 바꾼 파일과 함수 없음.

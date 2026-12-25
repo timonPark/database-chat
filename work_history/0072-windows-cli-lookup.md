@@ -193,3 +193,8 @@ Mac 의 DB(10.1.203.224)에 연결되지 않아 흉내 DB 로 준비하던 중�
 `docs/test-cases/run-cases.mjs --db postgresql` 을 최종 `find-cli.ts` 로 다시 돌림(2026-12-25, PATH 에 CLI 없음): claude, codex, agy 앱 모두 26개 통과, REVIEW 0, FAIL 0.
 
 - 사용자: 아직도 안했어?
+
+### 2026-12-25 14:09 after 2. 커밋 · 푸시 · PR
+
+- PR: https://github.com/timonPark/database-chat/pull/351 (`risk:medium`: 파급 범위, 민감도)
+- CI `check` 통과(8초, `gh pr checks 351 --watch`). `MERGEABLE`.

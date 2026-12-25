@@ -1,0 +1,92 @@
+# #76 [Windows] 문서 업데이트 — README · 요구사항 · 알려진 제약
+
+| 항목 | 값 |
+|---|---|
+| 이슈 | https://github.com/timonPark/database-chat/issues/76 |
+| 브랜치 | issue/76-windows-docs |
+| 이슈 카테고리 | DOCS |
+| 시작 시간 | 2026-12-25 14:17 |
+| 완료 시간 | |
+| PR | |
+
+## 중단
+
+| 중단 시간 | 중단 사유 | 재개 시간 |
+|---|---|---|
+| 2026-12-25 14:21 | 브레인스토밍 질문의 답 대기 (지원 Windows 버전, install.bat 의 Node 문구) | 2026-12-25 17:36 |
+
+## 이력
+
+### 2026-12-25 14:18 before 5. 이슈 기록 생성 · 진행 표시
+
+1~4 단계: 76번. OPEN, 라벨 `documentation`, `platform:windows`, 막는 이슈 없음, 댓글 없음, 부모는 에픽 #2. `.claude/issue-briefs/issue-76.md` 를 먼저 읽었다. `origin/main`(18ae6d5)에서 브랜치와 worktree 를 만들었다. 원래 폴더는 `C:/Project/database-chat`(main). 준비 명령이 성공했고 작업 폴더가 깨끗했다. Windows 11, Node v26.15.0. 먼저 한 작업은 없다(`git worktree list`, `git branch -a`, `origin/main` 의 `work_history/`).
+기록을 처음 만들 때 이슈 주소의 저장소 이름을 틀리게 넣어(`create-database-chat`) 바로 지우고 `gh repo view` 의 주소로 다시 만들었다.
+GitHub 프로젝트가 `없음` 이라 진행 표시는 건너뛰었다.
+
+### 2026-12-25 14:21 before 6. 브레인스토밍
+
+- 되짚기: Windows 사용자가 README 만 보고 앱을 만들고 띄울 수 있어야 한다. 지금 README 의 명령은 bash 기준이고, `WINDOWS_SETUP` 은 저장소를 `npm link` 하는 데서 끝나며, 만들어진 앱의 README 14개는 Mac 과 같은 글이다.
+- 이슈와 어긋남: `TODO.md`, `ROADMAP.md` 는 저장소에 없다. "WSL 권장"은 맞지 않는다(Windows 템플릿은 Windows 에서 바로 돈다. WSL 2 는 Docker Desktop 이 쓴다). "느린 이미지"는 근거가 없다: Docker 문서가 느리다고 하는 것은 Windows 폴더를 컨테이너에 붙일 때이고, `docker/*/docker-compose.yml` 5개는 모두 이름 붙인 볼륨을 쓴다. 둘 다 적지 않는다.
+- 이 PC 에서 돌려 확인한 것(2026-12-25, Windows 11 26H2, 기본 Node v26.15.0. 다른 Node 는 nodejs.org 의 zip 을 임시 폴더에 풀어 씀. 진짜 DB 는 조회만):
+  - Node 18.20.8: `claude-mongodb` 앱은 설치는 되지만 서버가 뜨다가 `webidl-conversions` 의 TypeError 로 죽는다(`mongodb` 7 의 요구가 `>=20.19.0`). `claude-postgresql` 앱은 뜨고 조회된다.
+  - Node 20.19.0: 두 앱 모두 뜨고 `/db-query` 가 200 이다.
+  - PowerShell 정책 Restricted(설정하지 않았을 때 이 PC 의 상태. 시험은 새 프로세스에 정책을 주어 함): `npm`, `npx`, `codex`(npm 설치)는 막히고 `npm.cmd`, `codex.cmd`, `claude.exe`, `cmd /c npm` 은 된다. 정책을 바꾸지 않고도 앱을 띄울 수 있다.
+  - 서버는 `index.md` 와 매핑 파일을 시작할 때만 읽는다(`server.ts`). 그래서 스키마를 먼저 만들고 서버를 띄우는 순서로 적는다.
+  - npm 에 `create-database-chat` 은 아직 없다(`npm view` 404).
+- 다른 곳의 같은 문제: `install.bat` 15개가 "Node.js 18 이상을 설치하세요"라고 알린다. `scripts/generate-schema.ts` 15개의 하한 검사도 18 이다.
+- 여쭐 것: 지원 Windows 버전을 어떻게 적을지, `install.bat` 의 Node 문구를 함께 고칠지.
+
+단계가 끝나지 않음.
+
+### 2026-12-25 17:36 before 6. 브레인스토밍
+
+- 정한 것: 문서에 "Windows 11 지원, Windows 10 은 확인하지 않음"으로 적는다. `install.bat` 15개의 Node 안내를 "20.19 이상"으로 고친다. 두 질문에 사용자가 따로 고른 답은 없었고, 일을 진행하라는 말에 내가 추천대로 정했다. PR 확인에서 그렇게 알린다.
+- 만들 것: README 두 벌의 Windows 절, `WINDOWS_SETUP` 두 벌 고치기, Windows 앱에 들어가는 README(따로 만드는 함수), `install.bat` 의 Node 문구.
+- 만들지 않을 것: Mac 앱의 README 변경, seed·자동 설정·CLI 경로 통일(#70, #71, #213), `TODO.md`·`ROADMAP.md`(저장소에 없음).
+- 완료 기준: 고친 문서의 명령을 그대로 따라 PowerShell 과 `.bat` 으로 새 앱을 만들고 띄운다. Mac 앱의 README 는 전과 바이트까지 같다.
+- 카테고리: DOCS
+- 사용자: "아니 지금 별도의 화면이 열렸다는건 이슈 작업 중일텐데 아니에?요"
+- 사용자: "아니 일을 좀 똑바로 하자고 뭐하는거야?"
+- 사용자: "조사만 하는 거야? 뭐하는 거냐고?"
+- 사용자: "일 똑바로 안해 애매하게 하지 말라닌깐"
+
+### 2026-12-25 17:37 before 7. 카테고리 확정
+
+`DOCS`. 결과물이 문서와 만들어진 앱의 README 이다. 이슈에 라벨 `DOCS` 를 붙였다. 앱의 README 를 만드는 코드와 `install.bat` 문구도 바뀌지만 앱의 동작은 바뀌지 않는다.
+
+### 2026-12-25 17:37 before 8. 과거 기록 확인
+
+- `0072-windows-cli-lookup.md`: CLI 를 찾는 순서와 설치 명령. 같은 말을 쓴다.
+- `0073-line-endings.md`: `.bat` 은 CRLF. `install.bat` 을 고친 뒤 줄 끝을 확인한다.
+- `DOCS` 로 끝난 기록은 `work_history/` 에 없다(`grep -lE "이슈 카테고리.*DOCS"` 결과 없음).
+
+### 2026-12-25 17:37 before 9. 플랜 작성
+
+1. Mac 앱의 README 를 고치기 전 코드로 만들어 둔다. → 끝난 뒤 바이트로 비교.
+2. Windows 앱의 README 시험을 먼저 쓰고 실패를 본 뒤 `src/windows-readme.ts` 를 만든다. 낡은 `templates/windows/claude-mongodb/README.md` 는 지우고 같은 함수로 만든다. → `node --test`
+3. `install.bat` 15개의 Node 문구. → `windows-bat.test.mjs`, CRLF
+4. `README` 두 벌, `WINDOWS_SETUP` 두 벌. → `gemini-install.test.mjs`, 문서의 명령을 그대로 따라 하기(PowerShell, `.bat`)
+5. `scripts/check.sh`, `scripts/check.sh templates`, 독립 검토.
+
+### 2026-12-25 17:42 DOCS 1. 문서 작성
+
+- `README` 두 벌에 "Windows 에서 시작하기" 절, `WINDOWS_SETUP` 두 벌은 지금 동작에 맞게 다시 씀(`npm.cmd`, CLI 설치 명령, 찾는 순서, `.bat`, 문제 해결).
+- Windows 앱의 README 는 새 `src/windows-readme.ts` 가 만든다. Mac 의 `buildReadme()` 는 고치지 않았다. 낡은 `templates/windows/claude-mongodb/README.md` 는 지워 15개 조합이 같은 README 를 받는다.
+- `install.bat` 15개의 Node 안내를 20.19 이상으로 고쳤다.
+- 시험을 먼저 써서 17개 실패를 본 뒤 만들었다. `windows-readme`+`line-endings` 20, `gemini-install` 21, `windows-bat` 105 통과, 건너뜀 0.
+- Mac 앱: 조합 15 × 방식 3 = 45개를 고치기 전후로 만들어 비교, 1067 파일이 같다(시험 폴더 이름만 맞춤).
+- 다시 돌린 명령: 첫 Mac 비교는 시험 폴더 이름이 달라 모두 다르다고 나왔다. 이름을 맞춰 다시 비교했다.
+
+### 2026-12-25 17:52 DOCS 1. 문서 작성
+
+README 를 그대로 따라 해 보고 고친 것: `npm.cmd run schema`(와 `schema.bat`)는 AI 모델과 업데이트 범위를 차례로 묻는데 문서에 없었다. 첫 시험은 모델 질문에서, 둘째 시험은 범위 질문에서 멈춰 있었다. 첫 질문을 보고 그것만 적어 한 번 더 돌렸다. 그 뒤 `generate-schema.ts` 15개와 `generate-erd.ts` 15개에서 질문을 모두 찾아(Enter 로 넘어가는 질문은 이 둘뿐, ERD 는 없음) README 두 벌, `WINDOWS_SETUP` 두 벌, 앱 README 에 적었다.
+`npm.cmd link`, `create-database-chat.cmd`, `npm.cmd uninstall -g` 는 npm prefix 를 임시 폴더로 두고 Restricted 에서 확인했다(등록·해제 성공, 명령은 시작 화면까지. 파이프 입력이라 질문 전에 EBADF 로 끝남).
+
+### 2026-12-25 17:58 after 1. 테스트·검사와 검토
+
+- `scripts/check.sh` 통과(Windows 라 시작 화면의 이름만), `scripts/check.sh templates` 15개 타입 검사 통과. 시험: `windows-readme`+`line-endings` 20, `gemini-install` 21, `windows-bat` 105 통과, 건너뜀 0.
+- 고친 README 를 그대로 따라 함(2026-12-25, Windows 11, Node v26.15.0, PowerShell 정책 Restricted 인 새 창을 ConPTY 로 띄워 키 입력). 다르게 한 것: GitHub 에 아직 없는 변경이라 `git clone` 대신 작업 폴더의 파일을 복사했고, `notepad` 대신 스크립트로 `.env` 를 채웠다. CLI 설치와 로그인은 이미 돼 있어 다시 하지 않았다.
+  - PowerShell, claude-postgresql: 앱 생성 → 스키마 15개 → 서버(HTTP 200) → 채팅 "영화는 모두 몇 편이야?"에 1000. 118초. Ctrl+C 로 꺼짐.
+  - `.bat`, codex-mongodb: 앱 생성 → `schema.bat` 23개 → `start.bat`(HTTP 200) → 채팅 답 200. 337초. 문서 3건을 달라는 질문에 8건을 보였다(이 이슈는 서버와 프롬프트를 바꾸지 않았다. 이유는 확인하지 않음).
+  - 막혀야 성공인 것: Restricted 에서 `npm --version` 은 막혔다.
+- 확인하지 못함: Windows 10, Docker 방식(이 PC 에 Docker 없음), Gemini 로 끝까지 따라 하기, 새 PC 에서 CLI 설치 명령 실행(주소는 200).

@@ -32,7 +32,7 @@ where node >nul: 2>nul:
 if %ERRORLEVEL% neq 0 (
   echo [오류] Node.js 가 설치되어 있지 않습니다.
   rem
-  echo   https://nodejs.org 에서 Node.js 18 이상을 설치하세요.
+  echo   https://nodejs.org 에서 Node.js 20.19 이상을 설치하세요.
   pause
   exit /b 1
 )

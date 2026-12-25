@@ -7,6 +7,7 @@ import { execSync, spawnSync } from 'child_process';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { toCrlf, toLf, writeTemplateBatFiles } from './line-endings.js';
+import { buildWindowsReadme } from './windows-readme.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const TEMPLATES_DIR = path.join(__dirname, '..', 'templates');
@@ -2251,7 +2252,9 @@ async function main(): Promise<void> {
   await addErdToPackageScripts(targetDir);
 
   // README.md 생성
-  if (!templateHas('README.md')) {
+  if (isWindowsTemplate && !templateHas('README.md')) {
+    await writeFile(path.join(targetDir, 'README.md'), buildWindowsReadme({ projectName, provider, database, dbMode, withSeed }));
+  } else if (!isWindowsTemplate) {
     await generateReadme(targetDir, projectName, provider, database, dbMode, withSeed, pm, true);
   }
 

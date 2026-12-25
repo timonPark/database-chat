@@ -163,7 +163,7 @@ Windows 특성은 아니지만 Windows 템플릿에도 동일 적용. `spawn` �
 
 | 후처리 함수 | 생성/복사 파일 |
 |---|---|
-| `generateReadme()` | `README.md` (bash 코드블록 · `cp` 안내) |
+| `generateReadme()` | `README.md` (bash 코드블록 · `cp` 안내). Windows 템플릿은 `src/windows-readme.ts` 의 `buildWindowsReadme()` 가 만든다 |
 | `generateInstallScripts()` | `install.sh` · `install.bat` |
 | `generateStartScripts()` | `start.sh` · `start.bat` |
 | `generateSchemaScript()` | seeds → `extract-schema.ts` · `generate-index.ts` · `generate-schema-prompt.md`, `generate-schema.sh` 생성 |

@@ -37,9 +37,9 @@ In chat, the LLM only writes the query; the server runs it. The LLM uses no tool
 
 ### Requirements
 
-- **OS: macOS, Windows (with setup), Linux** 
-  - 🪟 **Windows users**: See [Windows Setup Guide](./WINDOWS_SETUP.md) for PowerShell execution policy and environment setup.
-- Node.js 22.13 or later on macOS / Linux (chat history uses Node's built-in `node:sqlite`, so there is no native module to compile and no upper Node version limit). Windows: see the [Windows Setup Guide](./WINDOWS_SETUP.md).
+- **OS: macOS, Windows 11, Linux**
+  - 🪟 **Windows users**: follow [Getting started on Windows](#getting-started-on-windows) instead of the commands below.
+- Node.js 22.13 or later on macOS / Linux (chat history uses Node's built-in `node:sqlite`, so there is no native module to compile and no upper Node version limit). Windows: Node.js 20.19 or later.
 - **Provider CLI pre-logged in with a subscription plan** — Claude Code (Claude), `codex` (ChatGPT), or `agy` (Antigravity). Run `claude auth login` / `codex login` / `agy login` **once** in the same shell/user account before starting the server. The Node.js server `spawn`s the CLI, which uses the login session of that account — no API key, no per-request token. Pay-per-use API keys are not used.
 - A database to connect to
 
@@ -115,6 +115,70 @@ npm start
 > 1. `scripts/extract-schema.ts` — reads `.env`, connects to the DB, and prints schema info to stdout (credentials never leave the server).
 > 2. `scripts/generate-schema.sh` (`generate-schema.ts` on Windows) — injects the schema into a prompt and calls the LLM.
 > 3. The LLM produces `index.md` / `collection-mapping.md` (or `table-mapping.md` for SQL DBs).
+
+### Getting started on Windows
+
+Windows 11 is supported. Windows 10 has not been checked.
+
+**1. Install what you need.**
+
+| Tool | Install |
+|------|------|
+| Node.js 20.19 or later | <https://nodejs.org/> |
+| Git | <https://git-scm.com/downloads/win> |
+| One LLM CLI | Run the command below in PowerShell |
+| A database to connect to | One you already have, or [Docker Desktop](https://docs.docker.com/desktop/setup/install/windows-install/) |
+
+```powershell
+# Claude
+irm https://claude.ai/install.ps1 | iex
+claude auth login
+
+# Codex
+irm https://chatgpt.com/codex/install.ps1 | iex
+codex login
+
+# Gemini
+irm https://antigravity.google/cli/install.ps1 | iex
+agy login
+```
+
+Install only the LLM you will use and log in once. If the command is not found after installing, open a new PowerShell window.
+
+**2. Create the project.** The package is not on npm yet, so build from source instead of using `npx`.
+
+```powershell
+git clone https://github.com/timonPark/database-chat.git
+cd database-chat
+npm.cmd install
+npm.cmd run build
+node dist/index.js my-app
+```
+
+Answer the prompts and the `my-app` folder is created with its packages installed. For the DB connection mode we recommend "기존 DB 연동" (connect to an existing DB). If you choose Docker, answer "No" to sample data (see the limitations below).
+
+**3. Configure and run.**
+
+```powershell
+cd my-app
+copy .env.example .env    # skip this if .env already exists
+notepad .env              # enter your DB connection info and save
+npm.cmd run schema        # builds the schema index
+npm.cmd start             # http://localhost:3111 (Ctrl+C to stop)
+```
+
+`npm.cmd run schema` asks for an AI model and then an update scope. Press Enter at both to use the defaults. It can take a few minutes, depending on the number of tables.
+
+Instead of `npm.cmd run schema` and `npm.cmd start` you can double-click `schema.bat` and then `start.bat` in the `my-app` folder. In PowerShell, run them as `.\schema.bat`.
+
+**Known limitations**
+
+- PowerShell's default execution policy blocks `npm` and `npx`. Running `npm.cmd` as above works without changing the policy.
+- Sample data (`npm run seed`) does not work yet ([#70](https://github.com/timonPark/database-chat/issues/70)).
+- Creating a new DB with Docker has not been checked on Windows. Without sample data, the new DB is empty.
+- Stored chat history and Excel files exist only in the Mac templates.
+
+If something goes wrong, see the [Windows Setup Guide](./WINDOWS_SETUP.md).
 
 ---
 
@@ -217,6 +281,7 @@ my-app/
 | `DB_ALLOW_PUBLIC_KEY_RETRIEVAL` | MySQL only: set to `true` to reach MySQL 8 on another machine without TLS. The password can be intercepted, so use it only on a trusted network | — |
 | `CLAUDE_MODEL` | Claude model (Claude provider only) | `claude-haiku-4-5-20251001` |
 | `CLAUDE_MAX_TURNS` | Currently unused — still in `.env.example`, but the server always runs a single turn (Claude provider only) | `10` |
+| `CLAUDE_CLI_PATH` | Claude CLI path when it is not found automatically (Claude provider on Windows only) | — |
 | `CODEX_MODEL` | Codex model (Codex provider only) | `gpt-5.6-luna` |
 | `CODEX_CLI_PATH` | Codex CLI binary path when not on `PATH` (Codex provider only) | — |
 | `GEMINI_MODEL` | Gemini model (Gemini provider only) | `gemini-3.8-flash-medium` |

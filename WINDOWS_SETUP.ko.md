@@ -9,12 +9,12 @@
 | 항목 | 조건 |
 |------|------|
 | Windows | Windows 11. Windows 10 에서는 확인하지 않았습니다 |
-| Node.js | 20.19 이상. 18 에서는 MongoDB 앱의 서버가 뜨지 않습니다 |
+| Node.js | 20.19 이상. 18 에서는 MongoDB 프로젝트의 서버가 뜨지 않습니다 |
 | 터미널 | PowerShell 또는 명령 프롬프트(cmd) |
 | LLM CLI | Claude, Codex, Antigravity(`agy`) 중 하나 |
 | Docker Desktop | DB 를 Docker 로 띄울 때만. 이 방식은 Windows 에서 확인하지 않았습니다 |
 
-WSL 은 앱에 필요하지 않습니다. Docker Desktop 의 요구사항은 [공식 안내](https://docs.docker.com/desktop/setup/install/windows-install/)를 보세요.
+WSL 은 필요하지 않습니다. Docker Desktop 의 요구사항은 [공식 안내](https://docs.docker.com/desktop/setup/install/windows-install/)를 보세요.
 
 ## 2. PowerShell 실행 정책
 
@@ -57,13 +57,13 @@ irm https://antigravity.google/cli/install.ps1 | iex
 
 구독 계정으로 로그인합니다. API 키는 쓰지 않습니다.
 
-앱은 CLI 를 다음 순서로 찾습니다.
+만들어진 프로젝트는 CLI 를 다음 순서로 찾습니다.
 
 1. `.env` 에 적은 경로
 2. `PATH`
 3. 표준 설치 위치
 
-다른 위치에 설치했으면 만들어진 앱의 `.env` 에 경로를 따옴표 없이 적습니다. 쓰는 LLM 의 것만 적으면 됩니다.
+다른 위치에 설치했으면 프로젝트의 `.env` 에 경로를 따옴표 없이 적습니다. 쓰는 LLM 의 것만 적으면 됩니다.
 
 ```env
 CLAUDE_CLI_PATH=C:\Users\<사용자>\.local\bin\claude.exe
@@ -73,7 +73,7 @@ AGY_CLI_PATH=C:\Users\<사용자>\AppData\Local\agy\bin\agy.exe
 
 모델은 `.env` 의 `CLAUDE_MODEL`, `CODEX_MODEL`, `GEMINI_MODEL` 로 바꿉니다.
 
-## 4. 만들어진 앱의 .bat 파일
+## 4. 만들어진 프로젝트의 .bat 파일
 
 탐색기에서 두 번 누르거나 PowerShell 에서 `.\schema.bat` 처럼 실행합니다.
 
@@ -84,7 +84,7 @@ AGY_CLI_PATH=C:\Users\<사용자>\AppData\Local\agy\bin\agy.exe
 | `start.bat` | 서버 시작 |
 | `erd.bat` | ERD 생성. `schema.bat` 다음에 실행합니다 |
 
-패키지는 프로젝트를 만들 때 설치됩니다. `.env` 를 채운 뒤 `schema.bat`, `start.bat` 순서로 실행하세요. 서버는 스키마 인덱스를 시작할 때만 읽으므로, 스키마를 다시 만들었으면 서버도 다시 시작합니다.
+패키지는 프로젝트를 만들 때 설치됩니다. `.env` 를 채운 뒤 `schema.bat`, `start.bat` 순서로 실행하세요.
 
 ## 5. create-database-chat 명령으로 쓰기 (선택)
 
@@ -115,7 +115,7 @@ npm.cmd uninstall -g create-database-chat
 서버를 실행하는 Windows 계정에서 로그인했는지 확인하고, 3절의 로그인 명령을 다시 실행합니다.
 
 ### 서버가 뜨다가 `webidl-conversions` 의 TypeError 로 끝남
-`node --version` 이 20.19 보다 낮으면 생깁니다. Node.js 를 올리세요.
+MongoDB 프로젝트를 Node.js 18 로 실행하면 생깁니다. Node.js 를 20.19 이상으로 올리세요.
 
 ### `npm run seed` 가 실패함
 Windows 에서는 아직 동작하지 않습니다([#70](https://github.com/timonPark/database-chat/issues/70)).

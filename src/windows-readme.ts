@@ -1,4 +1,4 @@
-// Windows 앱에 들어가는 README. Mac 앱의 README 는 index.ts 의 buildReadme() 가 만든다.
+// Windows 에서 만든 프로젝트에 들어가는 README. Mac 의 것은 index.ts 의 buildReadme() 가 만든다.
 
 type Row = [name: string, description: string, value?: string];
 
@@ -12,10 +12,10 @@ interface ReadmeOptions {
 
 const DATABASES: Record<string, { label: string; port: string; dockerAccount: string }> = {
   mongodb:    { label: 'MongoDB',    port: '27017', dockerAccount: 'DB_DATABASE=mydb\nDB_USER_NAME=root\nDB_USER_PASSWORD=changeme' },
-  mysql:      { label: 'MySQL',      port: '3306',  dockerAccount: 'DB_USER_NAME=root\nDB_USER_PASSWORD=changeme' },
+  mysql:      { label: 'MySQL',      port: '3306',  dockerAccount: 'DB_DATABASE=<직접 만든 데이터베이스 이름>\nDB_USER_NAME=root\nDB_USER_PASSWORD=changeme' },
   postgresql: { label: 'PostgreSQL', port: '5432',  dockerAccount: 'DB_DATABASE=mydb\nDB_USER_NAME=dbuser\nDB_USER_PASSWORD=changeme' },
   oracle:     { label: 'Oracle',     port: '1521',  dockerAccount: 'DB_SERVICE_NAME=FREEPDB1\nDB_USER_NAME=dbuser\nDB_USER_PASSWORD=changeme' },
-  mssql:      { label: 'MSSQL',      port: '1433',  dockerAccount: 'DB_USER_NAME=SA\nDB_USER_PASSWORD=Changeme1!' },
+  mssql:      { label: 'MSSQL',      port: '1433',  dockerAccount: 'DB_DATABASE=<직접 만든 데이터베이스 이름>\nDB_USER_NAME=SA\nDB_USER_PASSWORD=Changeme1!' },
 };
 
 const PROVIDERS: Record<string, { label: string; cli: string; install: string; login: string; settings: Row[] }> = {
@@ -57,40 +57,42 @@ function table(rows: Row[]): string {
   return rows.map(([name, description, value]) => `| \`${name}\` | ${description} |${value ? ` \`${value}\` |` : ''}`).join('\n');
 }
 
-export function buildWindowsReadme({ projectName, provider, database, dbMode, withSeed }: ReadmeOptions): string {
-  const db = DATABASES[database];
-  const llm = PROVIDERS[provider];
-  const isMongo = database === 'mongodb';
-  const entity = isMongo ? '컬렉션' : '테이블';
-  const entityDir = isMongo ? 'collections' : 'tables';
-  const mappingFile = isMongo ? 'collection-mapping.md' : 'table-mapping.md';
+interface Schema { entity: string; entityDir: string; mappingFile: string }
 
-  const settings: Row[] = [
+const MONGO_SCHEMA: Schema = { entity: '컬렉션', entityDir: 'collections', mappingFile: 'collection-mapping.md' };
+const SQL_SCHEMA: Schema = { entity: '테이블', entityDir: 'tables', mappingFile: 'table-mapping.md' };
+
+function settingRows(provider: string, database: string, { mappingFile }: Schema): Row[] {
+  return [
     ['PORT', '서버 포트', '3111'],
     ['DB_HOST', 'DB 호스트', 'localhost'],
-    ['DB_PORT', 'DB 포트', db.port],
+    ['DB_PORT', 'DB 포트', DATABASES[database].port],
     database === 'oracle' ? ['DB_SERVICE_NAME', 'Oracle 서비스명', '—'] : ['DB_DATABASE', '데이터베이스명', '—'],
     ['DB_USER_NAME', 'DB 계정', '—'],
     ['DB_USER_PASSWORD', 'DB 비밀번호', '—'],
     ...(database === 'mysql' ? [
       ['DB_ALLOW_PUBLIC_KEY_RETRIEVAL', '다른 컴퓨터의 MySQL 8 에 TLS 없이 접속하려면 true. 비밀번호가 샐 수 있으니 믿을 수 있는 네트워크에서만', '(선택)'],
     ] as Row[] : []),
-    [isMongo ? 'COLLECTION_MAPPING_FILE' : 'TABLE_MAPPING_FILE', '자연어 키워드 매핑 파일', `./${mappingFile}`],
-    ...llm.settings,
+    [database === 'mongodb' ? 'COLLECTION_MAPPING_FILE' : 'TABLE_MAPPING_FILE', '자연어 키워드 매핑 파일', `./${mappingFile}`],
+    ...PROVIDERS[provider].settings,
   ];
+}
 
-  const endpoints: Row[] = [
+function endpointRows(database: string, { entity }: Schema): Row[] {
+  return [
     ['POST /chat', '질문을 LLM 에 보내고 답을 스트리밍 (SSE)'],
     ['POST /chat/cancel', '진행 중인 LLM 프로세스 중단'],
     ['POST /db-query', '쿼리를 직접 실행 (테스트용)'],
-    ...(isMongo ? [['POST /db-aggregate', 'aggregate pipeline 을 직접 실행 (테스트용)']] as Row[] : []),
+    ...(database === 'mongodb' ? [['POST /db-aggregate', 'aggregate pipeline 을 직접 실행 (테스트용)']] as Row[] : []),
     ['POST /db-export', '엑셀 내보내기용 전체 조회'],
     ['GET /meta', '스키마 인덱스의 마지막 갱신 시각'],
     ['GET /meta/table-info', `${entity} 목록 (화면의 모달용)`],
     ['GET /meta/erd', 'ERD (화면의 모달용)'],
   ];
+}
 
-  const files: Row[] = [
+function fileRows({ entity, entityDir, mappingFile }: Schema): Row[] {
+  return [
     ['server.ts', '서버'],
     ['public\\index.html', '채팅 화면'],
     ['scripts\\extract-schema.ts', 'DB 에서 스키마 추출'],
@@ -101,8 +103,10 @@ export function buildWindowsReadme({ projectName, provider, database, dbMode, wi
     [entityDir, `${entity}별 상세 (자동 생성)`],
     ['.env.example', '환경변수 예시'],
   ];
+}
 
-  const dockerGuide = dbMode === 'docker' ? `
+function dockerGuide(database: string, withSeed: boolean, { entity }: Schema): string {
+  return `
 ### Docker 로 만든 DB
 
 [Docker Desktop](https://docs.docker.com/desktop/setup/install/windows-install/) 을 켠 뒤 DB 를 띄웁니다. 처음에는 준비에 몇 분 걸릴 수 있습니다.
@@ -114,11 +118,17 @@ docker compose -f docker/docker-compose.yml up -d
 \`.env\` 의 계정은 \`docker\\docker-compose.yml\` 에 있는 값입니다.
 
 \`\`\`env
-${db.dockerAccount}
+${DATABASES[database].dockerAccount}
 \`\`\`
 
 새 DB 는 비어 있습니다. ${entity}을 만든 뒤 스키마 인덱스를 생성하세요.
-${withSeed ? '\n> `npm run seed` 는 Windows 에서 아직 동작하지 않습니다. 샘플 데이터 대신 직접 만든 데이터를 넣으세요.\n' : ''}` : '';
+${withSeed ? '\n> `npm run seed` 는 Windows 에서 아직 동작하지 않습니다. 샘플 데이터 대신 직접 만든 데이터를 넣으세요.\n' : ''}`;
+}
+
+export function buildWindowsReadme({ projectName, provider, database, dbMode, withSeed }: ReadmeOptions): string {
+  const db = DATABASES[database];
+  const llm = PROVIDERS[provider];
+  const schema = database === 'mongodb' ? MONGO_SCHEMA : SQL_SCHEMA;
 
   return `# ${projectName}
 
@@ -134,7 +144,7 @@ ${llm.install}
 # 설치가 끝나면 PowerShell 창을 새로 열고
 ${llm.login}
 \`\`\`
-${dockerGuide}
+${dbMode === 'docker' ? dockerGuide(database, withSeed, schema) : ''}
 ## 빠른 시작
 
 PowerShell 에서 이 폴더로 이동해 차례로 실행합니다. 패키지는 프로젝트를 만들 때 설치됐습니다.
@@ -149,8 +159,6 @@ npm.cmd start             # http://localhost:3111 (끝낼 때는 Ctrl+C)
 \`npm.cmd run schema\` 는 AI 모델과 업데이트 범위를 차례로 묻습니다. 둘 다 Enter 를 눌러 기본값을 고르면 됩니다. 테이블 수에 따라 몇 분 걸릴 수 있습니다.
 
 PowerShell 의 기본 실행 정책은 \`npm\` 을 막습니다. \`npm.cmd\` 로 실행하면 정책을 바꾸지 않아도 됩니다.
-
-서버는 스키마 인덱스를 시작할 때만 읽습니다. \`npm.cmd run schema\` 를 다시 실행했으면 서버도 다시 시작하세요.
 
 ### .bat 파일로 실행
 
@@ -169,19 +177,19 @@ PowerShell 의 기본 실행 정책은 \`npm\` 을 막습니다. \`npm.cmd\` 로
 
 | 변수명 | 설명 | 기본값 |
 |--------|------|--------|
-${table(settings)}
+${table(settingRows(provider, database, schema))}
 
 ## API 엔드포인트
 
 | 엔드포인트 | 설명 |
 |-----------|------|
-${table(endpoints)}
+${table(endpointRows(database, schema))}
 
 ## 주요 파일
 
 | 파일 | 설명 |
 |------|------|
-${table(files)}
+${table(fileRows(schema))}
 
 ## 문제 해결
 

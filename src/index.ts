@@ -2221,7 +2221,7 @@ async function main(): Promise<void> {
   await updatePackageName(targetDir, projectName);
 
   // Windows 전용 template 은 Windows 실기 검증을 거친 완성본이다. 템플릿이 이미 제공하는 파일
-  // (README.md · install.bat · start.bat · scripts/*.ts) 을 스캐폴더가 Mac 기준 결과물로 덮어쓰면
+  // (install.bat · start.bat · scripts/*.ts) 을 스캐폴더가 Mac 기준 결과물로 덮어쓰면
   // 검증된 Windows 대응이 사라진다 → Windows template 사용 시 템플릿 파일은 보존한다.
   // (mac fallback 으로 떨어진 경우와 Mac 은 기존 동작 유지)
   const isWindowsTemplate = templateDir === path.join(TEMPLATES_DIR, 'windows', combo);
@@ -2252,9 +2252,9 @@ async function main(): Promise<void> {
   await addErdToPackageScripts(targetDir);
 
   // README.md 생성
-  if (isWindowsTemplate && !templateHas('README.md')) {
+  if (isWindowsTemplate) {
     await writeFile(path.join(targetDir, 'README.md'), buildWindowsReadme({ projectName, provider, database, dbMode, withSeed }));
-  } else if (!isWindowsTemplate) {
+  } else {
     await generateReadme(targetDir, projectName, provider, database, dbMode, withSeed, pm, true);
   }
 

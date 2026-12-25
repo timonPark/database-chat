@@ -9,12 +9,12 @@ If this is your first time, start with ["Getting started on Windows" in the READ
 | Item | Requirement |
 |------|------|
 | Windows | Windows 11. Windows 10 has not been checked |
-| Node.js | 20.19 or later. On 18, the server of a MongoDB app does not start |
+| Node.js | 20.19 or later. On 18, the server of a MongoDB project does not start |
 | Terminal | PowerShell or Command Prompt (cmd) |
 | LLM CLI | One of Claude, Codex, or Antigravity (`agy`) |
 | Docker Desktop | Only if you run the DB in Docker. That mode has not been checked on Windows |
 
-The app does not need WSL. For Docker Desktop's own requirements, see the [official page](https://docs.docker.com/desktop/setup/install/windows-install/).
+WSL is not needed. For Docker Desktop's own requirements, see the [official page](https://docs.docker.com/desktop/setup/install/windows-install/).
 
 ## 2. PowerShell execution policy
 
@@ -57,13 +57,13 @@ irm https://antigravity.google/cli/install.ps1 | iex
 
 Log in with your subscription account. API keys are not used.
 
-The app looks for the CLI in this order:
+The generated project looks for the CLI in this order:
 
 1. The path set in `.env`
 2. `PATH`
 3. The standard install location
 
-If you installed it somewhere else, set the path without quotes in the `.env` of the generated app. Set only the one for your LLM.
+If you installed it somewhere else, set the path without quotes in the `.env` of the project. Set only the one for your LLM.
 
 ```env
 CLAUDE_CLI_PATH=C:\Users\<user>\.local\bin\claude.exe
@@ -73,7 +73,7 @@ AGY_CLI_PATH=C:\Users\<user>\AppData\Local\agy\bin\agy.exe
 
 Change the model with `CLAUDE_MODEL`, `CODEX_MODEL`, or `GEMINI_MODEL` in `.env`.
 
-## 4. The .bat files in the generated app
+## 4. The .bat files in the generated project
 
 Double-click them in File Explorer, or run them in PowerShell as `.\schema.bat`.
 
@@ -84,7 +84,7 @@ Double-click them in File Explorer, or run them in PowerShell as `.\schema.bat`.
 | `start.bat` | Starts the server |
 | `erd.bat` | Builds the ERD. Run it after `schema.bat` |
 
-Packages are installed when the project is created. Fill in `.env`, then run `schema.bat` and `start.bat` in that order. The server reads the schema index only at startup, so restart it after rebuilding the schema.
+Packages are installed when the project is created. Fill in `.env`, then run `schema.bat` and `start.bat` in that order.
 
 ## 5. Using the create-database-chat command (optional)
 
@@ -115,7 +115,7 @@ Run `npm.cmd` instead ([section 2](#2-powershell-execution-policy)).
 Make sure you logged in with the Windows account that runs the server, then run the login command in section 3 again.
 
 ### The server stops at startup with a TypeError from `webidl-conversions`
-This happens when `node --version` is below 20.19. Upgrade Node.js.
+This happens when a MongoDB project runs on Node.js 18. Upgrade Node.js to 20.19 or later.
 
 ### `npm run seed` fails
 It does not work on Windows yet ([#70](https://github.com/timonPark/database-chat/issues/70)).

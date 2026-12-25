@@ -155,7 +155,7 @@ npm.cmd run build
 node dist/index.js my-app
 ```
 
-Answer the prompts and the `my-app` folder is created with its packages installed. For the DB connection mode we recommend "기존 DB 연동" (connect to an existing DB). If you choose Docker, answer "No" to sample data (see the limitations below).
+Answer the prompts and the `my-app` folder is created with its packages installed. At the last question, which offers to run the setup automatically, answer "No" and go on to step 3. Run the `npm` commands shown on screen as `npm.cmd`. For the DB connection mode we recommend "기존 DB 연동" (connect to an existing DB). If you choose Docker, answer "No" to sample data (see the limitations below).
 
 **3. Configure and run.**
 
@@ -187,6 +187,8 @@ If something goes wrong, see the [Windows Setup Guide](./WINDOWS_SETUP.md).
 When creating a project you choose between **"Create a new DB with Docker"** and **"Connect to an existing DB"**. Validation status differs — see the tables below.
 
 ### Docker-new-DB mode (verified)
+
+> This mode has not been checked on Windows.
 
 > **Purpose**: quick trial. Sample data is loaded in one shot so you can see how the app works end-to-end without preparing your own database. Not intended for production use.
 

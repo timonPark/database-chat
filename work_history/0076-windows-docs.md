@@ -90,3 +90,27 @@ README 를 그대로 따라 해 보고 고친 것: `npm.cmd run schema`(와 `sch
   - `.bat`, codex-mongodb: 앱 생성 → `schema.bat` 23개 → `start.bat`(HTTP 200) → 채팅 답 200. 337초. 문서 3건을 달라는 질문에 8건을 보였다(이 이슈는 서버와 프롬프트를 바꾸지 않았다. 이유는 확인하지 않음).
   - 막혀야 성공인 것: Restricted 에서 `npm --version` 은 막혔다.
 - 확인하지 못함: Windows 10, Docker 방식(이 PC 에 Docker 없음), Gemini 로 끝까지 따라 하기, 새 PC 에서 CLI 설치 명령 실행(주소는 200).
+
+### 2026-12-25 18:00 after 1. 테스트·검사와 검토
+
+첫 커밋 24f25e23ade51db509212d40c1a6d4579852762f 뒤 독립 검토를 맡겨 결과를 기다리는 중.
+사용자: "좀 진행중인 단계를 명확하게 말해"
+단계가 끝나지 않음.
+
+### 2026-12-25 18:05 after 1. 테스트·검사와 검토
+
+독립 검토: Claude Code 서브에이전트(claude-opus-5-6), 약 3분, 대상 24f25e23ade51db509212d40c1a6d4579852762f. 지적 9개: 적합 8개 가운데 7개 반영, 1개(8번)는 범위 밖이라 PR 확인에서 알림. 9번은 일부만 적합이라 그만큼 반영.
+
+| 지적한 도구 | 곳 | 내용 | 판정 | 확인한 것 / 부적합 이유 |
+|---|---|---|---|---|
+| Claude Code | `src/windows-readme.ts`, `WINDOWS_SETUP` 두 벌, before 6 기록 | "서버는 스키마 인덱스를 시작할 때만 읽는다"가 틀림 | 적합, 반영 | `server.ts` 15개 모두 질문마다 `buildSystemPrompt()` 를 부르고, claude-mysql 의 그 함수는 `index.md` 와 매핑 파일을 다시 읽는다. 문장을 지웠다. before 6 의 그 줄은 틀린 기록이다 |
+| Claude Code | `README` 두 벌 | 마지막 자동 실행 질문의 답과 화면의 `npm` 명령 안내가 없음 | 적합, 반영 | `src/index.ts` 의 `main()` 끝. 따라 하기에서 PowerShell 은 Yes, `.bat` 은 No 로 답했고 둘 다 됐다 |
+| Claude Code | `README` 두 벌 | "Docker 새 DB 모드 (검증 완료)" 표가 Windows 절과 부딪침 | 적합, 반영 | Docker 표에 Windows 는 확인하지 않았다고 적음. 기존 DB 표는 두었다: `docs/test-cases/results/` 에 Windows 15개 조합의 결과가 있다 |
+| Claude Code | `WINDOWS_SETUP` 두 벌 | TypeError 의 원인을 "20.19 보다 낮으면"이라고 함 | 적합, 반영 | 18.20.8 에는 `ArrayBuffer.prototype.resizable` 이 없고 20.19.0 에는 있다. "Node.js 18"로 고침 |
+| Claude Code | `src/windows-readme.ts` | 함수가 길다 | 적합, 반영 | 표 셋과 Docker 안내를 함수로 나눔 |
+| Claude Code | `src/index.ts`, 스펙 7절 | 템플릿에 README 가 없는데 있는지 봄. 주석과 스펙이 낡음 | 적합, 반영 | 조건을 줄이고 주석과 스펙을 고침 |
+| Claude Code | `src/windows-readme.ts` Docker 안내 | MySQL·MSSQL 에 `DB_DATABASE` 안내가 없음 | 적합, 반영 | 시험을 더함. 그 값을 지우면 `mysql DB_DATABASE` 로 실패하는 것을 봄 |
+| Claude Code | `generate-schema.ts` 15개, 루트 `package.json` | Node 하한이 18 로 남음 | 사실, 범위 밖 | PR 확인에서 알림 |
+| Claude Code | 새 문서의 "앱" | 용어집은 Scaffolded Project 에 "App" 을 피하라고 함 | 일부 적합, 반영 | `WINDOWS_SETUP` 에서 만들어진 폴더를 가리킨 곳을 "프로젝트"로 고침. "채팅 앱"은 제품을 설명하는 말이라 둠 |
+
+반영 뒤 다시 돌림: 시험 20, 21, 105 통과(건너뜀 0), `scripts/check.sh` 와 `templates` 15개 통과, Mac 45개 1067 파일 같음.

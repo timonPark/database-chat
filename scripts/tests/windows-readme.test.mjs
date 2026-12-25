@@ -54,7 +54,7 @@ test('Docker 방식이면 컨테이너를 띄우는 명령과 docker-compose.yml
     assert.match(readme, /docker compose -f docker\/docker-compose\.yml up -d/);
     const compose = fs.readFileSync(path.join(ROOT, 'docker', database, 'docker-compose.yml'), 'utf8');
     const account = Object.fromEntries([...readme.matchAll(/^(DB_\w+)=(.*)$/gm)].map(([, name, value]) => [name, value]));
-    for (const name of ['DB_USER_NAME', 'DB_USER_PASSWORD']) assert.ok(account[name], `${database} ${name}`);
+    for (const name of [database === 'oracle' ? 'DB_SERVICE_NAME' : 'DB_DATABASE', 'DB_USER_NAME', 'DB_USER_PASSWORD']) assert.ok(account[name], `${database} ${name}`);
     assert.ok(compose.includes(account.DB_USER_PASSWORD), database);
   }
 });

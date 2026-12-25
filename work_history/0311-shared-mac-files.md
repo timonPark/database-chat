@@ -100,3 +100,12 @@ GitHub 프로젝트가 `없음` 이라 진행 표시는 건너뛰었다. #220 �
 | Claude Code | README | 한 조합만 달라야 할 때 어떻게 하는지 없다 | 적합, 반영 | 공유 폴더에서 빼서 쓰던 템플릿마다 둔다고 적었다 |
 
 반영한 뒤 `scripts/check.sh`, `check.sh templates`(Mac 15개), `check.test.sh` 20, `compose-template` 8, `dev-servers` 10, `select-into` 186, `mysql-file-write` 78, `mongo-sensitive-fields` 21, `mysql-auth` 36 이 통과했다. `gemini-install` 은 15 통과, Windows 전용 6 건너뜀. 60개 비교도 다시 같다.
+
+### 2026-12-25 18:04 after 1. 뒤에 바뀐 것의 확인
+
+Claude Code 서브에이전트(claude-opus-5-6), 약 3분, 커밋 f210514ea61a86f002c226a4044fcfc015e64511. 코드와 문서에는 지적이 없고 기록에 하나 있다.
+
+| 지적한 도구 | 곳 | 내용 | 판정 | 확인한 것 / 부적합 이유 |
+|---|---|---|---|---|
+| Claude Code | 앞 검증 표의 "셋" | #312 때 바꿀 테스트는 둘이다 | 부적합 | 셋이 맞다: `find-cli.test.mjs`, `windows-mysql-auth.test.mjs`, `windows-mongo-sensitive-fields.test.mjs`(107행이 Windows 템플릿 폴더를 통째로 복사한다). 지적은 마지막 것을 빠뜨렸다 |
+| Claude Code | `scripts/tests/claude-child-env.test.sh` | Windows 템플릿 스크립트에서 이미 실패한다 | 사실, 범위 밖 | `main` f58a4c8 의 복제본에서도 같은 Windows 스크립트 넷이 실패한다. 이 이슈는 그 파일들을 바꾸지 않았다. PR 확인에서 알린다 |

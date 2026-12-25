@@ -145,3 +145,34 @@ Mac 의 DB(10.1.203.224)에 연결되지 않아 흉내 DB 로 준비하던 중�
 - agy 는 기본 모델 `gemini-3.8-flash-medium` 을 이 PC 의 `agy` 가 몰라 `gemini-4-carbon-low` 로 바꿔 돌렸다.
 - 확인하지 못함: 설치 스크립트의 claude·codex, npm 의 claude, WinGet 의 codex·agy 는 설치해 보지 않았다(가짜 파일로만 시험). 진짜 CLI 로 돌린 DB 는 PostgreSQL 뿐이다.
 - 사용자의 DB 에는 쓰지 않았다.
+
+### 2026-12-25 13:42 after 1. 테스트·검사와 검토
+
+사용자가 검토를 기다리는 동안 시연을 부탁해, 평소 Chrome 의 새 창에 Claude 앱 셋(고치기 전 / 고친 뒤 / 어디에도 없음)을 나란히 띄워 보였다. 사용자: 네 확인했어요. 창과 서버는 닫았다. PR 을 머지하라는 승인은 아니다(아직 PR 이 없다).
+
+단계가 끝나지 않음.
+
+### 2026-12-25 13:52 after 1. 검토
+
+- 도구: Claude Code 서브에이전트(새 컨텍스트), Claude Opus 5.6(`claude-opus-5-6`), 8분 14초. 검토한 커밋 `1eedf7e`. 지적 5건.
+
+### 2026-12-25 13:52 after 1. 리뷰 검증과 반영
+
+| 지적한 도구 | 곳 | 내용 | 판정 | 확인한 것 / 부적합 이유 |
+|---|---|---|---|---|
+| 서브에이전트 | `find-cli.ts` `wrappedFile` | 이름만 같은 다른 프로그램의 `.cmd` 래퍼가 PATH 앞에 있으면 그것을 실행한다(예전 코드는 건너뜀) | 적합, 고침 | 테스트로 재현: claude·codex·agy 셋 다 실패를 본 뒤 고침 |
+| 서브에이전트 | `find-cli.ts` codex 의 위치 | WinGet 이 `Links` 를 못 만들면 codex 를 못 찾는다. `Packages` 안의 파일 이름이 다르다 | 적합, 고침 | winget-pkgs 의 `OpenAI.Codex` 0.180.0 매니페스트에서 이름 둘을 확인. 테스트 2개의 실패를 본 뒤 후보에 넣고 스펙에 적음. 진짜로 설치해 보지는 않음 |
+| 서브에이전트 | `find-cli.ts` 경로 변수 | 상대 경로를 적으면 다른 폴더에서 CLI 를 띄우는 서버가 못 찾는다 | 적합, 고침 | 테스트로 재현: 셋 다 실패를 본 뒤 `path.resolve` 로 고침 |
+| 서브에이전트 | 이 기록의 FEAT 1 | `.ts` 36개의 줄 수가 다르다 | 적합, 여기서 바로잡음 | `git diff --numstat --merge-base origin/main`(`find-cli.ts` 제외): 36개, 231줄 더하고 1000줄 뺌. 앞의 "227줄, 996줄"은 틀림 |
+| 서브에이전트 | #312 | 새 공통 파일 `find-cli.ts` 가 #312 의 "만들 것"에 없다 | 사실, 범위 밖 | PR 확인에서 알린다 |
+
+더한 테스트 9개 가운데 8개는 고치기 전에 실패하는 것을 봤다. 처음부터 통과한 "claude: npm 의 예전 판(cli.js)도 찾는다"는 구현에서 `cli.js` 를 잠시 빼서 실패를 보고, 복사해 둔 파일로 되돌렸다(`cmp` 같음).
+
+반영한 뒤 다시 돌린 것(2026-12-25, 건너뛴 테스트 없음):
+- `scripts/check.sh` 통과, `scripts/check.sh templates` 통과. `find-cli` 59, `windows-bat` 105, `windows-mongo-sensitive-fields` 27, `select-into` 186, `mysql-file-write` 39, `gemini-install` 21, `line-endings` 3 모두 통과.
+- 진짜 CLI 채팅: 평소 PATH, PATH 에 없음, `.env` 경로 세 상황에서 claude·codex·agy 모두 조회됨. 어디에도 없으면 셋 다 새 안내. codex 의 건수는 돌릴 때마다 다르다(20건 또는 3건).
+- codex 스키마 생성: `.env` 에 경로가 없으면 안내와 종료 코드 1, 있으면 생성됨.
+
+### 2026-12-25 13:56 after 1. 반영 뒤 테스트 케이스
+
+`docs/test-cases/run-cases.mjs --db postgresql` 을 고친 `find-cli.ts` 로 다시 돌림(2026-12-25, PATH 에 CLI 없음): claude, codex, agy 앱 모두 26개 통과, REVIEW 0, FAIL 0.

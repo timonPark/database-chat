@@ -70,7 +70,7 @@ Windows 에서 npm 전역 설치 CLI 는 `.cmd` 셈(shim) 형태로 PATH 에 등
 | `codex` | `%LOCALAPPDATA%\Programs\OpenAI\Codex\bin\codex.exe` | `OpenAI.Codex` | `%APPDATA%\npm\codex.cmd` ★ |
 | `agy` | `%LOCALAPPDATA%\agy\bin\agy.exe` ★ | `Google.AntigravityCLI` | — |
 
-WinGet 은 `%LOCALAPPDATA%\Microsoft\WinGet\Links` 에 이름을 만들고, 만들지 못하면 `...\WinGet\Packages\<패키지 ID>_Microsoft.Winget.Source_8wekyb3d8bbwe` 폴더를 PATH 에 넣는다. 이 확인을 한 PC 의 `claude` 가 뒤의 경우였다.
+WinGet 은 `%LOCALAPPDATA%\Microsoft\WinGet\Links` 에 이름을 만들고, 만들지 못하면 `...\WinGet\Packages\<패키지 ID>_Microsoft.Winget.Source_8wekyb3d8bbwe` 폴더를 PATH 에 넣는다. 이 확인을 한 PC 의 `claude` 가 뒤의 경우였다. `codex` 는 `Packages` 폴더 안의 이름이 `codex-x86_64-pc-windows-msvc.exe`(ARM 은 `codex-aarch64-pc-windows-msvc.exe`)라 PATH 의 `codex.exe` 로는 찾지 못한다. 그래서 `find-cli.ts` 가 그 이름도 본다.
 
 ### 영향
 설치한 뒤 터미널을 다시 열지 않았거나 PATH 에 넣지 않는 옵션으로 설치하면, 설치돼 있는데도 앱이 CLI 를 찾지 못한다.
@@ -82,7 +82,7 @@ CLI 를 띄우는 곳은 모두 `scripts/find-cli.ts` 의 `findCli('<이름>')` 
 2. PATH 의 폴더 차례대로, 폴더마다 `.exe` → `.cmd`
 3. 위 표의 표준 설치 위치
 
-`.cmd` 는 안에서 `%*` 앞에 적힌 파일을 꺼내 실행하고, 그것이 `.js` 면 지금의 node 로 실행한다. 래퍼 안의 폴더 표기는 npm 버전에 따라 `%~dp0` 와 `%dp0%` 두 가지다. 어디에도 없으면 이름을 그대로 실행해 `ENOENT` 를 받고, `chatErrorMessage()` (채팅) · `scriptErrorMessage()` (스키마 · ERD) 로 설치 방법을 알린다.
+`.cmd` 는 안에서 `%*` 앞에 적힌 파일을 꺼내 실행하고, 그것이 `.js` 면 지금의 node 로 실행한다. 래퍼 안의 폴더 표기는 npm 버전에 따라 `%~dp0` 와 `%dp0%` 두 가지다. PATH 와 표준 위치의 래퍼는 꺼낸 파일이 그 CLI 의 것일 때만 쓴다(이름만 같은 다른 프로그램의 래퍼를 거른다). `.env` 로 지정한 래퍼는 그대로 쓴다. 어디에도 없으면 이름을 그대로 실행해 `ENOENT` 를 받고, `chatErrorMessage()` (채팅) · `scriptErrorMessage()` (스키마 · ERD) 로 설치 방법을 알린다.
 
 `.env` 의 경로는 따옴표 없이 적는다. dotenv 는 큰따옴표 안의 `\n` 과 `\r` 을 줄바꿈으로 바꿔 `"C:\...\npm\codex.cmd"` 같은 경로를 망가뜨린다.
 

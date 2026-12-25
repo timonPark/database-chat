@@ -24,7 +24,8 @@ const CLIS = {
   codex: {
     variable: 'CODEX_CLI_PATH',
     install: 'irm https://chatgpt.com/codex/install.ps1 | iex',
-    locations: ['Local/Programs/OpenAI/Codex/bin/codex.exe', `${WINGET}/Links/codex.exe`],
+    locations: ['Local/Programs/OpenAI/Codex/bin/codex.exe', `${WINGET}/Links/codex.exe`,
+      `${WINGET}/Packages/OpenAI.Codex_Microsoft.Winget.Source_8wekyb3d8bbwe/codex-x86_64-pc-windows-msvc.exe`, `${WINGET}/Packages/OpenAI.Codex_Microsoft.Winget.Source_8wekyb3d8bbwe/codex-aarch64-pc-windows-msvc.exe`],
     npmTarget: 'node_modules/@openai/codex/bin/codex.js',
   },
   agy: {
@@ -133,6 +134,21 @@ describe('LLM CLI 찾기', { skip: SKIP }, () => {
       assert.deepEqual(cli.findCli(name, envWith({ PATH: path.join(home, 'npm') })), commandFor(file));
     });
 
+    test(`${name}: 이름만 같은 다른 프로그램의 래퍼는 건너뛰고, ${variable} 로 지정하면 쓴다`, () => {
+      const other = put('editor/resources/app/out/cli.js');
+      put('editor/Editor.exe');
+      const wrapper = put(`editor/bin/${name}.cmd`, '@echo off\r\n"%~dp0..\\Editor.exe" "%~dp0..\\resources\\app\\out\\cli.js" %*\r\n');
+      const file = put(`tools/${name}.exe`);
+      const env = envWith({ PATH: `${path.dirname(wrapper)};${path.dirname(file)}` });
+      assert.deepEqual(cli.findCli(name, env), commandFor(file));
+      assert.deepEqual(cli.findCli(name, { ...env, [variable]: wrapper }), commandFor(other));
+    });
+
+    test(`${name}: ${variable} 에 적은 상대 경로를 절대 경로로 바꾼다`, () => {
+      const file = put('mine/cli.exe'); // 서버는 다른 폴더에서 CLI 를 실행한다
+      assert.deepEqual(cli.findCli(name, envWith({ [variable]: 'mine\\cli.exe' })), commandFor(file));
+    });
+
     test(`${name}: 어디에도 없으면 이름을 그대로 돌려주고, 안내에 설치 방법과 ${variable} 를 적는다`, () => {
       assert.deepEqual(cli.findCli(name, envWith()), { cmd: name, prefixArgs: [] });
       const missing = Object.assign(new Error('spawn ENOENT'), { code: 'ENOENT' });
@@ -161,6 +177,11 @@ describe('LLM CLI 찾기', { skip: SKIP }, () => {
     const js = put('npm/node_modules/@openai/codex/bin/codex.js');
     put('npm/codex.cmd', '@node  "%~dp0\\node_modules\\@openai\\codex\\bin\\codex.js" %*\r\n');
     assert.deepEqual(cli.findCli('codex', envWith({ PATH: path.join(home, 'npm') })), commandFor(js));
+  });
+
+  test('claude: npm 의 예전 판(cli.js)도 찾는다', () => {
+    const js = putNpmShim('npm', 'claude', 'node_modules/@anthropic-ai/claude-code/cli.js');
+    assert.deepEqual(cli.findCli('claude', envWith({ PATH: path.join(home, 'npm') })), commandFor(js));
   });
 
   test('채팅의 안내는 정해진 문구다', () => {

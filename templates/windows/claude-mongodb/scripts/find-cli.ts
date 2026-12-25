@@ -6,7 +6,13 @@ import { parse } from 'dotenv';
 
 export type CliName = 'claude' | 'codex' | 'agy';
 export interface CliCommand { cmd: string; prefixArgs: string[] }
-interface CliInfo { label: string; pathVariable: string; install: string; locations: string[] }
+interface CliInfo {
+  label: string;
+  pathVariable: string;
+  install: string;
+  wrapped: RegExp; // .cmd 래퍼가 실행하는 이 CLI 의 파일. 이름만 같은 다른 프로그램의 래퍼를 거른다
+  locations: string[];
+}
 
 const WINGET = '%LOCALAPPDATA%\\Microsoft\\WinGet';
 const CLIS: Record<CliName, CliInfo> = {
@@ -14,6 +20,7 @@ const CLIS: Record<CliName, CliInfo> = {
     label: 'Claude CLI',
     pathVariable: 'CLAUDE_CLI_PATH',
     install: 'irm https://claude.ai/install.ps1 | iex',
+    wrapped: /\\claude\.exe$|\\claude-code\\cli\.js$/i,
     locations: [
       '%USERPROFILE%\\.local\\bin\\claude.exe',
       `${WINGET}\\Links\\claude.exe`,
@@ -25,9 +32,12 @@ const CLIS: Record<CliName, CliInfo> = {
     label: 'Codex CLI',
     pathVariable: 'CODEX_CLI_PATH',
     install: 'irm https://chatgpt.com/codex/install.ps1 | iex',
+    wrapped: /\\codex\.(exe|js)$/i,
     locations: [
       '%LOCALAPPDATA%\\Programs\\OpenAI\\Codex\\bin\\codex.exe',
       `${WINGET}\\Links\\codex.exe`,
+      `${WINGET}\\Packages\\OpenAI.Codex_Microsoft.Winget.Source_8wekyb3d8bbwe\\codex-x86_64-pc-windows-msvc.exe`,
+      `${WINGET}\\Packages\\OpenAI.Codex_Microsoft.Winget.Source_8wekyb3d8bbwe\\codex-aarch64-pc-windows-msvc.exe`,
       '%APPDATA%\\npm\\codex.cmd',
     ],
   },
@@ -35,6 +45,7 @@ const CLIS: Record<CliName, CliInfo> = {
     label: 'Antigravity CLI(agy)',
     pathVariable: 'AGY_CLI_PATH',
     install: 'irm https://antigravity.google/cli/install.ps1 | iex',
+    wrapped: /\\agy\.exe$/i,
     locations: [
       '%LOCALAPPDATA%\\agy\\bin\\agy.exe',
       `${WINGET}\\Links\\agy.exe`,
@@ -60,11 +71,14 @@ function wrappedFile(wrapper: string, env: NodeJS.ProcessEnv): string {
   return path.resolve(dir, expandVariables(target, env));
 }
 
-function toCommand(file: string, env: NodeJS.ProcessEnv): CliCommand | undefined {
+function toCommand(file: string, env: NodeJS.ProcessEnv, wrapped = /./): CliCommand | undefined {
   if (!isFile(file)) return undefined;
   if (/\.exe$/i.test(file)) return { cmd: file, prefixArgs: [] };
   if (/\.[cm]?js$/i.test(file)) return { cmd: process.execPath, prefixArgs: [file] };
-  if (/\.(cmd|bat)$/i.test(file)) return toCommand(wrappedFile(file, env), env);
+  if (/\.(cmd|bat)$/i.test(file)) {
+    const target = wrappedFile(file, env);
+    return wrapped.test(target) ? toCommand(target, env) : undefined;
+  }
   return undefined;
 }
 
@@ -81,15 +95,15 @@ const filesOnPath = (name: CliName, env: NodeJS.ProcessEnv): string[] =>
     .flatMap((dir) => [path.join(dir, `${name}.exe`), path.join(dir, `${name}.cmd`)]);
 
 export function findCli(name: CliName, env: NodeJS.ProcessEnv = process.env): CliCommand {
-  const { pathVariable, locations } = CLIS[name];
+  const { pathVariable, locations, wrapped } = CLIS[name];
   const configured = configuredPath(pathVariable, env);
-  const candidates = [
-    ...(configured ? [configured, `${configured}.exe`, `${configured}.cmd`] : []),
-    ...filesOnPath(name, env),
-    ...locations.map((location) => expandVariables(location, env)),
-  ];
-  for (const candidate of candidates) {
-    const command = toCommand(candidate, env);
+  // 서버는 다른 폴더에서 CLI 를 실행하므로 상대 경로는 여기서 절대 경로로 바꾼다
+  for (const file of configured ? [configured, `${configured}.exe`, `${configured}.cmd`] : []) {
+    const command = toCommand(path.resolve(file), env);
+    if (command) return command;
+  }
+  for (const file of [...filesOnPath(name, env), ...locations.map((location) => expandVariables(location, env))]) {
+    const command = toCommand(file, env, wrapped);
     if (command) return command;
   }
   // 이름 그대로 실행하면 spawn 이 ENOENT 를 내고, 아래 안내가 나간다

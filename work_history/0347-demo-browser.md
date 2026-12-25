@@ -7,12 +7,13 @@
 | 이슈 카테고리 | DOCS |
 | 시작 시간 | 2026-12-25 12:46 |
 | 완료 시간 | |
-| PR | |
+| PR | https://github.com/timonPark/database-chat/pull/349 |
 
 ## 중단
 
 | 중단 시간 | 중단 사유 | 재개 시간 |
 |---|---|---|
+| 2026-12-25 12:51 | PR 확인 대기 | |
 
 ## 이력
 
@@ -70,3 +71,7 @@ Windows 11, Node v26.15.0. `scripts/check.sh` 통과(첫 질문과 실행 권한
 
 새 서브에이전트(claude-opus-5-6, 33441ms)가 b1abab51c54dab8bb4828a93d3c5a45b7abb8e67 과 fbbb2b7f6dd66c3704bd90570c54b05962038171 의 차이를 읽었다. `CLAUDE.md` 에는 지적 없음. 여섯 상황에 "시연은 아니지만 창이 보이는 확인"을 더한 일곱 상황의 답도 모두 맞았다. 지적 1건(낮음)은 기록의 문장이고 적합이다.
 - 바로잡음: 앞 표의 "멈춘 것은 고정이었다"는 틀렸다. #299 에서 사용자가 멈춘 것은 임시 프로필로 띄워 화면 위에 고정한 Chrome 이다.
+
+### 2026-12-25 12:51 after 2. 커밋 · 푸시 · PR
+
+PR https://github.com/timonPark/database-chat/pull/349 (라벨 `DOCS`, `risk:low`). 바뀐 파일이 워크플로의 `paths` 에 들지 않아 CI 는 돌지 않는다.

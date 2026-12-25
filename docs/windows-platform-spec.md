@@ -16,7 +16,7 @@ Windows 에서만 나타나는 플랫폼 특성과 그에 맞춰 코드에 반�
 
 ## 0. Mac 템플릿 → Windows 템플릿 변환 델타 (요약)
 
-`templates/mac/claude-mongodb` 와 `templates/windows/claude-mongodb` 는 **같은 아키텍처** (LLM 은 쿼리 JSON 만 출력, 서버가 실행) 를 쓴다. OS 때문에 달라야 하는 것은 아래 6개 지점뿐. 단, Mac 에 먼저 들어간 기능 (채팅 세션 · Export #245, 비즈니스 정의 #279) 은 아직 Windows 에 전파되지 않아 실제 파일에는 그만큼의 차이가 더 있다. 다른 조합 (LLM · DB) 의 Windows 템플릿을 만들 때는 해당 Mac 템플릿에 이 6개 델타만 그대로 얹으면 된다. 두 OS 가 함께 쓰는 파일은 `templates/shared/all/`, Windows 화면과 `find-cli.ts` 는 `templates/shared/windows/` 에 있어 만들 때 합쳐지므로, 해당 Mac 템플릿 폴더 (`templates/mac/<llm>-<db>/`) 와, 그 `server.ts` 가 쓰는 Mac 전용 공유 파일 `templates/shared/mac/common/scripts/history-db.ts` 를 복사해 시작한다. 공유 폴더에 있는 파일을 템플릿에도 두면 프로젝트가 만들어지지 않는다.
+`templates/mac/claude-mongodb` 와 `templates/windows/claude-mongodb` 는 **같은 아키텍처** (LLM 은 쿼리 JSON 만 출력, 서버가 실행) 를 쓴다. OS 때문에 달라야 하는 것은 아래 6개 지점뿐. 단, Mac 에 먼저 들어간 기능 (채팅 세션 · Export #245, 비즈니스 정의 #279) 은 아직 Windows 에 전파되지 않아 실제 파일에는 그만큼의 차이가 더 있다. 다른 조합 (LLM · DB) 의 Windows 템플릿을 만들 때는 해당 Mac 템플릿에 이 6개 델타만 그대로 얹으면 된다. 두 OS 가 함께 쓰는 파일은 `templates/shared/all/`, Windows 만의 `find-cli.ts` 와 화면 두 벌 (`sql/public/index.html`, `mongodb/public/index.html`) 은 `templates/shared/windows/` 에 있어 만들 때 합쳐진다. 그래서 해당 Mac 템플릿 폴더 (`templates/mac/<llm>-<db>/`) 를 복사하고, 그 `server.ts` 가 쓰는 파일 가운데 `templates/shared/mac/` 에만 있는 것 (지금은 `common/scripts/history-db.ts`) 을 `scripts/` 에 더해 시작한다. 공유 폴더에 있는 파일을 템플릿에도 두면 프로젝트가 만들어지지 않는다.
 
 | # | 항목 | Mac | Windows | 자세히 |
 |---|---|---|---|---|

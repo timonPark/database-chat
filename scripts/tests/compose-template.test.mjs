@@ -62,13 +62,19 @@ test('조합에 맞는 공유 폴더만 합친다', () => {
   assert.deepEqual(fs.readdirSync(inApp('probe')).sort(), ['all', 'claude', 'common', 'mysql', 'sql']);
 });
 
-test('화면의 제품 이름을 조합에 맞게 채운다', () => {
-  assert.equal(scaffold('darwin', 'gemini', 'mongodb').status, 0);
-  const screen = fs.readFileSync(inApp('public/index.html'), 'utf8');
-  assert.match(screen, /<title>Gemini Mongo Chat<\/title>/);
-  assert.match(screen, /<h1>Gemini Mongo Chat<\/h1>/);
-  assert.doesNotMatch(screen, /PRODUCT_NAME/);
-});
+for (const [platform, provider, database, name] of [
+  ['darwin', 'gemini', 'mongodb', 'Gemini Mongo Chat'],
+  ['win32', 'codex', 'mssql', 'Codex MSSQL Chat'],
+  ['win32', 'gemini', 'mongodb', 'Gemini Mongo Chat'],
+]) {
+  test(`화면의 제품 이름을 조합에 맞게 채운다: ${platform} ${provider}-${database}`, () => {
+    assert.equal(scaffold(platform, provider, database).status, 0);
+    const screen = fs.readFileSync(inApp('public/index.html'), 'utf8');
+    assert.ok(screen.includes(`<title>${name}</title>`));
+    assert.ok(screen.includes(`<h1>${name}</h1>`));
+    assert.doesNotMatch(screen, /PRODUCT_NAME/);
+  });
+}
 
 test('Finder 가 만든 .DS_Store 는 겹쳐도 막지 않고 가져오지 않는다', () => {
   write('templates/shared/mac/common/.DS_Store', '');

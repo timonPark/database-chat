@@ -95,3 +95,20 @@ Windows 11, Node v26.15.0. 바꾸기 전은 앞의 "바꾸기 전 결과"다.
 - `npm pack --dry-run` 목록에 `templates/shared/` 파일 12개가 있다.
 - 실제 Windows: 새로 만든 claude-postgresql 과 claude-mongodb 에서 `npm run schema`(테이블 15개, 컬렉션 23개)를 돌리고 서버를 띄웠다. 창을 숨긴 Chrome 의 화면에 "배우 5명만 보여줘", "영화 5편만 보여줘"를 넣어 둘 다 5건이 나왔고 화면 오류가 없었다. 제목은 `Claude PostgreSQL Chat`, `Claude Mongo Chat` 이다. DB 는 사용자의 시험 DB(조회만)다. 플랜의 claude-mysql 은 사용자 DB 의 비밀번호가 저장소에 없어 바꿨다. SQL 12개의 화면은 같은 파일이다.
 - 확인용 스크립트가 화면이 열리기 전에 입력해 한 번 헛돌아 고쳐 다시 돌렸다.
+
+### 2026-12-25 22:57 after 1. 독립 검토와 반영
+
+검토: Claude Code 서브에이전트(claude-opus-5-6), 227초, 커밋 5f7f99093c24597dd6ec1157169db0028e1f315c. 지적 7개(중간 1, 낮음 6)이고 코드 버그는 없다. 반영 4, 사용자에게 여쭐 것 1, 범위 밖 2(그중 하나는 기록만 바로잡음). 검토도 30개 조합을 따로 합쳐(533개 파일) `origin/main` 과 같은 것을 봤다.
+
+| 지적한 도구 | 곳 | 내용 | 판정 | 확인한 것 / 부적합 이유 |
+|---|---|---|---|---|
+| Claude Code | `CLAUDE.md` "Mac과 Windows" | `shared/all` 의 파일을 고치면 두 OS 가 함께 바뀌는데, 어느 PC 에서 하고 확인을 어떻게 하는지 규칙이 없다 | 적합, 반영하지 않음 | 규칙을 정하는 것은 사용자다. PR 확인에서 여쭌다 |
+| Claude Code | `docs/windows-platform-spec.md` 0절 | 화면이 두 벌이라는 말이 없다(1부 3번에서 짐작) | 적합, 반영 | 두 경로를 적었다 |
+| Claude Code | `scripts/tests/claude-child-env.test.sh` | Windows 템플릿의 파일을 직접 복사하는 넷째 테스트다 | 사실, 범위 밖 | before 6 과 커밋의 "셋"은 이 이슈가 고친 테스트의 수이고, 직접 읽는 것은 이것까지 넷이다. `find-cli.ts` 없이 스크립트만 복사해 `origin/main` 에서도 실패한다. #311 의 PR 확인에서 이미 알렸다 |
+| Claude Code | 같은 0절의 `history-db.ts` | #245 가 이 파일을 옮기면 안내가 틀린다(놓을 자리도 없음) | 적합, 반영 | "`templates/shared/mac/` 에만 있는 것(지금은 …)을 `scripts/` 에" 로 고쳤다 |
+| Claude Code | #245, #279 본문 | 템플릿마다 화면과 `history-db.ts` 를 둔다고 적혀 있다 | 사실, 범위 밖 | #245 의 체크리스트에서 봤다. PR 확인에서 알린다 |
+| Claude Code | `find-cli.test.mjs` | "모든 템플릿에서 같다"는 이제 실패할 수 없다 | 적합, 반영 | "15개 템플릿에 모두 들어간다"로 바꿨다. 파일 이름을 잠시 바꾸니 이 테스트가 실패했다 |
+| Claude Code | `compose-template.test.mjs` | Windows 화면의 제품 이름을 보는 테스트가 없다 | 적합, 반영 | Windows 의 SQL 과 MongoDB 를 하나씩 더했다. 두 화면의 `<h1>` 자리표시를 잠시 바꾸니 더한 둘이 실패했다(10개 중 8 통과, 2 실패) |
+
+깨뜨린 파일은 복사본으로 되돌리고 `cmp` 로 같은 것을 봤다. 되돌린 뒤 `compose-template` 10 통과(8 에서 2 늘어남), `find-cli` 62 통과, `scripts/check.sh` 통과.
+단계가 끝나지 않음. `scripts/check.sh templates` 를 다시 돌리는 중이고, 뒤에 바뀐 것의 확인이 남았다.

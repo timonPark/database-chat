@@ -43,11 +43,11 @@ echo.
 echo   [2/5] Claude CLI 확인...
 where claude >nul: 2>nul:
 if %ERRORLEVEL% neq 0 (
-  echo [!] Claude CLI 가 설치되어 있지 않습니다.
+  echo [!] Claude CLI 를 PATH 에서 찾지 못했습니다.
   rem
-  echo     npm install -g @anthropic-ai/claude-code 로 설치하거나
-  rem
-  echo     https://docs.anthropic.com/claude-code 를 참고하세요.
+  echo     설치하지 않았으면 PowerShell 에서 아래 명령으로 설치하고, claude 를 실행해 로그인하세요.
+  echo       irm https://claude.ai/install.ps1 ^| iex
+  echo     이미 설치했으면 그대로 진행하세요. 앱은 표준 설치 위치에서도 찾습니다.
 ) else (
   for /f "tokens=*" %%v in ('claude --version 2^>nul') do echo [v] Claude CLI %%v
 )

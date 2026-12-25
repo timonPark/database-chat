@@ -10,6 +10,7 @@ import { fileURLToPath } from 'url';
 import { loadAllSchemas } from './scripts/load-schema-index.js';
 import { analyzeSql } from './scripts/sql-analyze.js';
 import { buildColumnsFromSql, isSensitiveColumn } from './scripts/build-columns.js';
+import { chatErrorMessage, findCli } from './scripts/find-cli.js';
 
 // ── 환경 변수 ──────────────────────────────────────────────────────────────────
 
@@ -231,33 +232,6 @@ function validateSql(sqlStr: string): void {
 const ts: () => string = () => new Date().toTimeString().slice(0, 8);
 const DB_TIMEOUT_MS: number = 30_000;
 const DB_TIMEOUT_MSG: string = 'DB 응답시간 초과 Max 30초';
-
-// Windows: agy 는 .cmd 래퍼로 설치되며 shell:false 로는 .cmd 를 실행할 수 없다 (ENOENT).
-// 래퍼 안의 agy.exe 경로를 환경변수까지 풀어 절대 경로로 실행한다. 래퍼 형식은 설치 방식마다 다르다:
-//   자체 설치 (WindowsApps\agy.cmd) : @"%LOCALAPPDATA%\agy\bin\agy.exe" %*
-//   npm 전역 설치                    : "%dp0%\node_modules\...\agy.exe" %*
-function resolveAgyBin(): string {
-  const envPath = process.env.AGY_CLI_PATH?.trim();
-  if (envPath) {
-    try { execSync(`"${envPath}" --version`, { stdio: 'ignore' }); return envPath; } catch { /* fallback */ }
-  }
-  try {
-    const shims = execSync('where agy.cmd', { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] })
-      .trim().split(/\r?\n/);
-    for (const shim of shims) {
-      const shimDir = path.dirname(shim.trim());
-      const m = fs.readFileSync(shim.trim(), 'utf-8').match(/"?([^"\r\n]*?agy\.exe)"?/i);
-      if (!m) continue;
-      const exePath = m[1]
-        .replace(/^@/, '')
-        .replace(/%~dp0|%dp0%/gi, `${shimDir}\\`)
-        .replace(/%([^%]+)%/g, (whole: string, name: string) => process.env[name] ?? whole);
-      const resolved = path.resolve(shimDir, exePath);
-      if (fs.existsSync(resolved)) return resolved;
-    }
-  } catch { /* fallback */ }
-  return 'agy';
-}
 
 function isTimeoutError(err: unknown): boolean {
   return (err as { errorNum?: number }).errorNum === 1013;
@@ -532,10 +506,12 @@ app.post('/chat', (req: Request<object, object, ChatBody>, res: Response) => {
   // - --dangerously-skip-permissions 를 반드시 넣지 말 것 (이 flag 가 도구 자동 승인이므로 정반대).
   // - --output-format stream-json: 최종 응답을 result 이벤트 (result.response) 로 받는다.
   // - --print-timeout: 응답 대기 시간 제한.
-  // shell: false — Windows .cmd shim 우회 (resolveAgyBin 이 .exe 절대경로를 반환)
+  // shell: false — Windows .cmd shim 우회 (findCli 가 실제 실행 파일의 경로를 돌려준다)
+  const agy = findCli('agy');
   const child: ChildProcess = spawn(
-    resolveAgyBin(),
+    agy.cmd,
     [
+      ...agy.prefixArgs,
       '-p', buildGeminiPrompt(message.trim(), limit),
       '--output-format', 'stream-json',
       '--model', GEMINI_MODEL,
@@ -638,7 +614,7 @@ app.post('/chat', (req: Request<object, object, ChatBody>, res: Response) => {
   });
 
   child.on('error', (err: NodeJS.ErrnoException) => {
-    send('error', err.code === 'ENOENT' ? 'Antigravity CLI(agy)가 설치되어 있지 않습니다.' : err.message);
+    send('error', chatErrorMessage('agy', err));
     res.write('data: [DONE]\n\n');
     res.end();
   });

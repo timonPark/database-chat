@@ -80,7 +80,7 @@ codex login
 **Environment variables (optional):**
 ```powershell
 $env:CODEX_MODEL = "gpt-5.6-luna"
-# The CLI path is found from codex.cmd on PATH. If that fails, set CODEX_CLI_PATH.
+# The CLI is found on PATH or in its standard install folder. If that fails, set CODEX_CLI_PATH.
 ```
 
 **Check version:**

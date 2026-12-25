@@ -32,7 +32,7 @@ const GEMINI_MODEL: string          = process.env.GEMINI_MODEL?.trim() || 'gemin
 const GEMINI_PRINT_TIMEOUT: string  = process.env.GEMINI_PRINT_TIMEOUT?.trim() || '5m';
 ```
 
-CLI 경로는 `resolveAgyCli()`가 `[process.env.AGY_CLI_PATH, 'agy', '/opt/homebrew/bin/agy']` 순으로 찾아 `--version`이 성공하는 첫 항목을 씁니다.
+CLI 경로는 `resolveAgyCli()`가 `[process.env.AGY_CLI_PATH, 'agy', '/opt/homebrew/bin/agy']` 순으로 찾아 `--version`이 성공하는 첫 항목을 씁니다. Windows 템플릿은 `AGY_CLI_PATH` → PATH → 표준 설치 위치 순서로 찾습니다 ([Windows 플랫폼 스펙](../../docs/windows-platform-spec.md) 1절).
 
 ## 인증 관련 트러블슈팅
 

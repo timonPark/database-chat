@@ -37,7 +37,7 @@ const CODEX_MODEL: string = process.env.CODEX_MODEL?.trim() || 'gpt-5.6-luna';
 
 Codex CLI는 macOS에서 ChatGPT 데스크톱 앱 번들 안에 설치되는 경우가 많아 PATH에 노출되지 않을 수 있습니다. GUI 앱만 설치한 사용자를 위해 폴백 경로를 코드에 하드코딩해 두었지만, 앱 업데이트로 위치가 바뀔 수 있습니다. 최근 앱은 `/Applications/ChatGPT.app/Contents/Resources/codex-cli/bin/codex`에 있으므로 PATH에 `codex`가 없으면 이 변수로 지정하세요.
 
-Windows 템플릿은 다르게 찾습니다: PATH의 `codex.cmd`에서 `codex.js` 경로를 읽어 `node`로 실행합니다 (`resolveCodexCommand()`).
+Windows 템플릿은 다르게 찾습니다: `CODEX_CLI_PATH` → PATH → 표준 설치 위치 순서입니다 ([Windows 플랫폼 스펙](../../docs/windows-platform-spec.md) 1절).
 
 ## 인증 관련 트러블슈팅
 

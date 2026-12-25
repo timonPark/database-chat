@@ -21,7 +21,8 @@
 import 'dotenv/config';
 import fs from 'fs';
 import path from 'path';
-import { spawnSync, execSync } from 'child_process';
+import { spawnSync } from 'child_process';
+import { findCli, scriptErrorMessage } from './find-cli.js';
 
 const COLLECTIONS_DIR: string = path.resolve('collections');
 const INDEX_FILE: string = path.resolve('index.md');
@@ -35,22 +36,6 @@ const CLAUDE_CHILD_ENV: NodeJS.ProcessEnv = (() => {
   for (const key of ['DB_HOST', 'DB_PORT', 'DB_DATABASE', 'DB_USER_NAME', 'DB_USER_PASSWORD']) delete env[key];
   return env;
 })();
-
-// Windows: npm 전역 설치 claude 는 .cmd shim 이라 shell:false 로 직접 실행 불가 (ENOENT).
-// shim 안의 claude.exe 상대 경로를 파싱해 절대 경로로 실행 (windows-platform-spec §1).
-function resolveClaudeBin(): string {
-  try {
-    const shims = execSync('where claude.cmd', { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] })
-      .trim().split(/\r?\n/);
-    for (const shim of shims) {
-      const m = fs.readFileSync(shim.trim(), 'utf-8').match(/%~?dp0%?\\([^\s"]+claude\.exe)/i);
-      if (!m) continue;
-      const resolved = path.resolve(path.dirname(shim.trim()), m[1]);
-      if (fs.existsSync(resolved)) return resolved;
-    }
-  } catch { /* fallback */ }
-  return 'claude';
-}
 
 if (!fs.existsSync(COLLECTIONS_DIR)) {
   console.error(`collections/ 디렉토리가 없습니다: ${COLLECTIONS_DIR}`);
@@ -268,7 +253,9 @@ MAPPING_EOF
 const promptSize: number = prompt.length;
 console.error(`LLM enrichment 호출 (모델: ${MODEL}, 프롬프트 ${(promptSize / 1024).toFixed(1)}KB)...`);
 
-const result = spawnSync(resolveClaudeBin(), [
+const claude = findCli('claude');
+const result = spawnSync(claude.cmd, [
+  ...claude.prefixArgs,
   '-p',
   '--model', MODEL,
   '--allowedTools', 'Bash',
@@ -284,7 +271,7 @@ const result = spawnSync(resolveClaudeBin(), [
 });
 
 if (result.error) {
-  console.error(`Claude CLI 실행 오류: ${result.error.message}`);
+  console.error(`Claude CLI 실행 오류: ${scriptErrorMessage('claude', result.error)}`);
   console.error('Skeleton 파일은 남아있습니다. 나중에 다시 실행하면 enrichment 재시도.');
   process.exit(0);
 }

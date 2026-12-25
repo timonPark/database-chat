@@ -21,7 +21,8 @@
 import 'dotenv/config';
 import fs from 'fs';
 import path from 'path';
-import { spawn, execSync } from 'child_process';
+import { spawn } from 'child_process';
+import { findCli, scriptErrorMessage } from './find-cli.js';
 
 const COLLECTIONS_DIR: string = path.resolve('collections');
 const INDEX_FILE: string = path.resolve('index.md');
@@ -36,31 +37,6 @@ const CODEX_CHILD_ENV: NodeJS.ProcessEnv = (() => {
   for (const key of ['DB_HOST', 'DB_PORT', 'DB_DATABASE', 'DB_USER_NAME', 'DB_USER_PASSWORD']) delete env[key];
   return env;
 })();
-
-interface CodexCommand { cmd: string; prefixArgs: string[] }
-
-// Windows: codex.cmd shim 은 `node <npm>\node_modules\@openai\codex\bin\codex.js` 를 실행하는 래퍼다.
-// shell:true 로 .cmd 를 띄우면 공백 포함 경로(사용자명 · %TEMP%)가 깨지므로,
-// shim 에서 codex.js 경로를 찾아 현재 node 로 직접 실행한다 (shell:false).
-function resolveCodexCommand(): CodexCommand {
-  const envPath = process.env.CODEX_CLI_PATH?.trim();
-  if (envPath && fs.existsSync(envPath)) {
-    return /\.js$/i.test(envPath)
-      ? { cmd: process.execPath, prefixArgs: [envPath] }
-      : { cmd: envPath, prefixArgs: [] };
-  }
-  try {
-    const shims = execSync('where codex.cmd', { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] })
-      .trim().split(/\r?\n/);
-    for (const shim of shims) {
-      const m = fs.readFileSync(shim.trim(), 'utf-8').match(/%~?dp0%?\\([^\s"]+codex\.js)/i);
-      if (!m) continue;
-      const codexJs = path.resolve(path.dirname(shim.trim()), m[1]);
-      if (fs.existsSync(codexJs)) return { cmd: process.execPath, prefixArgs: [codexJs] };
-    }
-  } catch { /* fallback */ }
-  return { cmd: 'codex', prefixArgs: [] };
-}
 
 if (!fs.existsSync(COLLECTIONS_DIR)) {
   console.error(`collections/ 디렉토리가 없습니다: ${COLLECTIONS_DIR}`);
@@ -272,7 +248,7 @@ console.error(`LLM enrichment 호출 (모델: ${MODEL}, 프롬프트 ${(promptSi
 
 // 프롬프트는 stdin 으로 전달 — 수십 KB 프롬프트를 인자로 넘기면 Windows 커맨드라인
 // 길이 제한(ENAMETOOLONG)에 걸린다. Codex 의 상세 로그는 실패 시에만 보여준다.
-const codex: CodexCommand = resolveCodexCommand();
+const codex = findCli('codex');
 const exitCode: number | null = await new Promise<number | null>((resolve) => {
   const child = spawn(codex.cmd, [
     ...codex.prefixArgs,
@@ -285,7 +261,7 @@ const exitCode: number | null = await new Promise<number | null>((resolve) => {
   child.stdout.on('data', (d: Buffer) => { log += d; });
   child.stderr.on('data', (d: Buffer) => { log += d; });
   child.on('error', (err: NodeJS.ErrnoException) => {
-    console.error(`Codex CLI 실행 오류: ${err.code === 'ENOENT' ? 'codex CLI 를 찾을 수 없습니다 (npm install -g @openai/codex)' : err.message}`);
+    console.error(`Codex CLI 실행 오류: ${scriptErrorMessage('codex', err)}`);
     resolve(null);
   });
   child.on('close', (code: number | null) => {

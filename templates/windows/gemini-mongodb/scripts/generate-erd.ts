@@ -17,7 +17,8 @@
 import 'dotenv/config';
 import fs from 'fs';
 import path from 'path';
-import { spawnSync, execSync } from 'child_process';
+import { spawnSync } from 'child_process';
+import { findCli, scriptErrorMessage } from './find-cli.js';
 
 const INDEX_FILE: string = path.resolve('index.md');
 const MAPPING_FILE: string = path.resolve('collection-mapping.md');
@@ -34,33 +35,6 @@ const AGY_CHILD_ENV: NodeJS.ProcessEnv = (() => {
   for (const key of ['DB_HOST', 'DB_PORT', 'DB_DATABASE', 'DB_USER_NAME', 'DB_USER_PASSWORD']) delete env[key];
   return env;
 })();
-
-// Windows: agy 는 .cmd 래퍼로 설치되며 shell:false 로는 .cmd 를 실행할 수 없다 (ENOENT).
-// 래퍼 안의 agy.exe 경로를 환경변수까지 풀어 절대 경로로 실행한다. 래퍼 형식은 설치 방식마다 다르다:
-//   자체 설치 (WindowsApps\agy.cmd) : @"%LOCALAPPDATA%\agy\bin\agy.exe" %*
-//   npm 전역 설치                    : "%dp0%\node_modules\...\agy.exe" %*
-function resolveAgyBin(): string {
-  const envPath = process.env.AGY_CLI_PATH?.trim();
-  if (envPath) {
-    try { execSync(`"${envPath}" --version`, { stdio: 'ignore' }); return envPath; } catch { /* fallback */ }
-  }
-  try {
-    const shims = execSync('where agy.cmd', { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] })
-      .trim().split(/\r?\n/);
-    for (const shim of shims) {
-      const shimDir = path.dirname(shim.trim());
-      const m = fs.readFileSync(shim.trim(), 'utf-8').match(/"?([^"\r\n]*?agy\.exe)"?/i);
-      if (!m) continue;
-      const exePath = m[1]
-        .replace(/^@/, '')
-        .replace(/%~dp0|%dp0%/gi, `${shimDir}\\`)
-        .replace(/%([^%]+)%/g, (whole: string, name: string) => process.env[name] ?? whole);
-      const resolved = path.resolve(shimDir, exePath);
-      if (fs.existsSync(resolved)) return resolved;
-    }
-  } catch { /* fallback */ }
-  return 'agy';
-}
 
 // 응답에서 Mermaid 본문을 꺼낸다: 표시 사이 → ```mermaid 펜스 → erDiagram 으로 시작하는 줄 순서로 시도.
 function extractErd(text: string): string | null {
@@ -180,7 +154,9 @@ console.error(`agy CLI 호출 (모델: ${MODEL})... 인덱스 ${(indexContent.le
 // agy 는 프롬프트를 -p 인자로 받는다 (generate-schema.ts 와 동일한 호출 방식).
 // 응답 텍스트를 이 프로세스가 파싱해 erd.mmd 로 저장한다 — 모델이 셸 · 경로로 파일을 쓰지 않으므로
 // Windows 경로 · 인코딩 문제가 생기지 않는다.
-const result = spawnSync(resolveAgyBin(), [
+const agy = findCli('agy');
+const result = spawnSync(agy.cmd, [
+  ...agy.prefixArgs,
   '-p', prompt,
   '--dangerously-skip-permissions',
   '--output-format', 'text',
@@ -194,10 +170,7 @@ const result = spawnSync(resolveAgyBin(), [
 });
 
 if (result.error) {
-  const reason = (result.error as NodeJS.ErrnoException).code === 'ENOENT'
-    ? 'agy CLI 를 찾을 수 없습니다 (install.bat 안내 참고)'
-    : result.error.message;
-  console.error(`agy CLI 실행 오류: ${reason}`);
+  console.error(`agy CLI 실행 오류: ${scriptErrorMessage('agy', result.error)}`);
   process.exit(1);
 }
 if (result.status !== 0) {

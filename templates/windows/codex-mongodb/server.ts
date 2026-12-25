@@ -11,6 +11,7 @@ import { fileURLToPath } from 'url';
 import { loadAllSchemas } from './scripts/load-schema-index.js';
 import { analyzePipeline } from './scripts/pipeline-analyze.js';
 import { buildColumnsFromQuery, buildColumnsFromPipeline, isSensitiveField, stripSensitiveFields } from './scripts/build-columns.js';
+import { chatErrorMessage, findCli } from './scripts/find-cli.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -225,31 +226,6 @@ const ts: () => string = () => new Date().toTimeString().slice(0, 8);
 
 const DB_TIMEOUT_MS: number = 30_000;
 const DB_TIMEOUT_MSG: string = 'DB 응답시간 초과 Max 30초';
-
-interface CodexCommand { cmd: string; prefixArgs: string[] }
-
-// Windows: codex.cmd shim 은 `node <npm>\node_modules\@openai\codex\bin\codex.js` 를 실행하는 래퍼다.
-// shell:true 로 .cmd 를 띄우면 공백 포함 경로(사용자명 · %TEMP%)가 깨지므로,
-// shim 에서 codex.js 경로를 찾아 현재 node 로 직접 실행한다 (shell:false).
-function resolveCodexCommand(): CodexCommand {
-  const envPath = process.env.CODEX_CLI_PATH?.trim();
-  if (envPath && fs.existsSync(envPath)) {
-    return /\.js$/i.test(envPath)
-      ? { cmd: process.execPath, prefixArgs: [envPath] }
-      : { cmd: envPath, prefixArgs: [] };
-  }
-  try {
-    const shims = execSync('where codex.cmd', { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] })
-      .trim().split(/\r?\n/);
-    for (const shim of shims) {
-      const m = fs.readFileSync(shim.trim(), 'utf-8').match(/%~?dp0%?\\([^\s"]+codex\.js)/i);
-      if (!m) continue;
-      const codexJs = path.resolve(path.dirname(shim.trim()), m[1]);
-      if (fs.existsSync(codexJs)) return { cmd: process.execPath, prefixArgs: [codexJs] };
-    }
-  } catch { /* fallback */ }
-  return { cmd: 'codex', prefixArgs: [] };
-}
 
 function isTimeoutError(err: unknown): boolean {
   return (err as { code?: number }).code === 50; // MongoDB MaxTimeMSExpired
@@ -789,7 +765,7 @@ app.post('/chat', (req: Request<object, object, ChatBody>, res: Response) => {
   ];
 
   // 프롬프트는 stdin 으로 전달 — 인자로 넘기면 Windows 커맨드라인 길이 제한에 걸린다.
-  const codex: CodexCommand = resolveCodexCommand();
+  const codex = findCli('codex');
   const child: ChildProcess = spawn(codex.cmd, [...codex.prefixArgs, ...codexArgs],
     { stdio: ['pipe', 'pipe', 'pipe'], env: CODEX_CHILD_ENV, cwd: CLI_WORKDIR, shell: false });
   child.stdin!.end(prompt);
@@ -904,7 +880,7 @@ app.post('/chat', (req: Request<object, object, ChatBody>, res: Response) => {
   });
 
   child.on('error', (err: NodeJS.ErrnoException) => {
-    send('error', err.code === 'ENOENT' ? 'Codex CLI가 설치되어 있지 않습니다.' : err.message);
+    send('error', chatErrorMessage('codex', err));
     res.write('data: [DONE]\n\n');
     res.end();
   });

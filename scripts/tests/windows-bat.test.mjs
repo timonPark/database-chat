@@ -13,9 +13,9 @@ const TEMPLATES = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..
 const NOT_WINDOWS = process.platform !== 'win32' && 'cmd 는 Windows 에만 있다';
 const CLI = { claude: 'claude', codex: 'codex', gemini: 'agy' };
 const CLI_MISSING = {
-  claude: 'Claude CLI 가 설치되어 있지 않습니다.',
-  codex: 'OpenAI Codex CLI 가 설치되어 있지 않습니다.',
-  gemini: 'Antigravity CLI (agy) 가 설치되어 있지 않습니다.',
+  claude: ['Claude CLI 를 PATH 에서 찾지 못했습니다.', 'irm https://claude.ai/install.ps1 | iex'],
+  codex: ['OpenAI Codex CLI 를 PATH 에서 찾지 못했습니다.', 'irm https://chatgpt.com/codex/install.ps1 | iex'],
+  gemini: ['Antigravity CLI (agy) 를 PATH 에서 찾지 못했습니다.', 'irm https://antigravity.google/cli/install.ps1 | iex'],
 };
 const INSTALLED = ['node_modules/', 'tables/', 'collections/', 'index.md'];
 const WORK = fs.mkdtempSync(path.join(os.tmpdir(), 'windows-bat-'));
@@ -73,7 +73,7 @@ for (const { name: combo } of combos) {
     const dir = projectFrom(combo, ['.env']);
     const result = runBat(dir, 'install.bat', fakeCommands('without-cli', ['node', 'npm']));
     assertInstalled(result);
-    assert.ok(result.stdout.includes(CLI_MISSING[provider]), result.stdout);
+    for (const line of CLI_MISSING[provider]) assert.ok(result.stdout.includes(line), result.stdout);
     assert.equal(fs.readFileSync(path.join(dir, '.env'), 'utf8'), 'KEEP=1\r\n');
   });
 

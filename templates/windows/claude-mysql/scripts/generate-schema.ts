@@ -2,7 +2,8 @@
 import fs from 'fs';
 import path from 'path';
 import readline from 'readline';
-import { spawn, spawnSync, execSync } from 'child_process';
+import { spawn, spawnSync } from 'child_process';
+import { findCli, scriptErrorMessage, type CliCommand } from './find-cli.js';
 
 const DB_DISPLAY_NAME = 'MySQL';
 const DB_ENV_KEY = 'DB_DATABASE';
@@ -34,21 +35,6 @@ const CLAUDE_CHILD_ENV: NodeJS.ProcessEnv = (() => {
   for (const key of ['DB_HOST', 'DB_PORT', DB_ENV_KEY, 'DB_USER_NAME', 'DB_USER_PASSWORD']) delete env[key];
   return env;
 })();
-
-function resolveClaudeBin(): string {
-  if (process.platform !== 'win32') return 'claude';
-  try {
-    const shims = execSync('where claude.cmd', { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] })
-      .trim().split(/\r?\n/);
-    for (const shim of shims) {
-      const m = fs.readFileSync(shim.trim(), 'utf-8').match(/%~?dp0%?\\([^\s"]+claude\.exe)/i);
-      if (!m) continue;
-      const resolved = path.resolve(path.dirname(shim.trim()), m[1]);
-      if (fs.existsSync(resolved)) return resolved;
-    }
-  } catch { /* fallback */ }
-  return 'claude';
-}
 
 function runTsx(script: string, capture: boolean) {
   return spawnSync(`npx --no-install tsx ${script}`, {
@@ -200,11 +186,11 @@ function restoreShortNames(names: string[]): void {
 }
 
 function runBatch(
-  claudeBin: string, model: string, prompt: string, names: string[],
+  claude: CliCommand, model: string, prompt: string, names: string[],
   progress: { done: number; total: number },
 ): Promise<void> {
   return new Promise((resolve, reject) => {
-    const child = spawn(claudeBin, ['-p', '--allowedTools', 'Bash', '--model', model], {
+    const child = spawn(claude.cmd, [...claude.prefixArgs, '-p', '--allowedTools', 'Bash', '--model', model], {
       stdio: ['pipe', 'pipe', 'pipe'],
       env: CLAUDE_CHILD_ENV,
     });
@@ -224,7 +210,7 @@ function runBatch(
     };
     const timer = setInterval(poll, 300);
 
-    child.on('error', (err) => { clearInterval(timer); reject(new Error(`${err.message}\n${log}`)); });
+    child.on('error', (err) => { clearInterval(timer); reject(new Error(`${scriptErrorMessage('claude', err)}\n${log}`)); });
     child.on('close', (code) => {
       clearInterval(timer);
       restoreShortNames(names);
@@ -238,9 +224,9 @@ function runBatch(
   });
 }
 
-function runFinal(claudeBin: string, model: string, prompt: string): Promise<string> {
+function runFinal(claude: CliCommand, model: string, prompt: string): Promise<string> {
   return new Promise((resolve, reject) => {
-    const child = spawn(claudeBin, ['-p', '--allowedTools', 'Bash', '--model', model], {
+    const child = spawn(claude.cmd, [...claude.prefixArgs, '-p', '--allowedTools', 'Bash', '--model', model], {
       stdio: ['pipe', 'pipe', 'pipe'],
       env: CLAUDE_CHILD_ENV,
     });
@@ -248,7 +234,7 @@ function runFinal(claudeBin: string, model: string, prompt: string): Promise<str
     child.stdout.on('data', (d) => { log += d; });
     child.stderr.on('data', (d) => { log += d; });
     child.stdin.end(prompt);
-    child.on('error', (err) => { reject(new Error(`${err.message}\n${log}`)); });
+    child.on('error', (err) => { reject(new Error(`${scriptErrorMessage('claude', err)}\n${log}`)); });
     child.on('close', (code) => {
       if (code === 0) resolve(log);
       else reject(new Error(log));
@@ -343,14 +329,14 @@ async function main(): Promise<void> {
   console.log(`[2/3] 배치 분할: 전체 ${batches.length}개 (배치당 최대 ${BATCH_SIZE}개)\n`);
 
   console.log(`[3/3] LLM 호출 시작 (모델: ${model})`);
-  const claudeBin = resolveClaudeBin();
+  const claude = findCli('claude');
   const progress = { done: 0, total: blocks.length };
   for (let i = 0; i < batches.length; i++) {
     const batch = batches[i];
     console.log(`  ── 배치 ${i + 1}/${batches.length} (${batch.length}개 테이블) ──`);
     const prompt = buildBatchPrompt(dbName, batch.map((b) => b.join('\n')).join('\n'), batch.map(nameOf));
     try {
-      await runBatch(claudeBin, model, prompt, batch.map(nameOf), progress);
+      await runBatch(claude, model, prompt, batch.map(nameOf), progress);
     } catch (err) {
       console.log(`\n배치 ${i + 1} 오류:`);
       console.log((err as Error).message);
@@ -373,7 +359,7 @@ async function main(): Promise<void> {
   let finalLog = '';
   for (let attempt = 1; attempt <= 2; attempt++) {
     try {
-      finalLog = await runFinal(claudeBin, model, buildFinalPrompt(dbName, fullSchema));
+      finalLog = await runFinal(claude, model, buildFinalPrompt(dbName, fullSchema));
     } catch (err) {
       console.log('\n최종 단계 오류:');
       console.log((err as Error).message);

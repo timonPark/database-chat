@@ -17,7 +17,8 @@ export function composeTemplate(template, targetDir) {
 
 function templatesUsing(files) {
   const templates = ['mac', 'windows'].flatMap((os) =>
-    fs.readdirSync(path.join(composer.TEMPLATES_DIR, os)).map((combo) => `${os}/${combo}`));
+    fs.readdirSync(path.join(composer.TEMPLATES_DIR, os), { withFileTypes: true })
+      .filter((entry) => entry.isDirectory()).map((entry) => `${os}/${entry.name}`));
   return templates.filter((template) => composer.templateLayers(...partsOf(template))
     .some((layer) => files.some((file) => file.startsWith(`templates/${layer}/`))));
 }

@@ -83,3 +83,20 @@ GitHub 프로젝트가 `없음` 이라 진행 표시는 건너뛰었다. #220 �
 - `npm pack --dry-run` 목록에 `templates/shared/` 9개와 `dist/compose-template.js` 가 있다.
 - `scripts/dev-servers.sh start claude-mysql` 이 뜨고, 화면의 `<title>` 과 `<h1>` 이 `Claude MySQL Chat` 이다.
 - `templates/windows/` 는 달라지지 않았다.
+
+### 2026-12-25 18:00 after 1. 독립 검토와 반영
+
+검토: Claude Code 서브에이전트(claude-opus-5-6), 약 5분, 커밋 d12de2041f03366c16c7c3143d0e0bd1bac7a042. 지적 7개와 1부에서 짐작한 곳. 이슈의 확인 방법대로 만든 앱에 "테이블 하나를 골라 5건만 보여줘"라고 물어 5건 조회와 세션 저장을 봤다.
+
+| 지적한 도구 | 곳 | 내용 | 판정 | 확인한 것 / 부적합 이유 |
+|---|---|---|---|---|
+| Claude Code | `src/compose-template.ts`, `scripts/compose-template.mjs` | `.DS_Store` 가 겹친 파일이나 템플릿으로 세어진다 | 적합, 반영 | 고치기 전에 "Finder 가 만든 .DS_Store…", "템플릿 옆의 .DS_Store…" 테스트가 실패하는 것을 봤다. 이제 가져오지 않고 폴더만 센다 |
+| Claude Code | `docs/windows-platform-spec.md` 0절 | Mac 폴더만 복사하라는 안내가 틀리게 됐다 | 적합, 반영 | 합친 결과를 받는 명령으로 고쳤다 |
+| Claude Code | `src/compose-template.ts` | 화면 이름을 빠뜨리면 `undefined` 가 나온다 | 부적합 | README 의 추가 순서에 적었고, 지금 있는 조합에서는 일어나지 않는다 |
+| Claude Code | 이 기록 before 6 | #312 때 바꿀 테스트가 둘이 아니라 `find-cli.test.mjs` 까지 셋이다 | 적합, 여기서 바로잡음 | `scripts/tests/find-cli.test.mjs:11` 이 `templates/windows` 를 읽는다 |
+| Claude Code | `scripts/dev-servers.mjs` `checkScaffolded` | #314 가 `server.ts` 를 옮기면 비교할 파일이 없다 | 사실, 범위 밖 | PR 확인에서 알린다 |
+| Claude Code | `src/line-endings.ts` | `.bat` 을 공유 폴더에 두면 CRLF 처리가 빠진다 | 부적합 | #312 가 배치 파일을 범위 밖으로 두었다. 지금 닿지 않는다 |
+| Claude Code | `src/index.ts` | Windows 템플릿이 없을 때 Mac 으로 대신하는 길에 테스트가 없다 | 적합, 반영 | `platform = 'mac'` 을 빼면 더한 테스트가 실패한다 |
+| Claude Code | README | 한 조합만 달라야 할 때 어떻게 하는지 없다 | 적합, 반영 | 공유 폴더에서 빼서 쓰던 템플릿마다 둔다고 적었다 |
+
+반영한 뒤 `scripts/check.sh`, `check.sh templates`(Mac 15개), `check.test.sh` 20, `compose-template` 8, `dev-servers` 10, `select-into` 186, `mysql-file-write` 78, `mongo-sensitive-fields` 21, `mysql-auth` 36 이 통과했다. `gemini-install` 은 15 통과, Windows 전용 6 건너뜀. 60개 비교도 다시 같다.

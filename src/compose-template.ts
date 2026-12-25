@@ -22,11 +22,14 @@ export function templateLayers(platform: Platform, provider: string, database: s
   return [...shared, `${platform}/${provider}-${database}`];
 }
 
-// 템플릿 폴더에서 직접 설치한 node_modules 는 뺀다 (심볼릭 링크 때문에 복사가 실패하거나 설치된 것으로 오판된다)
+// 템플릿 폴더에 git 몰래 남는 것. node_modules 는 심볼릭 링크 때문에 복사가 실패하거나 설치된 것으로 오판되고,
+// Finder 가 만든 .DS_Store 는 여러 폴더에 있어 겹친 파일로 보인다
+const LEFTOVERS = ['node_modules', '.DS_Store'];
+
 async function listFiles(dir: string, relative = ''): Promise<string[]> {
   if (!existsSync(dir)) return [];
   const entries = await readdir(path.join(dir, relative), { withFileTypes: true });
-  const nested = entries.filter((entry) => entry.name !== 'node_modules').map((entry) => {
+  const nested = entries.filter((entry) => !LEFTOVERS.includes(entry.name)).map((entry) => {
     const file = path.join(relative, entry.name);
     return entry.isDirectory() ? listFiles(dir, file) : [file];
   });

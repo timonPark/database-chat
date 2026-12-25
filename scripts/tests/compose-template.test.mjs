@@ -13,7 +13,7 @@ let repo;
 
 beforeEach(() => {
   repo = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'compose-template-')));
-  for (const name of ['package.json', 'src', 'templates', 'seeds', 'docker', 'scripts/tests/scaffold-answers.mjs']) {
+  for (const name of ['package.json', 'src', 'templates', 'seeds', 'docker', 'scripts/compose-template.mjs', 'scripts/tests/scaffold-answers.mjs']) {
     fs.cpSync(path.join(ROOT, name), path.join(repo, name), {
       recursive: true, filter: (source) => path.basename(source) !== 'node_modules',
     });
@@ -68,6 +68,30 @@ test('화면의 제품 이름을 조합에 맞게 채운다', () => {
   assert.match(screen, /<title>Gemini Mongo Chat<\/title>/);
   assert.match(screen, /<h1>Gemini Mongo Chat<\/h1>/);
   assert.doesNotMatch(screen, /PRODUCT_NAME/);
+});
+
+test('Finder 가 만든 .DS_Store 는 겹쳐도 막지 않고 가져오지 않는다', () => {
+  write('templates/shared/mac/common/.DS_Store', '');
+  write('templates/mac/claude-mysql/.DS_Store', '');
+  const { status, output } = scaffold('darwin', 'claude', 'mysql');
+  assert.equal(status, 0, output);
+  assert.equal(fs.existsSync(inApp('.DS_Store')), false);
+});
+
+test('템플릿 옆의 .DS_Store 를 공유 파일을 쓰는 템플릿으로 세지 않는다', () => {
+  write('templates/mac/.DS_Store', '');
+  const input = 'templates/shared/mac/common/scripts/history-db.ts\n';
+  const { stdout } = spawnSync(process.execPath, ['scripts/compose-template.mjs', '--users'], { cwd: repo, input, encoding: 'utf8' });
+  const users = stdout.trim().split('\n');
+  assert.equal(users.length, 15, stdout);
+  assert.ok(users.every((user) => /^templates\/mac\/[a-z]+-[a-z]+$/.test(user)), stdout);
+});
+
+test('Windows 템플릿이 없으면 Mac 의 공유 파일까지 합쳐 만든다', () => {
+  fs.rmSync(path.join(repo, 'templates/windows/claude-mysql'), { recursive: true });
+  const { status, output } = scaffold('win32', 'claude', 'mysql');
+  assert.equal(status, 0, output);
+  assert.equal(fs.existsSync(inApp('scripts/history-db.ts')), true);
 });
 
 test('템플릿 폴더에서 직접 설치한 node_modules 는 가져오지 않는다', () => {

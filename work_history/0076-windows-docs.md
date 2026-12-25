@@ -7,13 +7,14 @@
 | 이슈 카테고리 | DOCS |
 | 시작 시간 | 2026-12-25 14:17 |
 | 완료 시간 | |
-| PR | |
+| PR | https://github.com/timonPark/database-chat/pull/353 |
 
 ## 중단
 
 | 중단 시간 | 중단 사유 | 재개 시간 |
 |---|---|---|
 | 2026-12-25 14:21 | 브레인스토밍 질문의 답 대기 (지원 Windows 버전, install.bat 의 Node 문구) | 2026-12-25 17:36 |
+| 2026-12-25 18:07 | PR 확인 대기 | |
 
 ## 이력
 
@@ -118,3 +119,11 @@ README 를 그대로 따라 해 보고 고친 것: `npm.cmd run schema`(와 `sch
 ### 2026-12-25 18:06 after 1. 테스트·검사와 검토
 
 뒤에 바뀐 것의 확인: Claude Code 서브에이전트(claude-opus-5-6), 대상 24f25e23ade51db509212d40c1a6d4579852762f..7f0a62fdb9519ba47a0611008deb6b45b4a9a94b. 지적 1개(낮음), 적합, 반영: "앱"을 고치며 `WINDOWS_SETUP` 두 벌의 WSL 문장에서 한정어가 빠져 Docker Desktop 에도 필요 없다고 읽혔다. "만들어진 프로젝트에는"을 넣었다. 반영 뒤 `scripts/check.sh` 통과.
+
+### 2026-12-25 18:07 after 1. 테스트·검사와 검토
+
+마지막 확인: Claude Code 서브에이전트(claude-opus-5-6), 약 20초, 대상 7f0a62fdb9519ba47a0611008deb6b45b4a9a94b..2793ab24387a7714a29e5522336a36693be8fead. 지적 없음.
+
+### 2026-12-25 18:07 after 2. 커밋 · 푸시 · PR
+
+PR: https://github.com/timonPark/database-chat/pull/353 (라벨 `risk:low`: 파급 범위 하나)

@@ -163,7 +163,7 @@ Windows 특성은 아니지만 Windows 템플릿에도 동일 적용. `spawn` �
 
 | 후처리 함수 | 생성/복사 파일 |
 |---|---|
-| `generateReadme()` | `README.md` (bash 코드블록 · `cp` 안내) |
+| `generateReadme()` | `README.md` (bash 코드블록 · `cp` 안내). Windows 템플릿은 `src/windows-readme.ts` 의 `buildWindowsReadme()` 가 만든다 |
 | `generateInstallScripts()` | `install.sh` · `install.bat` |
 | `generateStartScripts()` | `start.sh` · `start.bat` |
 | `generateSchemaScript()` | seeds → `extract-schema.ts` · `generate-index.ts` · `generate-schema-prompt.md`, `generate-schema.sh` 생성 |
@@ -179,7 +179,7 @@ Windows 템플릿은 Windows 실기 검증을 거친 완성본인데, 후처리�
 
 ### 규칙
 - Windows 템플릿(`templates/windows/<combo>/`) 을 사용한 경우 (`isWindowsTemplate`), **템플릿에 이미 있는 파일은 후처리가 덮어쓰지 않는다.**
-  - `README.md` · `install.bat` · `start.bat` 이 템플릿에 있으면 해당 생성 함수를 건너뛴다 (`templateHas()`).
+  - `install.bat` · `start.bat` 이 템플릿에 있으면 해당 생성 함수를 건너뛴다 (`templateHas()`).
   - seeds 파일 복사는 `copySeedFile(src, dest, keepExisting)` 를 사용 — `keepExisting` 이면 기존 파일 보존.
 - mac fallback (Windows 템플릿이 아직 없는 combo) 과 Mac 은 기존 동작 그대로 유지한다.
 - 플랫폼 판단은 스캐폴더가 **어느 템플릿 폴더를 골랐는지**로 한다 (템플릿 파일 내부 분기 금지 원칙과 동일).
@@ -194,7 +194,7 @@ Windows 플랫폼을 모의한 스캐폴딩 결과물을 템플릿과 diff:
 node --import ./win.mjs dist/index.js <combo>     # 대화형 선택 진행
 diff -rq templates/windows/<combo> <combo> | grep -v node_modules
 ```
-허용되는 차이는 `_gitignore → .gitignore`, `package.json` 의 `name`, seeds 에서 추가된 공용 파일(템플릿에 없던 것)뿐. 그 외 `differ` 가 나오면 후처리가 템플릿을 덮어쓴 것.
+허용되는 차이는 `_gitignore → .gitignore`, `package.json` 의 `name`, 스캐폴더가 만드는 `README.md`, seeds 에서 추가된 공용 파일(템플릿에 없던 것)뿐. 그 외 `differ` 가 나오면 후처리가 템플릿을 덮어쓴 것.
 
 Mac 회귀 확인: 수정 전/후 스캐폴더로 각각 생성한 결과물을 `diff -r -x node_modules -x package-lock.json` 해서 동일해야 한다.
 

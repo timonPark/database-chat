@@ -37,9 +37,9 @@ $ npx create-database-chat my-app
 
 ### 요구사항
 
-- **OS: macOS, Windows (설정 필요), Linux**
-  - 🪟 **Windows 사용자**: [Windows 환경설정 가이드](./WINDOWS_SETUP.ko.md)를 참고하세요. (PowerShell 실행 정책 및 환경변수 설정)
-- macOS / Linux: Node.js 22.13 이상 (채팅 히스토리가 Node 내장 `node:sqlite` 를 쓰므로 컴파일할 네이티브 모듈이 없고 Node 상한 버전도 없습니다). Windows: [Windows 환경설정 가이드](./WINDOWS_SETUP.ko.md) 참고.
+- **OS: macOS, Windows 11, Linux**
+  - 🪟 **Windows 사용자**: 아래 명령 대신 [Windows 에서 시작하기](#windows-에서-시작하기)를 따르세요.
+- macOS / Linux: Node.js 22.13 이상 (채팅 히스토리가 Node 내장 `node:sqlite` 를 쓰므로 컴파일할 네이티브 모듈이 없고 Node 상한 버전도 없습니다). Windows: Node.js 20.19 이상.
 - **구독 플랜으로 사전 로그인된 provider CLI** — Claude Code (Claude), `codex` (ChatGPT), `agy` (Antigravity) 중 하나. 서버 실행 전에 동일 사용자 계정에서 `claude auth login` / `codex login` / `agy login` 을 **한 번** 실행해두면 됩니다. Node.js 서버가 CLI 를 `spawn` 할 때 그 계정의 로그인 세션을 그대로 사용해 동작하며, API 키·요청별 토큰은 필요하지 않습니다. 종량제 API 는 지원하지 않습니다.
 - 연결할 데이터베이스
 
@@ -116,6 +116,70 @@ npm start
 > 2. `scripts/generate-schema.sh` (Windows 는 `generate-schema.ts`) — 출력된 스키마를 프롬프트에 주입해 LLM 호출
 > 3. LLM이 `index.md` / `collection-mapping.md` (SQL DB는 `table-mapping.md`) 생성
 
+### Windows 에서 시작하기
+
+Windows 11 을 지원합니다. Windows 10 에서는 확인하지 않았습니다.
+
+**1. 필요한 것을 설치합니다.**
+
+| 도구 | 설치 |
+|------|------|
+| Node.js 20.19 이상 | <https://nodejs.org/> |
+| Git | <https://git-scm.com/downloads/win> |
+| LLM CLI (하나만) | 아래 명령을 PowerShell 에서 실행 |
+| 연결할 데이터베이스 | 이미 있는 DB. 없으면 [Docker Desktop](https://docs.docker.com/desktop/setup/install/windows-install/) |
+
+```powershell
+# Claude
+irm https://claude.ai/install.ps1 | iex
+claude auth login
+
+# Codex
+irm https://chatgpt.com/codex/install.ps1 | iex
+codex login
+
+# Gemini
+irm https://antigravity.google/cli/install.ps1 | iex
+agy login
+```
+
+쓸 LLM 하나만 설치하고 한 번 로그인합니다. 설치한 뒤 명령을 찾지 못하면 PowerShell 창을 새로 여세요.
+
+**2. 프로젝트를 만듭니다.** npm 에 배포되기 전이라 `npx` 대신 소스에서 만듭니다.
+
+```powershell
+git clone https://github.com/timonPark/database-chat.git
+cd database-chat
+npm.cmd install
+npm.cmd run build
+node dist/index.js my-app
+```
+
+질문에 답하면 `my-app` 폴더가 생기고 패키지가 설치됩니다. 자동으로 실행할지 묻는 마지막 질문에는 "No" 를 고르고 3단계로 가세요. 화면에 나오는 `npm` 명령은 `npm.cmd` 로 바꿔 실행합니다. DB 연동 방식은 "기존 DB 연동"을 권합니다. Docker 를 골랐다면 샘플 데이터는 "No" 를 고르세요(아래 제약 참고).
+
+**3. 설정하고 실행합니다.**
+
+```powershell
+cd my-app
+copy .env.example .env    # .env 가 이미 있으면 건너뜁니다
+notepad .env              # DB 접속 정보를 입력하고 저장합니다
+npm.cmd run schema        # 스키마 인덱스를 만듭니다
+npm.cmd start             # http://localhost:3111 (끝낼 때는 Ctrl+C)
+```
+
+`npm.cmd run schema` 는 AI 모델과 업데이트 범위를 차례로 묻습니다. 둘 다 Enter 를 눌러 기본값을 고르면 됩니다. 테이블 수에 따라 몇 분 걸릴 수 있습니다.
+
+`npm.cmd run schema` 와 `npm.cmd start` 대신 `my-app` 폴더의 `schema.bat`, `start.bat` 을 차례로 두 번 눌러도 됩니다. PowerShell 에서는 `.\schema.bat` 처럼 실행합니다.
+
+**알려진 제약**
+
+- PowerShell 의 기본 실행 정책은 `npm`, `npx` 를 막습니다. 위처럼 `npm.cmd` 로 실행하면 정책을 바꾸지 않아도 됩니다.
+- 샘플 데이터(`npm run seed`)는 아직 동작하지 않습니다([#70](https://github.com/timonPark/database-chat/issues/70)).
+- Docker 로 새 DB 를 만드는 방식은 Windows 에서 확인하지 않았습니다. 샘플 데이터가 없으므로 만든 DB 는 비어 있습니다.
+- 채팅 기록과 엑셀 파일 보관은 Mac 템플릿에만 있습니다.
+
+문제가 생기면 [Windows 환경설정 가이드](./WINDOWS_SETUP.ko.md)를 보세요.
+
 ---
 
 ## 지원 조합 현황
@@ -123,6 +187,8 @@ npm start
 프로젝트 생성 시 DB 연동 방식으로 **"Docker로 새 DB 생성"** 과 **"기존 DB 연동"** 중 하나를 고를 수 있습니다. 검증 상태가 다르니 아래 표를 참고하세요.
 
 ### Docker 새 DB 모드 (검증 완료)
+
+> Windows 에서는 이 방식을 확인하지 않았습니다.
 
 > **용도**: 맛보기 · 데모. 샘플 데이터가 한 번에 세팅되어, 별도 DB 준비 없이 앱이 어떻게 동작하는지 end-to-end 로 체험해 볼 수 있습니다. 프로덕션 용도는 아닙니다.
 
@@ -217,6 +283,7 @@ my-app/
 | `DB_ALLOW_PUBLIC_KEY_RETRIEVAL` | MySQL 만: 다른 컴퓨터의 MySQL 8 에 TLS 없이 접속하려면 `true`. 비밀번호가 샐 수 있으니 믿을 수 있는 네트워크에서만 | — |
 | `CLAUDE_MODEL` | 사용할 Claude 모델 (Claude 전용) | `claude-haiku-4-5-20251001` |
 | `CLAUDE_MAX_TURNS` | 현재 쓰이지 않음 — `.env.example` 에 남아 있지만 서버는 항상 1턴으로 실행 (Claude 전용) | `10` |
+| `CLAUDE_CLI_PATH` | Claude CLI 경로 — 자동으로 찾지 못할 때 지정 (Windows 의 Claude 전용) | — |
 | `CODEX_MODEL` | 사용할 Codex 모델 (Codex 전용) | `gpt-5.6-luna` |
 | `CODEX_CLI_PATH` | Codex CLI 바이너리 경로 — `PATH`에 없을 때 지정 (Codex 전용) | — |
 | `GEMINI_MODEL` | 사용할 Gemini 모델 (Gemini 전용) | `gemini-3.8-flash-medium` |

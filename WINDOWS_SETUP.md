@@ -2,293 +2,120 @@
 
 > **Language**: **English** · [한국어](./WINDOWS_SETUP.ko.md)
 
-This guide explains the environment setup required to run the `create-database-chat` CLI on Windows.
+If this is your first time, start with ["Getting started on Windows" in the README](./README.md#getting-started-on-windows). This document explains those steps in more detail and covers troubleshooting.
 
-## 1. Prerequisites
+## 1. Supported environment
 
-- **Node.js >= 18** (required by project's package.json)
-- **PowerShell** or **Git Bash**
-- **LLM CLI tools** (see sections below)
-  - Claude CLI (Anthropic)
-  - Codex CLI (OpenAI)
-  - AGY CLI (Google Gemini)
+| Item | Requirement |
+|------|------|
+| Windows | Windows 11. Windows 10 has not been checked |
+| Node.js | 20.19 or later. On 18, the server of a MongoDB project does not start |
+| Terminal | PowerShell or Command Prompt (cmd) |
+| LLM CLI | One of Claude, Codex, or Antigravity (`agy`) |
+| Docker Desktop | Only if you run the DB in Docker. That mode has not been checked on Windows |
 
-## 2. PowerShell Execution Policy Setup
+The generated project does not need WSL. For Docker Desktop's own requirements, see the [official page](https://docs.docker.com/desktop/setup/install/windows-install/).
 
-### Problem
-When running npm commands in PowerShell, the following error may occur:
+## 2. PowerShell execution policy
+
+Under PowerShell's default execution policy, `npm` and `npx` are blocked with this error:
+
 ```
-cannot be loaded because running scripts is disabled on this system
+File C:\Program Files\nodejs\npm.ps1 cannot be loaded because running scripts is disabled on this system.
 ```
 
-### Solution (3 methods)
+Run `npm.cmd` instead. You do not need to change the policy.
 
-#### Method 1: Bypass for single command (temporary)
 ```powershell
-powershell -ExecutionPolicy Bypass -Command "npm install"
+npm.cmd install
+npm.cmd run schema
+npm.cmd start
 ```
 
-#### Method 2: Change policy for current user (recommended) ⭐
+Command Prompt (cmd) and `.bat` files do not have this problem. If you installed `codex` with npm, it is blocked for the same reason, so run `codex.cmd`.
+
+## 3. Installing and logging in to an LLM CLI
+
+You only need the LLM you will use. Run these in PowerShell.
+
+| LLM | CLI | Log in | Check |
+|------|------|------|------|
+| Claude | `claude` | `claude auth login` | `claude --version` |
+| Codex | `codex` | `codex login` | `codex --version` |
+| Gemini | `agy` | `agy login` | `agy --version` |
+
 ```powershell
-Set-ExecutionPolicy -ExecutionPolicy RemoteSigned -Scope CurrentUser
+# Claude
+irm https://claude.ai/install.ps1 | iex
+
+# Codex
+irm https://chatgpt.com/codex/install.ps1 | iex
+
+# Gemini
+irm https://antigravity.google/cli/install.ps1 | iex
 ```
-After restarting PowerShell, all npm commands will work normally.
 
-#### Method 3: Use Git Bash
-If you use Git Bash instead of PowerShell, this issue does not occur.
+Log in with your subscription account. API keys are not used.
 
-## 3. Installing LLM CLIs
+The generated project looks for the CLI in this order:
 
-This project supports multiple LLM providers. Install the CLI for the provider you want to use.
+1. The path set in `.env`
+2. `PATH`
+3. The standard install location
 
-### 3.1 Claude CLI (Anthropic) ⭐ Recommended
+If you installed it somewhere else, set the path without quotes in the `.env` of the project. Set only the one for your LLM.
 
-**Installation:**
+```env
+CLAUDE_CLI_PATH=C:\Users\<user>\.local\bin\claude.exe
+CODEX_CLI_PATH=C:\Users\<user>\AppData\Local\Programs\OpenAI\Codex\bin\codex.exe
+AGY_CLI_PATH=C:\Users\<user>\AppData\Local\agy\bin\agy.exe
+```
+
+Change the model with `CLAUDE_MODEL`, `CODEX_MODEL`, or `GEMINI_MODEL` in `.env`.
+
+## 4. The .bat files in the generated project
+
+Double-click them in File Explorer, or run them in PowerShell as `.\schema.bat`.
+
+| File | What it does |
+|------|------|
+| `install.bat` | Installs packages, creates `.env`, starts the server. It does not build the schema index |
+| `schema.bat` | Builds the schema index. When it asks for an AI model and an update scope, press Enter for the defaults |
+| `start.bat` | Starts the server |
+| `erd.bat` | Builds the ERD. Run it after `schema.bat` |
+
+Packages are installed when the project is created. Fill in `.env`, then run `schema.bat` and `start.bat` in that order.
+
+## 5. Using the create-database-chat command (optional)
+
+To call `create-database-chat` from any folder, register it from the repository folder.
+
 ```powershell
-npm install -g @anthropic-ai/claude-code
+npm.cmd link
+create-database-chat.cmd my-app
 ```
 
-**Login:**
+To remove it:
+
 ```powershell
-claude auth login
+npm.cmd uninstall -g create-database-chat
 ```
 
-**Environment variables (optional):**
-```powershell
-$env:CLAUDE_MODEL = "claude-haiku-4-5-20251001"
-# For higher quality: claude-sonnet-4-6
-```
+## 6. Troubleshooting
 
-**Check version:**
-```powershell
-claude --version
-```
+### `npm` is blocked because "running scripts is disabled on this system"
+Run `npm.cmd` instead ([section 2](#2-powershell-execution-policy)).
 
-### 3.2 Codex CLI (OpenAI)
+### The LLM CLI is not found
+1. Open a new PowerShell window and check that `claude --version` works (same for `codex` and `agy`).
+2. Run `where.exe claude` to see where it is installed.
+3. If it is still not found, set the path in `.env` ([section 3](#3-installing-and-logging-in-to-an-llm-cli)) and restart the server.
 
-**Installation:**
-```powershell
-npm install -g @openai/codex
-```
+### The LLM reports a login error
+Make sure you logged in with the Windows account that runs the server, then run the login command in section 3 again.
 
-**Login:**
-```powershell
-codex login
-# You must log in with your OpenAI subscription account
-```
+### The server stops at startup with a TypeError from `webidl-conversions`
+This happens when a MongoDB project runs on Node.js 18. Upgrade Node.js to 20.19 or later.
 
-**Environment variables (optional):**
-```powershell
-$env:CODEX_MODEL = "gpt-5.6-luna"
-# The CLI is found on PATH or in its standard install folder. If that fails, set CODEX_CLI_PATH.
-```
-
-**Check version:**
-```powershell
-codex --version
-```
-
-### 3.3 AGY CLI (Google Gemini / Antigravity)
-
-**Installation:**
-Follow the Windows instructions on the [official Antigravity CLI page](https://antigravity.google/product/antigravity-cli). It is not an npm package.
-
-**Login:**
-```powershell
-agy login
-# Log in with your Google account
-```
-
-**List supported models:**
-```powershell
-agy models
-```
-
-**Check version:**
-```powershell
-agy --version
-```
-
-## 4. Project Setup Steps
-
-### 4.1 Install dependencies
-```powershell
-npm install
-```
-
-### 4.2 Build
-```powershell
-npm run build
-```
-
-This command compiles TypeScript to JavaScript and generates the `dist/index.js` file.
-
-### 4.3 Register CLI (important)
-```powershell
-npm link
-```
-
-**This step is important!** `npm link` registers the local package globally, allowing you to use:
-- `create-database-chat <project-name>`
-- `npx create-database-chat <project-name>`
-
-## 5. Usage Examples
-
-### Run CLI commands
-```powershell
-create-database-chat my-app
-```
-The argument is the name of the project to create. You pick the LLM provider and database in the prompts that follow.
-
-### Run in development mode (without building)
-```powershell
-npm run dev my-app
-```
-
-## 6. Windows vs Unix Differences
-
-The `dist/index.js` in this project includes the following Windows compatibility:
-
-```javascript
-const IS_WINDOWS = process.platform === 'win32';
-const ENV_COPY_CMD = IS_WINDOWS ? 'copy .env.example .env' : 'cp .env.example .env';
-```
-
-- **Linux/macOS**: Uses `cp` command
-- **Windows**: Uses `copy` command
-
-Also, .cmd wrapper commands (npm, pnpm, yarn) are executed with `shell: true` option to work properly on Windows.
-
-## 7. LLM Provider Selection Guide
-
-### Which CLI should I install?
-
-| Provider | Cost | Installation | Login | Advantages |
-|----------|------|--------------|-------|-----------|
-| **Claude (recommended)** | Subscription | npm install | claude auth login | Superior performance, fast responses |
-| **Codex** | Subscription | npm install | codex login | Uses OpenAI GPT models |
-| **AGY (Gemini)** | Subscription | Official page | agy login | Uses Google Gemini models |
-
-### Checking CLI version and troubleshooting
-
-**Check installed CLIs:**
-```powershell
-# Check if each is installed
-claude --version
-codex --version
-agy --version
-```
-
-**Check paths:**
-```powershell
-where.exe claude
-where.exe codex
-where.exe agy
-```
-
-**Check environment variables:**
-```powershell
-$env:CLAUDE_MODEL
-$env:CODEX_MODEL
-```
-
-## 8. Troubleshooting
-
-### "create-database-chat is not recognized"
-→ Make sure you've run `npm link`.
-
-### PowerShell error occurs
-→ Check execution policy: `Get-ExecutionPolicy -Scope CurrentUser`
-→ If needed, run the `Set-ExecutionPolicy` command from Method 2 above.
-
-### Build fails
-→ Check Node.js version: `node --version` (requires 18+)
-→ Reinstall TypeScript: `npm install`
-
-### "CLI not found" error
-```
-Error: Claude CLI(claude) not found
-```
-→ Check if CLI is installed: `claude --version`
-→ If not installed: `npm install -g @anthropic-ai/claude-code`
-→ Restart PowerShell to refresh PATH.
-
-### CLI login error
-```
-codex login doesn't work
-```
-→ Check login status: `codex login status`
-→ Login again: `codex logout`, then `codex login`
-
-## 9. Cleanup (Uninstall)
-
-### Remove create-database-chat
-```powershell
-npm unlink create-database-chat --global
-npm unlink
-```
-
-### Remove LLM CLIs (optional)
-
-**Remove Claude CLI:**
-```powershell
-npm uninstall -g @anthropic-ai/claude-code
-```
-
-**Remove Codex CLI:**
-```powershell
-npm uninstall -g @openai/codex
-```
-
-**Remove AGY CLI:**
-Follow the [official page](https://antigravity.google/product/antigravity-cli).
-
-## 10. Complete Setup Summary
-
-### Minimal setup (Claude CLI only)
-```powershell
-# 1. Install LLM CLI (once)
-npm install -g @anthropic-ai/claude-code
-claude auth login
-
-# 2. Set execution policy (once)
-Set-ExecutionPolicy -ExecutionPolicy RemoteSigned -Scope CurrentUser
-
-# 3. Setup project (once after cloning)
-npm install
-npm run build
-npm link
-
-# 4. Start using
-create-database-chat my-app
-```
-
-### Full setup (all LLM providers)
-```powershell
-# 1. Install all LLM CLIs
-npm install -g @anthropic-ai/claude-code
-npm install -g @openai/codex
-# Install agy as described in 3.3
-
-# Login to CLIs
-claude auth login
-codex login
-agy login
-
-# 2. Set execution policy
-Set-ExecutionPolicy -ExecutionPolicy RemoteSigned -Scope CurrentUser
-
-# 3. Setup project
-npm install
-npm run build
-npm link
-
-# 4. Use any provider
-create-database-chat my-app   # pick the LLM and DB in the prompts
-```
-
-### After installation (simple restart)
-```powershell
-cd C:\database-chat
-create-database-chat my-app
-```
+### `npm run seed` fails
+It does not work on Windows yet ([#70](https://github.com/timonPark/database-chat/issues/70)).

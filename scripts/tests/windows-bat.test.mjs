@@ -80,7 +80,7 @@ for (const { name: combo } of combos) {
   test(`${combo}: install.bat 은 node 가 없거나 npm install 이 실패하면 알리고 멈춘다`, { skip: NOT_WINDOWS }, () => {
     const noNode = runBat(projectFrom(combo, []), 'install.bat', fakeCommands('without-node', ['npm']));
     assert.deepEqual([noNode.stderr, noNode.npmCalls, noNode.status], ['', [], 1]);
-    assert.ok(noNode.stdout.includes('https://nodejs.org 에서 Node.js 18 이상을 설치하세요.'), noNode.stdout);
+    assert.ok(noNode.stdout.includes('https://nodejs.org 에서 Node.js 20.19 이상을 설치하세요.'), noNode.stdout);
 
     const dir = projectFrom(combo, []);
     const npmFails = runBat(dir, 'install.bat', fakeCommands('npm-fails', ['node', 'npm', CLI[provider]], ['npm']));

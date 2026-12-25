@@ -6,10 +6,10 @@ import { existsSync, readFileSync, writeFileSync, chmodSync, copyFileSync } from
 import { execSync, spawnSync } from 'child_process';
 import path from 'path';
 import { fileURLToPath } from 'url';
+import { composeTemplate, TEMPLATES_DIR, type Platform } from './compose-template.js';
 import { toCrlf, toLf, writeTemplateBatFiles } from './line-endings.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const TEMPLATES_DIR = path.join(__dirname, '..', 'templates');
 const DOCKER_DIR   = path.join(__dirname, '..', 'docker');
 const SEEDS_DIR    = path.join(__dirname, '..', 'seeds');
 
@@ -2165,7 +2165,7 @@ async function main(): Promise<void> {
   const targetDir = path.resolve(projectName);
   // 플랫폼 감지 (#140): Windows 는 `templates/windows/{combo}/`, 나머지는 `templates/mac/{combo}/`.
   // Windows 에서 해당 combo 의 windows template 이 아직 없으면 mac fallback + 경고 (Epic #138 진행 중).
-  const platform: 'mac' | 'windows' = process.platform === 'win32' ? 'windows' : 'mac';
+  let platform: Platform = process.platform === 'win32' ? 'windows' : 'mac';
   let templateDir = path.join(TEMPLATES_DIR, platform, combo);
   if (!existsSync(templateDir)) {
     if (platform === 'windows') {
@@ -2174,6 +2174,7 @@ async function main(): Promise<void> {
         console.warn(pc.yellow(`⚠  Windows 전용 template (\`templates/windows/${combo}/\`) 이 아직 없어 mac template 을 fallback 사용합니다.`));
         console.warn(pc.yellow(`   mac 전용 스크립트 (bash · .sh · homebrew 경로) 가 포함돼 있어 Windows 에서는 정상 동작하지 않을 수 있습니다.`));
         console.warn(pc.yellow(`   진행 중인 Windows 지원은 https://github.com/timonPark/database-chat/issues/138 참조.`));
+        platform = 'mac';
         templateDir = macFallback;
       } else {
         console.error(pc.red(`오류: template 을 찾을 수 없습니다 (${templateDir}, ${macFallback}).`));
@@ -2199,14 +2200,7 @@ async function main(): Promise<void> {
 
   // 파일 복사
   spinner.start('Copying template files...');
-  await mkdir(targetDir, { recursive: true });
-  // node_modules 는 복사하지 않는다: 템플릿 폴더에서 직접 설치한 흔적(pnpm 심볼릭 링크 등)이 있으면
-  // cp 가 EINVAL 로 죽거나 의존성 설치가 "이미 됨" 으로 오판된다. 배포본(npm pack)에는 원래 없다.
-  await cp(templateDir, targetDir, {
-    recursive: true,
-    // 템플릿 폴더 기준 상대 경로로만 검사 (npx 로 설치된 경로 자체에 node_modules 가 들어 있다)
-    filter: (srcPath) => !path.relative(templateDir, srcPath).split(path.sep).includes('node_modules'),
-  });
+  await composeTemplate(platform, provider, database, targetDir);
 
   await writeTemplateBatFiles(templateDir, targetDir);
 
@@ -2223,7 +2217,7 @@ async function main(): Promise<void> {
   // (README.md · install.bat · start.bat · scripts/*.ts) 을 스캐폴더가 Mac 기준 결과물로 덮어쓰면
   // 검증된 Windows 대응이 사라진다 → Windows template 사용 시 템플릿 파일은 보존한다.
   // (mac fallback 으로 떨어진 경우와 Mac 은 기존 동작 유지)
-  const isWindowsTemplate = templateDir === path.join(TEMPLATES_DIR, 'windows', combo);
+  const isWindowsTemplate = platform === 'windows';
   const templateHas = (file: string) => isWindowsTemplate && existsSync(path.join(targetDir, file));
 
   // Docker 모드: DB에 맞는 docker-compose.yml 생성 (템플릿 파일 덮어쓰기)

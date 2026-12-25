@@ -5,7 +5,8 @@
 ## 구조
 
 - `src/index.ts` — CLI 본체. 대화형 프롬프트, 템플릿 복사, 패키지 설치. 빌드 결과는 `dist/`(git 제외).
-- `templates/mac/<llm>-<db>/`, `templates/windows/<llm>-<db>/` — 스캐폴드 원본.
+- `templates/mac/<llm>-<db>/`, `templates/windows/<llm>-<db>/` — 스캐폴드 원본. 그 조합만의 파일을 둔다.
+- `templates/shared/<OS>/<범위>/` — 여러 템플릿이 똑같이 쓰는 공유 파일. `src/compose-template.ts` 가 만들 때 템플릿과 합치고, 같은 경로가 겹치면 만들지 않는다. OS 는 `mac`·`windows`·`all`(지금은 `mac` 만), 범위는 `common`·`sql`(MongoDB 를 뺀 모두)·DB 이름·LLM 이름. 고치기 전에 그것을 쓰는 템플릿 모두에 맞는지 본다.
 - `seeds/<db>/`, `docker/<db>/` — 샘플 데이터, 스키마 추출·스키마 인덱스 생성 프롬프트, Docker Compose.
 - 루트의 `claude-mysql/` 같은 폴더는 스캐폴드해 본 테스트 프로젝트다. git 에서 제외하고 커밋하지 않는다.
 - `work_history/` 의 세 자리 번호 기록은 하네스 도입 전 것이라 git 에서 제외한다. 공개 저장소에 올리지 않는다.
@@ -36,7 +37,7 @@
 | 사용자만 정하는 것 | 지원할 provider·DB·OS, 채팅 화면의 흐름과 문구, 인증 방식, LLM 에 보내는 정보의 범위, Mac 과 Windows 를 한 이슈에서 함께 고칠지 |
 | 가장 위험한 실패 | DB 자격증명이나 조회한 데이터 행이 LLM 에 전달되는 것, 조회 외의 쿼리가 실행되는 것, Mac 수정이 Windows 템플릿을 깨는 것(그 반대도), 확인하지 않은 OS 를 검증됐다고 말하는 것 |
 | 되돌릴 수 없는 동작 | `npm publish`, 사용자의 DB 에 쓰는 것 |
-| 구조 점검 범위 | `src/`, `templates/mac/`, `templates/windows/`, `seeds/`, `scripts/`, `docs/test-cases/run-cases.mjs` (제외: `node_modules/`, `dist/`, lock 파일). 경계는 이 문서의 "구조" 절과 `docs/windows-platform-spec.md` |
+| 구조 점검 범위 | `src/`, `templates/shared/`, `templates/mac/`, `templates/windows/`, `seeds/`, `scripts/`, `docs/test-cases/run-cases.mjs` (제외: `node_modules/`, `dist/`, lock 파일). 경계는 이 문서의 "구조" 절과 `docs/windows-platform-spec.md` |
 | GitHub 프로젝트 | 없음 |
 | 마일스톤 | 없음 |
 | 관문 | 없음 |

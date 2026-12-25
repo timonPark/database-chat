@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # 작업이 끝났다고 말하기 전에 돌리는 검사. 성공하면 0, 실패하면 0 이 아닌 코드로 끝난다.
 #   scripts/check.sh             CLI 를 빌드하고, 실행 권한과 시작 화면을 확인한다 (Windows 에서는 시작 화면의 이름만)
-#   scripts/check.sh templates   origin/main 과 달라진 템플릿의 타입을 검사한다 (npm 에서 패키지를 받는다)
+#   scripts/check.sh templates   origin/main 과 달라진 템플릿의 타입을 검사한다 (npm 에서 패키지를 받는다).
+#                                공유 파일(templates/shared)이 달라졌으면 그것을 쓰는 템플릿을 모두 검사한다
 # 시작 화면을 기다리는 시간은 CHECK_TIMEOUT(초, 기본 20)으로 바꾼다.
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
@@ -53,17 +54,22 @@ changed_template_files() {
 # 지운 템플릿에는 git 이 무시하는 node_modules 만 남을 수 있다
 existing_templates() {
   local template
-  cut -d/ -f1-3 | sort -u | while read -r template; do
+  while read -r template; do
     if ls -A "$template" 2>/dev/null | grep -v '^node_modules$' >/dev/null; then echo "$template"; fi
   done
 }
 
-# 템플릿의 tsconfig 에 없는 파일(Windows 의 scripts/generate-erd.ts 등)도 달라졌으면 함께 검사한다.
+# 템플릿의 tsconfig 에 없는 파일(Windows 의 scripts/generate-erd.ts 등)도 달라졌으면 함께 검사한다. 공유 파일도 같다.
 # files 는 물려받은 include 에 더해진다.
 write_check_config() {
-  local template=$1 file files='"server.ts"'
+  local template=$1 file name files='"server.ts"'
   while read -r file; do
-    if [[ $file == "$template"/*.ts && -f $file ]]; then files+=", \"${file#"$template"/}\""; fi
+    case $file in
+      "$template"/*.ts) name=${file#"$template"/} ;;
+      templates/shared/*.ts) name=${file#templates/shared/*/*/} ;;
+      *) continue ;;
+    esac
+    if [ -f "$WORK/$template/$name" ]; then files+=", \"$name\""; fi
   done <"$WORK/changed-files"
   echo "{\"extends\": \"./tsconfig.json\", \"files\": [$files]}" >"$WORK/$template/tsconfig.check.json"
 }
@@ -81,8 +87,8 @@ judge_types() {
 
 check_template() {
   local template=$1 copy="$WORK/$1" status=0
-  mkdir -p "$(dirname "$copy")"
-  cp -R "$template" "$copy"
+  mkdir -p "$copy"
+  node scripts/compose-template.mjs "${template#templates/}" "$copy" || fail "$template 합치기"
   (cd "$copy" && npm install --ignore-scripts --no-package-lock --no-audit --no-fund) >"$copy.log" 2>&1 ||
     { cat "$copy.log"; fail "$template 패키지 설치"; }
   write_check_config "$template"
@@ -93,7 +99,8 @@ check_template() {
 check_templates() {
   git rev-parse -q --verify origin/main >/dev/null || fail "비교할 origin/main 이 없습니다 (git fetch origin)"
   changed_template_files >"$WORK/changed-files" || fail "origin/main 과 비교"
-  existing_templates <"$WORK/changed-files" >"$WORK/changed-templates"
+  node scripts/compose-template.mjs --users <"$WORK/changed-files" >"$WORK/template-users" || fail "달라진 템플릿 찾기"
+  existing_templates <"$WORK/template-users" >"$WORK/changed-templates"
   if [ ! -s "$WORK/changed-templates" ]; then
     echo "통과: 달라진 템플릿이 없습니다"
     return

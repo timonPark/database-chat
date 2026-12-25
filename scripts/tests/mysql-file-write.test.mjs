@@ -1,6 +1,6 @@
 // MySQL 템플릿이 DB 서버에 파일을 쓰는 쿼리를 DB 로 보내지 않는지 본다.
 // MySQL 대신 받은 쿼리를 적는 가짜 서버를 쓴다. npm 이 필요하고 Docker 는 필요 없다.
-// 돌리기 (저장소 루트에서): node --test scripts/tests/mysql-file-write.test.mjs
+// 돌리기 (저장소 루트에서, npm ci 뒤): node --test scripts/tests/mysql-file-write.test.mjs
 import assert from 'node:assert/strict';
 import { exec, spawn } from 'node:child_process';
 import { once } from 'node:events';
@@ -10,10 +10,9 @@ import net from 'node:net';
 import os from 'node:os';
 import path from 'node:path';
 import { after, before, test } from 'node:test';
-import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
+import { composeTemplate } from '../compose-template.mjs';
 
-const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const TEMPLATES = [
   'windows/claude-mysql', 'windows/codex-mysql', 'windows/gemini-mysql',
   'mac/claude-mysql', 'mac/codex-mysql', 'mac/gemini-mysql',
@@ -48,9 +47,7 @@ let fakeMysql;
 
 async function install(template) {
   const project = path.join(work, template);
-  fs.cpSync(path.join(ROOT, 'templates', template), project, {
-    recursive: true, filter: (source) => path.basename(source) !== 'node_modules',
-  });
+  await composeTemplate(template, project);
   await promisify(exec)('npm install --no-audit --no-fund --no-package-lock', { cwd: project });
 }
 

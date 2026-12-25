@@ -126,6 +126,29 @@ test_only_broken_template_is_named() {
     { echo "TS7016 만 있는 템플릿이 통과하지 않음"; return 1; }
 }
 
+# 공유 파일이 바뀌면 그것을 쓰는 템플릿만 모두 검사한다
+test_shared_file_type_error_fails() {
+  append_type_error templates/shared/mac/mysql/scripts/mysql-auth.ts
+  expect fail "실패: templates/mac/claude-mysql" templates || return 1
+  scripts/check.sh templates >"$WORK/shared-output" 2>&1
+  for llm in claude codex gemini; do
+    grep -q "실패: templates/mac/$llm-mysql" "$WORK/shared-output" || { echo "$llm-mysql 을 검사하지 않음"; return 1; }
+  done
+  ! grep -qE "windows/|-(mongodb|oracle|mssql|postgresql)" "$WORK/shared-output" || { echo "쓰지 않는 템플릿도 검사함"; return 1; }
+}
+
+test_new_shared_file_type_error_fails() {
+  mkdir -p templates/shared/mac/oracle/scripts
+  echo 'const broken: string = 1;' >templates/shared/mac/oracle/scripts/new-file.ts
+  expect fail "scripts/new-file.ts" templates
+}
+
+test_overlapping_file_fails() {
+  mkdir -p templates/mac/claude-mysql/scripts
+  echo 'export {};' >templates/mac/claude-mysql/scripts/history-db.ts
+  expect fail "scripts/history-db.ts (templates/shared/mac/common, templates/mac/claude-mysql)" templates
+}
+
 test_error_outside_tsconfig_fails() {
   append_type_error templates/windows/claude-mysql/scripts/generate-erd.ts
   echo 'const broken: string = 1;' >templates/windows/claude-mysql/scripts/new-file.ts

@@ -413,8 +413,8 @@ await client.connect();
 > clone 후 로컬 빌드 실행 방법은 상단 [빠른 시작 → 프로젝트 생성](#프로젝트-생성) 참고.
 
 1. `1. llm_provider/<llm>/`과 `2. database/<db>/` 문서를 참고해 구현 방법을 파악합니다.
-2. `templates/mac/<llm>-<db>/` 폴더를 생성하고 필요한 파일을 작성합니다 (Windows 대응은 `templates/windows/<llm>-<db>/` — [Windows 플랫폼 스펙](./docs/windows-platform-spec.md) 참고).
-3. `src/index.ts`의 `AVAILABLE_COMBOS`에 `'<llm>-<db>'`를 추가합니다.
+2. `templates/mac/<llm>-<db>/` 폴더를 생성하고 그 조합만의 파일(`server.ts` 등)을 작성합니다. 여러 조합이 똑같이 쓰는 파일은 `templates/shared/mac/<범위>/` 에 한 벌만 있고, 프로젝트를 만들 때 합쳐집니다. 범위는 `common`(모든 조합), `sql`(MongoDB 를 뺀 모두), DB 이름, LLM 이름입니다. 같은 경로의 파일을 양쪽에 두면 프로젝트가 만들어지지 않습니다. (Windows 대응은 `templates/windows/<llm>-<db>/` — [Windows 플랫폼 스펙](./docs/windows-platform-spec.md) 참고).
+3. `src/index.ts`의 `AVAILABLE_COMBOS`에 `'<llm>-<db>'`를 추가합니다. 새 LLM 이나 DB 이면 `src/compose-template.ts`에 화면에 보일 이름도 추가합니다.
 4. `npm run build` 로 재빌드합니다 (빌드 스크립트가 `dist/index.js`에 자동으로 실행권한을 세팅합니다).
 5. `node dist/index.js my-app`으로 스캐폴딩 → `npm run schema` → `npm start`까지 검증합니다.
 

@@ -7,7 +7,7 @@
 | 이슈 카테고리 | REFACTOR |
 | 시작 시간 | 2026-12-25 22:14 |
 | 완료 시간 | |
-| PR | |
+| PR | https://github.com/timonPark/database-chat/pull/360 |
 
 ## 중단
 
@@ -123,3 +123,7 @@ Claude Code 서브에이전트(claude-opus-5-6), 커밋 9c572a46ef8b6ac6d8bc212c
 
 반영한 뒤의 결과: `scripts/check.sh` 통과, `scripts/check.sh templates` 30개 통과, `compose-template` 10, `find-cli` 62, `windows-readme` 17 통과. 나머지 테스트가 읽는 파일은 5f7f99093c24597dd6ec1157169db0028e1f315c 뒤로 바뀌지 않아 다시 돌리지 않았다.
 내놓는 것(Windows 에서도 쓰는 `templates/shared/`)이 있다. 이름이 바뀐 옛 경로 `templates/shared/mac/` 의 `sql`, `mongodb`, `mysql` 과 `templates/windows/<조합>/scripts/find-cli.ts` 는 문서에 남아 있지 않다. 더한 결정 기록은 없다.
+
+### 2026-12-25 23:01 after 2. 커밋 · 푸시 · PR
+
+https://github.com/timonPark/database-chat/pull/360 , 라벨 `risk:medium`(파급 범위, 민감도). 바뀐 파일이 `check.yml` 의 `paths` 에 들지 않는다.

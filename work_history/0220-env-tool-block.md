@@ -195,3 +195,7 @@ Claude Code 서브에이전트, 모델 claude-opus-5-6, 걸린 시간은 재지 
 | Claude Code | codex/spawn.md:78 | 함께 끌 도구가 셋뿐인 것처럼 읽힌다 | 적합, 반영 | `codex features list` 에서 나머지도 기본 true 인 것을 보고 이름을 더했다 |
 
 반영 뒤 `scripts/check.sh` → 통과: CLI 빌드, 실행 권한, 시작 화면. `scripts/check.sh templates` → 통과: 달라진 템플릿이 없습니다. 이 차이를 마지막으로 한 번 더 확인받는다. 단계가 끝나지 않음.
+
+### 2026-12-25 19:33 after 1. 테스트·검사와 검토 (마지막 확인)
+
+같은 서브에이전트(claude-opus-5-6)가 `git diff 93a28d6`(커밋 aec1b51)을 확인했다. 지적 없음. 앞 확인에 걸린 시간은 약 51초, 이번 것은 재지 못했다. 검사는 aec1b51 과 같은 내용으로 커밋 직전에 돌려 통과했다.

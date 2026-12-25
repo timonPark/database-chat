@@ -112,3 +112,14 @@ Windows 11, Node v26.15.0. 바꾸기 전은 앞의 "바꾸기 전 결과"다.
 
 깨뜨린 파일은 복사본으로 되돌리고 `cmp` 로 같은 것을 봤다. 되돌린 뒤 `compose-template` 10 통과(8 에서 2 늘어남), `find-cli` 62 통과, `scripts/check.sh` 통과.
 단계가 끝나지 않음. `scripts/check.sh templates` 를 다시 돌리는 중이고, 뒤에 바뀐 것의 확인이 남았다.
+
+### 2026-12-25 23:00 after 1. 뒤에 바뀐 것의 확인
+
+Claude Code 서브에이전트(claude-opus-5-6), 커밋 9c572a46ef8b6ac6d8bc212cb1a506d58264e1f7. 코드, 테스트, 스펙에는 지적이 없고 기록에 하나 있다.
+
+| 지적한 도구 | 곳 | 내용 | 판정 | 확인한 것 / 부적합 이유 |
+|---|---|---|---|---|
+| Claude Code | 앞 항목의 "직접 읽는 것은 이것까지 넷" | `windows-bat.test.mjs` 도 `templates/windows` 를 직접 읽는다 | 적합, 여기서 바로잡음 | 직접 읽는 테스트는 다섯이고, 그 가운데 이번에 옮긴 파일이 필요한 것이 넷이다. `windows-bat` 은 `.bat` 과 `.env.example` 만 읽어 고칠 것이 없다 |
+
+반영한 뒤의 결과: `scripts/check.sh` 통과, `scripts/check.sh templates` 30개 통과, `compose-template` 10, `find-cli` 62, `windows-readme` 17 통과. 나머지 테스트가 읽는 파일은 5f7f99093c24597dd6ec1157169db0028e1f315c 뒤로 바뀌지 않아 다시 돌리지 않았다.
+내놓는 것(Windows 에서도 쓰는 `templates/shared/`)이 있다. 이름이 바뀐 옛 경로 `templates/shared/mac/` 의 `sql`, `mongodb`, `mysql` 과 `templates/windows/<조합>/scripts/find-cli.ts` 는 문서에 남아 있지 않다. 더한 결정 기록은 없다.

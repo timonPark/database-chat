@@ -1,6 +1,6 @@
 // PostgreSQL, MSSQL 템플릿이 테이블을 만드는 SELECT INTO 와, 금지 키워드를 피해 가는 쓰기를 DB 로 보내지 않는지 본다.
 // DB 패키지(pg, mssql)를 받은 쿼리를 파일에 적는 가짜로 바꾼다. npm 이 필요하고 DB 는 필요 없다.
-// 돌리기 (저장소 루트에서): node --test scripts/tests/select-into.test.mjs
+// 돌리기 (저장소 루트에서, npm ci 뒤): node --test scripts/tests/select-into.test.mjs
 import assert from 'node:assert/strict';
 import { exec, spawn } from 'node:child_process';
 import { once } from 'node:events';
@@ -9,10 +9,9 @@ import net from 'node:net';
 import os from 'node:os';
 import path from 'node:path';
 import { after, before, test } from 'node:test';
-import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
+import { composeTemplate } from '../compose-template.mjs';
 
-const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const TEMPLATES = [
   'windows/claude-postgresql', 'windows/codex-postgresql', 'windows/gemini-postgresql',
   'windows/claude-mssql', 'windows/codex-mssql', 'windows/gemini-mssql',
@@ -66,9 +65,7 @@ const logOf = (template) => path.join(work, template, 'fake-db.log');
 
 async function install(template) {
   const project = path.join(work, template);
-  fs.cpSync(path.join(ROOT, 'templates', template), project, {
-    recursive: true, filter: (source) => path.basename(source) !== 'node_modules',
-  });
+  await composeTemplate(template, project);
   await promisify(exec)('npm install --no-audit --no-fund --no-package-lock', { cwd: project });
   const [name, code] = FAKE_PACKAGES[dbOf(template)];
   const fake = path.join(project, 'node_modules', name);

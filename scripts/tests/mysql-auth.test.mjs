@@ -1,5 +1,5 @@
 // 새로 설치한 Mac MySQL 템플릿이 MySQL 8 의 기본 인증으로 접속하는지 본다. Docker 와 npm 이 필요하다.
-// 돌리기 (저장소 루트에서): node --test scripts/tests/mysql-auth.test.mjs
+// 돌리기 (저장소 루트에서, npm ci 뒤): node --test scripts/tests/mysql-auth.test.mjs
 import assert from 'node:assert/strict';
 import { execFile, execFileSync, spawn } from 'node:child_process';
 import fs from 'node:fs';
@@ -9,6 +9,7 @@ import { after, before, test } from 'node:test';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
+import { composeTemplate } from '../compose-template.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const TEMPLATES = ['claude-mysql', 'codex-mysql', 'gemini-mysql'];
@@ -41,9 +42,7 @@ async function waitForMysql() {
 // 스캐폴더처럼 템플릿 위에 seeds 의 스크립트를 얹고 최신 패키지를 받는다.
 async function install(template) {
   const project = path.join(work, template);
-  fs.cpSync(path.join(ROOT, 'templates/mac', template), project, {
-    recursive: true, filter: (source) => path.basename(source) !== 'node_modules',
-  });
+  await composeTemplate(`mac/${template}`, project);
   for (const script of ['extract-schema.ts', 'generate-erd.ts']) {
     fs.copyFileSync(path.join(ROOT, 'seeds/mysql', script), path.join(project, 'scripts', script));
   }

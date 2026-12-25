@@ -413,8 +413,8 @@ When adding a new combination, use the docs in each folder as reference for the 
 > For running a local clone build, see [Quick start → Create the project](#create-the-project).
 
 1. Consult `1. llm_provider/<llm>/` and `2. database/<db>/` to learn the integration.
-2. Create `templates/mac/<llm>-<db>/` and add the required files (the Windows counterpart goes under `templates/windows/<llm>-<db>/` — see the [Windows platform spec](./docs/windows-platform-spec.md)).
-3. Add `'<llm>-<db>'` to `AVAILABLE_COMBOS` in `src/index.ts`.
+2. Create `templates/mac/<llm>-<db>/` and add the files specific to that combination (`server.ts` and so on). Files that several combinations use unchanged live once under `templates/shared/mac/<scope>/` and are merged in when a project is created. The scope is `common` (every combination), `sql` (everything except MongoDB), a database name, or an LLM name. If both places contain the same path, no project is created, so when one combination must differ, move the file out of the shared folder into each template that uses it. (The Windows counterpart goes under `templates/windows/<llm>-<db>/` — see the [Windows platform spec](./docs/windows-platform-spec.md)).
+3. Add `'<llm>-<db>'` to `AVAILABLE_COMBOS` in `src/index.ts`. For a new LLM or database, also add its on-screen name in `src/compose-template.ts`.
 4. Rebuild with `npm run build` (the build script sets the executable bit on `dist/index.js` automatically).
 5. Verify end-to-end: `node dist/index.js my-app` → `npm run schema` → `npm start`.
 

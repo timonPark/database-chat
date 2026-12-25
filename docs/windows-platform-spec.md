@@ -16,7 +16,7 @@ Windows 에서만 나타나는 플랫폼 특성과 그에 맞춰 코드에 반�
 
 ## 0. Mac 템플릿 → Windows 템플릿 변환 델타 (요약)
 
-`templates/mac/claude-mongodb` 와 `templates/windows/claude-mongodb` 는 **같은 아키텍처** (LLM 은 쿼리 JSON 만 출력, 서버가 실행) 를 쓴다. OS 때문에 달라야 하는 것은 아래 6개 지점뿐. 단, Mac 에 먼저 들어간 기능 (채팅 세션 · Export #245, 비즈니스 정의 #279) 은 아직 Windows 에 전파되지 않아 실제 파일에는 그만큼의 차이가 더 있다. 다른 조합 (LLM · DB) 의 Windows 템플릿을 만들 때는 해당 Mac 템플릿 원본에 이 6개 델타만 그대로 얹으면 된다.
+`templates/mac/claude-mongodb` 와 `templates/windows/claude-mongodb` 는 **같은 아키텍처** (LLM 은 쿼리 JSON 만 출력, 서버가 실행) 를 쓴다. OS 때문에 달라야 하는 것은 아래 6개 지점뿐. 단, Mac 에 먼저 들어간 기능 (채팅 세션 · Export #245, 비즈니스 정의 #279) 은 아직 Windows 에 전파되지 않아 실제 파일에는 그만큼의 차이가 더 있다. 다른 조합 (LLM · DB) 의 Windows 템플릿을 만들 때는 해당 Mac 템플릿에 이 6개 델타만 그대로 얹으면 된다. Mac 템플릿의 `scripts/` 와 화면은 `templates/shared/mac/` 에 있어 폴더만 복사하면 빠지므로, 합친 결과를 받아 시작한다: `node scripts/compose-template.mjs mac/<llm>-<db> templates/windows/<llm>-<db>`.
 
 | # | 항목 | Mac | Windows | 자세히 |
 |---|---|---|---|---|

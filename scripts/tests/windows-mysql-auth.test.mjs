@@ -1,6 +1,6 @@
 // 새로 설치한 Windows MySQL 템플릿이 MySQL 8 의 기본 인증으로 접속하는지 본다. Windows 와 npm 이 필요하고 Docker 는 필요 없다.
 // MySQL 8.0 의 Windows zip(https://dev.mysql.com/downloads/mysql/8.0.html)을 푼 폴더를 MYSQL_HOME 으로 준다. 설치하지 않고 그 안의 mysqld 를 잠깐 띄운다.
-// 돌리기 (저장소 루트의 Git Bash 에서): MYSQL_HOME=<푼 폴더> node --test scripts/tests/windows-mysql-auth.test.mjs
+// 돌리기 (저장소 루트의 Git Bash 에서, npm ci 뒤): MYSQL_HOME=<푼 폴더> node --test scripts/tests/windows-mysql-auth.test.mjs
 import assert from 'node:assert/strict';
 import { exec, execFileSync, spawn } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
@@ -10,10 +10,9 @@ import os from 'node:os';
 import path from 'node:path';
 import { after, before, describe, test } from 'node:test';
 import { setTimeout as sleep } from 'node:timers/promises';
-import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
+import { composeTemplate } from '../compose-template.mjs';
 
-const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const { MYSQL_HOME } = process.env;
 const SKIP = (process.platform !== 'win32' && 'Windows 에서만 돈다') || (!MYSQL_HOME && 'MYSQL_HOME 이 없다');
 const TEMPLATES = ['claude-mysql', 'codex-mysql', 'gemini-mysql'];
@@ -62,9 +61,7 @@ async function startMysql() {
 
 async function install(template) {
   const project = path.join(work, template);
-  fs.cpSync(path.join(ROOT, 'templates/windows', template), project, {
-    recursive: true, filter: (source) => path.basename(source) !== 'node_modules',
-  });
+  await composeTemplate(`windows/${template}`, project);
   await promisify(exec)('npm install --no-audit --no-fund --no-package-lock', { cwd: project, windowsHide: true });
 }
 

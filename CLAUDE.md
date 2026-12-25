@@ -6,7 +6,7 @@
 
 - `src/index.ts` — CLI 본체. 대화형 프롬프트, 템플릿 복사, 패키지 설치. 빌드 결과는 `dist/`(git 제외).
 - `templates/mac/<llm>-<db>/`, `templates/windows/<llm>-<db>/` — 스캐폴드 원본. 그 조합만의 파일을 둔다.
-- `templates/shared/<OS>/<범위>/` — 여러 템플릿이 똑같이 쓰는 공유 파일. `src/compose-template.ts` 가 만들 때 템플릿과 합치고, 같은 경로가 겹치면 만들지 않는다. OS 는 `mac`·`windows`·`all`(지금은 `mac` 만), 범위는 `common`·`sql`(MongoDB 를 뺀 모두)·DB 이름·LLM 이름. 고치기 전에 그것을 쓰는 템플릿 모두에 맞는지 본다.
+- `templates/shared/<OS>/<범위>/` — 여러 템플릿이 똑같이 쓰는 공유 파일. `src/compose-template.ts` 가 만들 때 템플릿과 합치고, 같은 경로가 겹치면 만들지 않는다. OS 는 `mac`·`windows`·`all`(둘 다), 범위는 `common`·`sql`(MongoDB 를 뺀 모두)·DB 이름·LLM 이름. 고치기 전에 그것을 쓰는 템플릿 모두에 맞는지 본다.
 - `seeds/<db>/`, `docker/<db>/` — 샘플 데이터, 스키마 추출·스키마 인덱스 생성 프롬프트, Docker Compose.
 - 루트의 `claude-mysql/` 같은 폴더는 스캐폴드해 본 테스트 프로젝트다. git 에서 제외하고 커밋하지 않는다.
 - `work_history/` 의 세 자리 번호 기록은 하네스 도입 전 것이라 git 에서 제외한다. 공개 저장소에 올리지 않는다.

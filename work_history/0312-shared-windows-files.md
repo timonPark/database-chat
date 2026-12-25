@@ -1,0 +1,97 @@
+# #312 Windows 템플릿의 똑같은 파일을 한 벌로 줄이기
+
+| 항목 | 값 |
+|---|---|
+| 이슈 | https://github.com/timonPark/database-chat/issues/312 |
+| 브랜치 | issue/312-shared-windows-files |
+| 이슈 카테고리 | REFACTOR |
+| 시작 시간 | 2026-12-25 22:14 |
+| 완료 시간 | |
+| PR | |
+
+## 중단
+
+| 중단 시간 | 중단 사유 | 재개 시간 |
+|---|---|---|
+
+## 이력
+
+### 2026-12-25 22:14 before 5. 이슈 기록 생성 · 진행 표시
+
+1~4 단계: 312번. OPEN, 라벨 `REFACTOR`, 막는 이슈 #308 과 #311 은 CLOSED, 댓글 없음, 부모는 에픽 #310. `origin/main`(6e67d46)에서 브랜치와 worktree 를 만들었다. 원래 폴더는 `C:/Project/database-chat`(main). 준비 명령이 성공했고 작업 폴더가 깨끗했다. Windows 11, Node v26.15.0. 이슈의 OS(Windows)와 이 PC 가 같다.
+GitHub 프로젝트가 `없음` 이라 진행 표시는 건너뛰었다.
+
+### 2026-12-25 22:15 before 6. 브레인스토밍
+
+앞 항목의 커밋은 6e67d46 이 아니라 전체로 적는다: 6e67d46 으로 시작하는 `origin/main` 의 해시는 이 항목 끝에 있다.
+- 읽은 것: 이슈, #311 의 기록, `src/compose-template.ts`, `src/index.ts` 의 만드는 단계, `src/line-endings.ts`, `scripts/check.sh`, `scripts/compose-template.mjs`, 템플릿 폴더를 가리키는 테스트, `docs/windows-platform-spec.md` 의 0, 1, 7, 8, 12절, README 의 "새 조합 템플릿 추가", `GLOSSARY.md`, `docs/adr/` 넷의 제목(닿는 결정 없음).
+- 되짚기: Windows 템플릿 15개가 저마다 가진 같은 파일을 한 벌로 줄인다. 만든 앱은 바이트까지 전과 같아야 한다. 화면은 바뀌지 않는다.
+- git blob 으로 비교한 것: `sql-analyze.ts`, `build-columns.ts`(SQL), `load-schema-index.ts`(SQL) 는 Windows 12개와 `shared/mac/sql` 이 같다. `pipeline-analyze.ts`, `build-columns.ts`, `load-schema-index.ts` 는 Windows MongoDB 3개와 `shared/mac/mongodb` 가 같다. `mysql-auth.ts` 는 Windows MySQL 3개와 `shared/mac/mysql` 이 같다. `find-cli.ts` 는 Windows 15개가 같다. 달라진 파일이 없어 이슈대로 모두 옮긴다.
+- 화면: SQL 은 claude-mysql 과 codex-oracle, MongoDB 는 claude 와 gemini 를 비교해 `<title>` 과 `<h1>` 두 줄만 달랐다. 나머지는 옮길 때 만든 앱의 비교로 본다.
+- 방법: `composeTemplate` 이 이미 `all` 과 `windows` 를 읽고 화면의 `{{PRODUCT_NAME}}` 을 채우므로 `src/` 는 고치지 않는다. 파일을 옮기고 자리표시만 넣는다.
+- 함께 고칠 것: 템플릿 폴더를 직접 읽는 테스트 셋(`find-cli`, `windows-mysql-auth`, `windows-mongo-sensitive-fields`)은 합친 결과를 쓰게 한다. `check.test.sh` 는 `shared/mac/mysql` 의 경로를 쓴다. 문서는 `CLAUDE.md` 의 구조 절, README 둘, `windows-platform-spec.md` 의 0절(합친 결과를 새 템플릿으로 쓰면 공유 파일과 겹친다), 1절의 경로, 7절의 비교 명령. 7절의 규칙은 그대로 둔다.
+- 고치지 않아도 되는 것: `windows-bat`(배치 파일과 `.env.example` 만 읽음), `windows-readme`(스캐폴더로 만듦), `dev-servers`(Mac 만), CLI 의 덮어쓰지 않는 규칙(만든 폴더에 파일이 있는지로 본다).
+- 만들 것(내놓는 것): Windows 에서도 쓰는 `templates/shared/`. 만들지 않을 것: 이슈의 "범위 밖", Mac 템플릿의 다른 파일.
+- 완료 기준: 이슈의 넷. 확인 수단: 바꾸기 전과 뒤의 CLI 로 만든 30개 조합의 `diff -r`, 기존 테스트, 실제 Windows 앱 둘(MySQL, MongoDB)의 서버와 화면. `windows-mysql-auth` 는 임시 MySQL 이 필요해 #299 처럼 8.0 zip 을 세션 임시 폴더에 받아 쓰고 지운다. Mac 은 파일 비교까지만 한다.
+- 여쭐 것: 없음. 화면 두 벌과 `mysql-auth.ts` 는 사용자가 이미 정했다.
+- 카테고리: REFACTOR.
+
+### 2026-12-25 22:15 before 7. 이슈 카테고리 확정
+
+`REFACTOR`. 붙어 있는 라벨과 같다. 만든 앱의 동작은 바뀌지 않는다.
+앞 항목에 빠진 시작 커밋: 6e67d46b2698fa6b2743a186458529b12a57e863.
+
+### 2026-12-25 22:15 before 8. 과거 기록 확인
+
+같은 카테고리의 기록은 `0311-shared-mac-files.md` 하나다. 방법(바꾸기 전과 뒤의 CLI 로 만든 앱을 `diff -r`)을 그대로 쓴다. `0072-windows-cli-lookup.md`(`find-cli.ts` 를 만든 일), `0299-windows-mysql-auth.md`(임시 MySQL 로 돌리는 테스트), `0308-windows-mongo-sensitive.md` 를 참고한다.
+
+### 2026-12-25 22:16 before 9. 플랜 작성
+
+1. 기준을 뜬다: 지금 코드로 검사와 테스트를 돌리고, 30개 조합 × (기존 DB, Docker 와 샘플) 60개 앱을 만든다. 확인: 두 번 만든 결과가 같다.
+2. 파일을 `templates/shared/all/`, `templates/shared/windows/` 로 옮긴다. 확인: 60개 앱이 기준과 `diff -r` 로 같고, 옮긴 파일이 Windows 템플릿에 없다.
+3. 템플릿 폴더를 읽는 테스트 셋과 `check.test.sh` 가 합친 결과를 쓰게 한다. 확인: 옮긴 뒤 고치기 전에는 실패하고, 고친 뒤 기준과 같은 개수로 통과한다.
+4. `CLAUDE.md`, README 둘, `windows-platform-spec.md` 를 고친다. 확인: 0절과 7절에 적은 명령을 그대로 돌려 본다.
+5. 실제 Windows 에서 새로 만든 claude-mysql 과 claude-mongodb 의 서버를 띄워 화면에서 질문한다. 확인: 조회 결과가 나온다.
+
+### 2026-12-25 22:34 REFACTOR 1. 바꾸기 전 결과
+
+커밋 6e67d46b2698fa6b2743a186458529b12a57e863 의 코드, Windows 11, Node v26.15.0.
+- 설정의 검사: `scripts/check.sh` 통과(시작 화면의 이름까지만), `scripts/check.sh templates` 통과(달라진 템플릿 없음).
+- 모두 통과, 건너뜀 0: `compose-template` 8, `find-cli` 62, `windows-readme` 17, `line-endings` 3, `gemini-install` 21, `windows-bat` 105, `windows-mongo-sensitive-fields` 27, `mysql-file-write` 78, `select-into` 186, `windows-mysql-auth` 54(임시 MySQL 8.0.46, `mysqld.exe` 서명 Oracle America, Inc. 유효).
+- `check.test.sh` 20개 중 19 통과, 1 실패: `test_overlapping_file_fails`. 겹침은 막히는데 Windows 의 메시지는 `scripts\history-db.ts` 이고 테스트는 `scripts/history-db.ts` 를 기대한다. 설정의 "실행과 검사"가 아니고 원인이 테스트의 기대 문구뿐이라 멈추지 않는다. 이 이슈가 고치는 파일이므로 함께 고친다. 20개를 한꺼번에 띄우는 테스트라 임시 사본에서 동시에 2개씩 돌렸다.
+- 돌리지 못함: `dev-servers`(Mac 의 `.sh` 를 직접 띄우는 테스트라 Windows 에서 끝나지 않아 껐다), `mysql-auth`(Mac, Docker 필요). `mongo-sensitive-fields`(Mac)와 `claude-child-env`(`main` 에서 이미 실패한다고 #311 에 적힘)는 돌리지 않았다.
+- 비교용 앱: 30개 조합 × (기존 DB, Docker 와 샘플) 60개를 두 번 만들어 `diff -r` 이 같았다. 파일은 1428개다. Mac 쪽 30개는 플랫폼 값만 바꿔 만든 것이다.
+
+### 2026-12-25 22:43 REFACTOR 1. 리팩토링
+
+- 옮김: `templates/shared/mac/` 의 `sql`, `mongodb`, `mysql` 폴더(파일 7개)를 `templates/shared/all/` 로 옮겼다. `templates/shared/mac/` 에는 `common` 의 둘(화면, `history-db.ts`)만 남았다. `find-cli.ts` 는 `templates/shared/windows/common/`, 화면은 `templates/shared/windows/sql/` 과 `mongodb/` 에 한 벌씩 두고 제품 이름 자리에 `{{PRODUCT_NAME}}` 을 넣었다.
+- git 이 센 것: 이름 바꿈 10, 지움 75. Windows 템플릿에 옮긴 파일이 남은 것은 0개다. `src/` 는 고치지 않았다.
+- 자리표시를 처음에 ` Chat` 까지 바꿔 넣었다가 비교하기 전에 바로잡았다.
+- 테스트: `find-cli`, `windows-mongo-sensitive-fields`, `windows-mysql-auth` 가 합친 결과를 쓴다. 고치기 전에 돌려 `find-cli` 는 rc 1, `windows-mongo-sensitive-fields` 는 27개 모두 실패하는 것을 봤다. `windows-mysql-auth` 는 고치기 전에 돌려 보지 않았다(같은 복사 방법). `check.test.sh` 는 공유 파일이 바뀌면 두 OS 의 MySQL 템플릿 6개를 모두 검사하는지 보고, 겹침 테스트의 기대 문구가 Windows 에서도 맞게 했다.
+- 문서: `CLAUDE.md` 의 구조 절, README 둘, `windows-platform-spec.md` 0절, 1절, 7절의 검증 명령. 7절의 규칙은 그대로다. 0절의 안내대로 임시 복제본에서 새 Windows 템플릿을 만들어 합쳐 보니 `server.ts` 가 쓰는 `scripts/` 파일 5개가 모두 있었다. 7절의 명령을 돌린 결과는 거기 적힌 허용 차이뿐이었다.
+
+### 2026-12-25 22:51 REFACTOR 2. 테스트·검사 통과
+
+Windows 11, Node v26.15.0. 바꾸기 전은 앞의 "바꾸기 전 결과"다.
+
+| 명령 | 바꾸기 전 | 바꾼 뒤 |
+|---|---|---|
+| `scripts/check.sh` | 통과(시작 화면의 이름까지만) | 같음 |
+| `scripts/check.sh templates` | 통과(달라진 것 없음) | 30개 템플릿 통과(Mac 15, Windows 15) |
+| `check.test.sh`(임시 사본에서 동시에 2개씩) | 19 통과, 1 실패 | 20 통과 |
+| `compose-template` | 8 | 8 |
+| `find-cli` | 62 | 62 |
+| `windows-readme` | 17 | 17 |
+| `line-endings` | 3 | 3 |
+| `gemini-install` | 21 | 21 |
+| `windows-bat` | 105 | 105 |
+| `windows-mongo-sensitive-fields` | 27 | 27 |
+| `windows-mysql-auth`(임시 MySQL 8.0.46) | 54 | 54 |
+| `mysql-file-write` | 78 | 78 |
+| `select-into` | 186 | 186 |
+
+- 건너뛴 테스트 0. 돌리지 못한 것은 바꾸기 전 결과에 적은 넷과 같다.
+- 30개 조합 × 2방식 60개 앱(파일 1428개)이 바꾸기 전과 `diff -r` 로 같다. 저장소를 CRLF 로 푼 폴더와 LF 로 푼 폴더에서 각각 비교했다. Mac 쪽은 이 PC 에서 플랫폼 값만 바꿔 만든 파일의 비교이고 Mac 에서 실행하지 않았다.
+- `npm pack --dry-run` 목록에 `templates/shared/` 파일 12개가 있다.
+- 실제 Windows: 새로 만든 claude-postgresql 과 claude-mongodb 에서 `npm run schema`(테이블 15개, 컬렉션 23개)를 돌리고 서버를 띄웠다. 창을 숨긴 Chrome 의 화면에 "배우 5명만 보여줘", "영화 5편만 보여줘"를 넣어 둘 다 5건이 나왔고 화면 오류가 없었다. 제목은 `Claude PostgreSQL Chat`, `Claude Mongo Chat` 이다. DB 는 사용자의 시험 DB(조회만)다. 플랜의 claude-mysql 은 사용자 DB 의 비밀번호가 저장소에 없어 바꿨다. SQL 12개의 화면은 같은 파일이다.
+- 확인용 스크립트가 화면이 열리기 전에 입력해 한 번 헛돌아 고쳐 다시 돌렸다.

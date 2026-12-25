@@ -10,10 +10,9 @@ import net from 'node:net';
 import os from 'node:os';
 import path from 'node:path';
 import { after, before, test } from 'node:test';
-import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
+import { composeTemplate } from '../compose-template.mjs';
 
-const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const TEMPLATES = ['windows/claude-mongodb', 'windows/codex-mongodb', 'windows/gemini-mongodb'];
 const SENSITIVE = [
   'password', 'passHash', 'passwordHash', 'user_password', 'PASSWD', 'pass_hash',
@@ -104,9 +103,7 @@ function writeFakeCli() {
 
 async function install(template) {
   const project = path.join(work, template);
-  fs.cpSync(path.join(ROOT, 'templates', template), project, {
-    recursive: true, filter: (source) => path.basename(source) !== 'node_modules',
-  });
+  await composeTemplate(template, project);
   await promisify(exec)('npm install --no-audit --no-fund --no-package-lock', { cwd: project, windowsHide: true });
   const fake = path.join(project, 'node_modules/mongodb');
   fs.rmSync(fake, { recursive: true });

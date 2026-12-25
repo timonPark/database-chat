@@ -16,7 +16,7 @@ Windows 에서만 나타나는 플랫폼 특성과 그에 맞춰 코드에 반�
 
 ## 0. Mac 템플릿 → Windows 템플릿 변환 델타 (요약)
 
-`templates/mac/claude-mongodb` 와 `templates/windows/claude-mongodb` 는 **같은 아키텍처** (LLM 은 쿼리 JSON 만 출력, 서버가 실행) 를 쓴다. OS 때문에 달라야 하는 것은 아래 6개 지점뿐. 단, Mac 에 먼저 들어간 기능 (채팅 세션 · Export #245, 비즈니스 정의 #279) 은 아직 Windows 에 전파되지 않아 실제 파일에는 그만큼의 차이가 더 있다. 다른 조합 (LLM · DB) 의 Windows 템플릿을 만들 때는 해당 Mac 템플릿에 이 6개 델타만 그대로 얹으면 된다. Mac 템플릿의 `scripts/` 와 화면은 `templates/shared/mac/` 에 있어 폴더만 복사하면 빠지므로, 합친 결과를 받아 시작한다: `node scripts/compose-template.mjs mac/<llm>-<db> templates/windows/<llm>-<db>`.
+`templates/mac/claude-mongodb` 와 `templates/windows/claude-mongodb` 는 **같은 아키텍처** (LLM 은 쿼리 JSON 만 출력, 서버가 실행) 를 쓴다. OS 때문에 달라야 하는 것은 아래 6개 지점뿐. 단, Mac 에 먼저 들어간 기능 (채팅 세션 · Export #245, 비즈니스 정의 #279) 은 아직 Windows 에 전파되지 않아 실제 파일에는 그만큼의 차이가 더 있다. 다른 조합 (LLM · DB) 의 Windows 템플릿을 만들 때는 해당 Mac 템플릿에 이 6개 델타만 그대로 얹으면 된다. 두 OS 가 함께 쓰는 파일은 `templates/shared/all/`, Windows 화면과 `find-cli.ts` 는 `templates/shared/windows/` 에 있어 만들 때 합쳐지므로, 해당 Mac 템플릿 폴더 (`templates/mac/<llm>-<db>/`) 와, 그 `server.ts` 가 쓰는 Mac 전용 공유 파일 `templates/shared/mac/common/scripts/history-db.ts` 를 복사해 시작한다. 공유 폴더에 있는 파일을 템플릿에도 두면 프로젝트가 만들어지지 않는다.
 
 | # | 항목 | Mac | Windows | 자세히 |
 |---|---|---|---|---|
@@ -31,7 +31,7 @@ Windows 에서만 나타나는 플랫폼 특성과 그에 맞춰 코드에 반�
 >
 > | 파일 | 이유 | 자세히 |
 > |---|---|---|
-> | `scripts/find-cli.ts` | LLM CLI 의 실행 파일을 찾는다. 15개 템플릿이 같은 파일을 쓴다 | §1 |
+> | `scripts/find-cli.ts` | LLM CLI 의 실행 파일을 찾는다. `templates/shared/windows/common/` 에 한 벌이 있어 따로 넣지 않는다 | §1 |
 > | `scripts/generate-schema.ts` | Mac 의 `generate-schema.sh` (bash) 대체. 스캐폴더의 `hasNodeSchemaScript()` 가 이 파일 유무로 bash 생성 여부를 결정 | §5 |
 > | `scripts/generate-erd.ts` | seeds 의 Mac 버전은 `spawnSync('claude', ['-p', prompt])` 라 Windows 에서 ENOENT · 길이 제한 | §8 |
 > | `scripts/generate-index.ts` | 위와 동일 (스키마 생성 마지막 단계에서 호출) | §8 |
@@ -87,7 +87,7 @@ CLI 를 띄우는 곳은 모두 `scripts/find-cli.ts` 의 `findCli('<이름>')` 
 `.env` 의 경로는 따옴표 없이 적는다. dotenv 는 큰따옴표 안의 `\n` 과 `\r` 을 줄바꿈으로 바꿔 `"C:\...\npm\codex.cmd"` 같은 경로를 망가뜨린다.
 
 ### 레퍼런스 구현
-`templates/windows/claude-mysql/scripts/find-cli.ts` (15개 템플릿이 같다)
+`templates/shared/windows/common/scripts/find-cli.ts`
 
 ### 검증 방법
 `node --import tsx --test scripts/tests/find-cli.test.mjs`
@@ -192,7 +192,8 @@ Windows 플랫폼을 모의한 스캐폴딩 결과물을 템플릿과 diff:
 ```bash
 # win.mjs: Object.defineProperty(process, 'platform', { value: 'win32' });
 node --import ./win.mjs dist/index.js <combo>     # 대화형 선택 진행
-diff -rq templates/windows/<combo> <combo> | grep -v node_modules
+node scripts/compose-template.mjs windows/<combo> <combo>-template   # 공유 파일까지 합친 템플릿
+diff -rq <combo>-template <combo> | grep -v node_modules
 ```
 허용되는 차이는 `_gitignore → .gitignore`, `package.json` 의 `name`, 스캐폴더가 만드는 `README.md`, seeds 에서 추가된 공용 파일(템플릿에 없던 것)뿐. 그 외 `differ` 가 나오면 후처리가 템플릿을 덮어쓴 것.
 

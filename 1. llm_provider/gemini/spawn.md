@@ -39,6 +39,16 @@ const child: ChildProcess = spawn(resolveAgyCli(), [
 
 `CLI_WORKDIR`는 `.env`가 없는 빈 임시 폴더이고(#219), `AGY_CHILD_ENV`는 DB 접속 정보를 지운 환경변수입니다.
 
+### 도구를 막는 방법 (조사 결과, 아직 적용하지 않음)
+
+2026-12-25, agy 1.6.4, macOS 에서 확인했습니다 (#220). Windows 는 확인하지 못했습니다.
+
+- `--sandbox`는 셸만 제한합니다. 파일 보기 도구는 작업 폴더 밖의 파일도 읽습니다.
+- `--settings '{"permissions":{"deny":["read_file(*)","write_file(*)","command(*)","read_url(*)","execute_url(*)","download_url(*)","mcp(*)"]}}'`를 주면 그 실행에서만 이 도구들이 막히고 전역 설정은 바뀌지 않습니다. `--dangerously-skip-permissions`보다 deny 가 이깁니다.
+- `read_file(.env)`만 막으면 셸의 `cat .env`로 읽힙니다. `command(*)`도 막거나 `--sandbox`를 함께 줍니다.
+- 프로젝트 폴더의 `.agents/settings.json`, `.gemini/settings.json`에 넣은 권한 규칙은 듣지 않습니다.
+- 작업 폴더의 `.env`를 스스로 읽지는 않습니다.
+
 stdout을 개행으로 나눠 NDJSON 이벤트를 읽습니다. 이벤트 이름은 Claude와 다릅니다.
 
 | `event` | 처리 |

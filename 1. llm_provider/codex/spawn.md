@@ -66,6 +66,15 @@ const child = spawn(resolveCodexCli(), codexArgs, {
 
 `CLI_WORKDIR`는 빈 임시 폴더입니다. read-only 샌드박스도 파일은 읽을 수 있으므로 `.env`가 있는 프로젝트 폴더에서 실행하지 않습니다 (#219). `CODEX_CHILD_ENV`는 DB 접속 정보를 지운 환경변수입니다.
 
+### 도구와 읽기 범위를 막는 방법 (조사 결과, 아직 적용하지 않음)
+
+2026-12-25, codex-cli 0.178.0-alpha.5, macOS 에서 확인했습니다 (#220). Windows 는 확인하지 못했습니다.
+
+- `--sandbox read-only`는 셸 실행을 막지 않습니다. 쓰기만 막으므로 절대 경로의 `.env`가 읽힙니다.
+- `--disable shell_tool`은 셸을 없애지만, 사용자 설정의 MCP 서버로 파일을 읽을 수 있습니다. `--ignore-user-config`를 함께 줘야 합니다(로그인은 유지됩니다).
+- 셸이 필요하면 [권한 프로필](https://developers.openai.com/codex/permissions.md)(Beta)로 `"**/.env" = "deny"`를 줄 수 있습니다. `--sandbox`를 함께 주면 프로필이 무시됩니다.
+- 작업 폴더의 `.env`를 스스로 읽지는 않습니다.
+
 Windows 템플릿은 프롬프트를 인자가 아니라 stdin으로 넘깁니다.
 
 Claude와 달리 `--system-prompt` 플래그가 없으므로 시스템 규칙을 프롬프트 앞에 인라인으로 붙입니다. [`system-prompt.md`](./system-prompt.md) 참고.

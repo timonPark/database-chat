@@ -14,7 +14,7 @@
 | LLM CLI | Claude, Codex, Antigravity(`agy`) 중 하나 |
 | Docker Desktop | DB 를 Docker 로 띄울 때만. 이 방식은 Windows 에서 확인하지 않았습니다 |
 
-WSL 은 필요하지 않습니다. Docker Desktop 의 요구사항은 [공식 안내](https://docs.docker.com/desktop/setup/install/windows-install/)를 보세요.
+만들어진 프로젝트에는 WSL 이 필요하지 않습니다. Docker Desktop 의 요구사항은 [공식 안내](https://docs.docker.com/desktop/setup/install/windows-install/)를 보세요.
 
 ## 2. PowerShell 실행 정책
 

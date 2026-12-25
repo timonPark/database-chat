@@ -114,3 +114,7 @@ README 를 그대로 따라 해 보고 고친 것: `npm.cmd run schema`(와 `sch
 | Claude Code | 새 문서의 "앱" | 용어집은 Scaffolded Project 에 "App" 을 피하라고 함 | 일부 적합, 반영 | `WINDOWS_SETUP` 에서 만들어진 폴더를 가리킨 곳을 "프로젝트"로 고침. "채팅 앱"은 제품을 설명하는 말이라 둠 |
 
 반영 뒤 다시 돌림: 시험 20, 21, 105 통과(건너뜀 0), `scripts/check.sh` 와 `templates` 15개 통과, Mac 45개 1067 파일 같음.
+
+### 2026-12-25 18:06 after 1. 테스트·검사와 검토
+
+뒤에 바뀐 것의 확인: Claude Code 서브에이전트(claude-opus-5-6), 대상 24f25e23ade51db509212d40c1a6d4579852762f..7f0a62fdb9519ba47a0611008deb6b45b4a9a94b. 지적 1개(낮음), 적합, 반영: "앱"을 고치며 `WINDOWS_SETUP` 두 벌의 WSL 문장에서 한정어가 빠져 Docker Desktop 에도 필요 없다고 읽혔다. "만들어진 프로젝트에는"을 넣었다. 반영 뒤 `scripts/check.sh` 통과.

@@ -20,7 +20,7 @@ Claude 문서와 비교해 이해하면 빠릅니다:
 | 시스템 프롬프트 | `--system-prompt` 별도 인자 | 프롬프트에 인라인으로 붙임 (`buildCodexPrompt`) |
 | 실시간 이벤트 | `--output-format stream-json` | 쓰지 않음 — stdout은 progress 신호로만 사용 |
 | 최종 응답 | `result` 이벤트의 `result` 필드 | `--output-last-message`가 쓴 파일 |
-| 툴 제한 | `--allowedTools __none__` | `--sandbox read-only` + 빈 임시 폴더에서 실행 |
+| 툴 제한 | `--allowedTools __none__` | 도구는 끄지 않음. `--sandbox read-only`(쓰기만 막음) + 빈 임시 폴더에서 실행 |
 | CLI 경로 탐색 | `claude` (PATH) | `CODEX_CLI_PATH` → `codex` → `/Applications/ChatGPT.app/Contents/Resources/codex` |
 
 ## 문서 구성

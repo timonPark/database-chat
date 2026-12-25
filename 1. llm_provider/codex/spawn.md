@@ -5,7 +5,7 @@
 ## 왜 CLI를 스폰하는가
 
 - **구독 인증 재사용.** 로컬 `codex` CLI에 로그인된 ChatGPT 구독 세션을 그대로 사용하므로 서버 코드에 API 키가 필요 없습니다.
-- **도구는 쓰지 않습니다.** `--sandbox read-only`로 돌리고, 프롬프트에서도 명령 실행을 금지합니다.
+- **도구는 쓰지 않습니다.** 프롬프트에서 명령 실행을 금지하고, `--sandbox read-only`로 쓰기를 막습니다. 도구 자체는 아직 끄지 않아 파일은 읽을 수 있습니다 ([막는 방법](#도구와-읽기-범위를-막는-방법-조사-결과-아직-적용하지-않음)).
 
 ## CLI 경로 탐색
 
@@ -66,18 +66,23 @@ const child = spawn(resolveCodexCli(), codexArgs, {
 
 `CLI_WORKDIR`는 빈 임시 폴더입니다. read-only 샌드박스도 파일은 읽을 수 있으므로 `.env`가 있는 프로젝트 폴더에서 실행하지 않습니다 (#219). `CODEX_CHILD_ENV`는 DB 접속 정보를 지운 환경변수입니다.
 
-### 도구와 읽기 범위를 막는 방법 (조사 결과, 아직 적용하지 않음)
-
-2026-12-25, codex-cli 0.178.0-alpha.5, macOS 에서 확인했습니다 (#220). Windows 는 확인하지 못했습니다.
-
-- `--sandbox read-only`는 셸 실행을 막지 않습니다. 쓰기만 막으므로 절대 경로의 `.env`가 읽힙니다.
-- `--disable shell_tool`은 셸을 없애지만, 사용자 설정의 MCP 서버로 파일을 읽을 수 있습니다. `--ignore-user-config`를 함께 줘야 합니다(로그인은 유지됩니다).
-- 셸이 필요하면 [권한 프로필](https://developers.openai.com/codex/permissions.md)(Beta)로 `"**/.env" = "deny"`를 줄 수 있습니다. `--sandbox`를 함께 주면 프로필이 무시됩니다.
-- 작업 폴더의 `.env`를 스스로 읽지는 않습니다.
-
 Windows 템플릿은 프롬프트를 인자가 아니라 stdin으로 넘깁니다.
 
 Claude와 달리 `--system-prompt` 플래그가 없으므로 시스템 규칙을 프롬프트 앞에 인라인으로 붙입니다. [`system-prompt.md`](./system-prompt.md) 참고.
+
+### 도구와 읽기 범위를 막는 방법 (조사 결과, 아직 적용하지 않음)
+
+2026-12-25, codex-cli 0.178.0-alpha.5, macOS 에서 확인했습니다 (#220). Windows 와 다른 버전은 확인하지 못했습니다.
+
+- `--sandbox read-only`는 셸 실행을 막지 않습니다. 쓰기만 막으므로 절대 경로의 `.env`가 읽힙니다.
+- **셸이 필요 없으면(서버)** `--disable shell_tool`과 `--ignore-user-config`를 함께 줍니다. 앞의 것만 주면 사용자 설정의 MCP 서버로 파일을 읽을 수 있습니다. `view_image`, `apps`, `plugins`도 기본으로 켜져 있으므로 함께 끕니다.
+  - `--ignore-user-config`를 줘도 로그인은 유지되지만, 사용자가 `config.toml`에 둔 프록시와 모델 제공자 설정도 빠집니다.
+  - 그 버전에 없는 이름을 `--disable`에 주면 실행이 실패합니다.
+- **셸이 필요하면(파일을 쓰는 스크립트)** [권한 프로필](https://developers.openai.com/codex/permissions.md)(Beta)을 씁니다. `--sandbox`를 함께 주면 프로필이 무시됩니다.
+  - `[permissions.<이름>.filesystem.":workspace_roots"]`의 `"**/.env" = "deny"`는 **작업 폴더 안의 `.env`만** 막습니다. `:workspace`나 `:read-only`를 이어받으면 작업 폴더 밖의 `.env`는 절대 경로로 읽힙니다.
+  - 밖까지 막으려면 이어받지 않고 `":minimal" = "read"`와 작업 폴더만 허용합니다. `/private/tmp`는 `:minimal`에 들어 있어 읽힙니다.
+  - `.env.local`, `.credentials`처럼 이름이 다른 파일은 이 규칙에 걸리지 않으므로 따로 적습니다.
+- 작업 폴더의 `.env`를 스스로 읽지는 않습니다.
 
 ## 최종 응답 수집
 

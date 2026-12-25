@@ -163,3 +163,24 @@ LLM 없이 `codex sandbox -- sh` 로 본 것: `:read-only` 와 `:workspace` 는 
 ### 2026-12-25 19:29 after 1. 테스트·검사와 검토
 
 `scripts/check.sh` → 종료 0, "통과: CLI 빌드, 실행 권한, 시작 화면". `scripts/check.sh templates` → 종료 0, "통과: 달라진 템플릿이 없습니다" (템플릿을 고치지 않아 타입 검사 대상이 없다). 건너뛴 테스트는 없다. 지우거나 이름을 바꾼 파일·함수, 더한 결정 기록도 없다. 이 커밋 뒤에 독립 검토를 받는다. 단계가 끝나지 않음.
+
+### 2026-12-25 19:32 after 1. 테스트·검사와 검토 (독립 검토와 리뷰 검증)
+
+검토: Claude Code 서브에이전트, 모델 claude-opus-5-6, 약 1분 47초. 검토한 커밋 910e243349b72f22997807d86fb206a743e151a7. 지적 8개(높음 1, 중간 3, 낮음 4).
+
+| 지적한 도구 | 곳 | 내용 | 판정 | 확인한 것 / 부적합 이유 |
+|---|---|---|---|---|
+| Claude Code | codex/spawn.md:75 | `**/.env` deny 는 작업 폴더 안에만 듣는데 그 조건이 없다 | 적합, 반영 | 홈 아래 가짜 파일로 `codex sandbox` 를 각 1번 돌렸다(LLM 없음). `:read-only` 를 이어받으면 빈 폴더에서 프로젝트 .env 가 읽히고, `:workspace` 를 이어받으면 옆 폴더의 .env 가 읽힌다. `:minimal` 은 둘 다 막는다 |
+| Claude Code | 기록의 결론 | 스크립트용 프로필의 한계가 빠졌다 | 적합, 반영 | 같은 시험에서 프로젝트의 `.env.local` 과 `.credentials` 가 읽혔다. 아래 바로잡음 |
+| Claude Code | codex·gemini spawn.md:8, 두 system-prompt.md, codex/README.md:23 | `--sandbox` 로 도구가 막힌다는 말이 조사 결과와 어긋난다 | 적합, 반영 | 다섯 줄을 읽어 확인하고 고쳤다 |
+| Claude Code | 기록의 결론 | 사실과 다른 문구를 센 범위가 좁다 | 사실, 범위 밖 | `grep -rl "실행 자체가 차단됨" templates src seeds` → codex 서버 10개(Mac 5, Windows 5)의 시스템 프롬프트. 템플릿은 고치지 않는 이슈라 PR 확인에서 알린다 |
+| Claude Code | codex/spawn.md:74 | `--disable` 과 `--ignore-user-config` 의 주의점, 추가로 끌 도구가 없다 | 적합, 반영 | 기록에는 있고 문서에 없었다. `codex features list` 에서 view_image, apps, plugins 가 true |
+| Claude Code | gemini/spawn.md:47 | 옛 버전과 시험하지 않은 도구의 한계가 없다 | 적합, 반영 | 기록에는 있고 문서에 없었다 |
+| Claude Code | 두 spawn.md | 새 절이 문단 사이에 끼었다 | 적합, 반영 | 각 절의 맨 끝으로 옮겼다 |
+| Claude Code | 이슈 #220 | 닫으면 방어 적용을 맡은 이슈가 없다 | 적합, 반영 | PR 본문과 에픽 코멘트에 적고, PR 확인에서 알린다 |
+
+앞의 "RESEARCH 1. 조사 (결론)" 바로잡음: codex 스크립트용 프로필(`:workspace` + `**/.env` deny)은 작업 폴더 안의 `.env` 만 막는다. 작업 폴더 밖의 `.env`, 그리고 안의 `.env.local`·`.credentials` 는 읽힌다. 밖까지 막으려면 `:minimal` 읽기와 작업 폴더만 허용한다. `.credentials` 는 `seeds/mysql/seed.sh` 가 비밀번호를 두는 파일이다.
+
+내 시험 명령을 한 번 고쳐 다시 돌렸다: `-c` 의 점으로 이은 키는 따옴표 든 이름을 읽지 못해 `permissions={...}` 인라인 표로 바꿨다. 시험 폴더는 지웠다.
+
+반영 뒤 다시 돌린 것: `scripts/check.sh` → 통과: CLI 빌드, 실행 권한, 시작 화면. `scripts/check.sh templates` → 통과: 달라진 템플릿이 없습니다. 이 반영을 확인받는다. 단계가 끝나지 않음.

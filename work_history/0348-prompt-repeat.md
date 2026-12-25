@@ -79,3 +79,8 @@ Windows 11, Node v26.15.0. `scripts/check.sh` 통과(첫 질문과 실행 권한
 - `docs/test-cases/README.md:132`: 콘솔의 원문이 비었을 때 가르는 방법이 없다. gemini 의 `server.ts` 는 status 가 SUCCESS 일 때만 원문을 담는 것을 봤다. 그 위의 `[LLM 실패]` 줄을 보라고 더했다. 이 줄은 `server.ts` 20개에 있고 codex 10개에는 없다. `agy` 가 실제로 그렇게 끝나는지는 확인하지 않았다.
 반영한 뒤(Windows 11, Node v26.15.0): `scripts/check.sh` 통과(첫 질문과 실행 권한은 확인하지 못함), `scripts/check.sh templates` 는 달라진 템플릿 없음.
 단계가 끝나지 않음. 마지막 확인이 남았다.
+
+### 2026-12-25 12:53 after 1. 뒤에 바뀐 것의 확인
+
+마지막 확인. 새 서브에이전트(claude-opus-5-6)가 839a0eb60872e0e8ffceada38484d395b06e23c7 과 7f964a44d9caadcdc8580edf219a01a56bb69659 의 차이를 읽었다. 걸린 시간은 이 항목을 적을 때 받지 못했다. 지적 1건(낮음), 적합. 두 번째 확인이 찾은 것이라 고치지 않고 PR 확인에서 알린다.
+- `docs/test-cases/README.md:132`: codex 는 원문이 비면 `[LLM 실패]` 줄도 없어, 틀린 것으로 셀지 다시 보낼지 정해져 있지 않다.

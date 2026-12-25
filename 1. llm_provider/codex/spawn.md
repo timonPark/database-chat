@@ -75,7 +75,7 @@ Claude와 달리 `--system-prompt` 플래그가 없으므로 시스템 규칙을
 2026-12-25, codex-cli 0.178.0-alpha.5, macOS 에서 확인했습니다 (#220). Windows 와 다른 버전은 확인하지 못했습니다.
 
 - `--sandbox read-only`는 셸 실행을 막지 않습니다. 쓰기만 막으므로 절대 경로의 `.env`가 읽힙니다.
-- **셸이 필요 없으면(서버)** `--disable shell_tool`과 `--ignore-user-config`를 함께 줍니다. 앞의 것만 주면 사용자 설정의 MCP 서버로 파일을 읽을 수 있습니다. `view_image`, `apps`, `plugins`도 기본으로 켜져 있으므로 함께 끕니다.
+- **셸이 필요 없으면(서버)** `--disable shell_tool`과 `--ignore-user-config`를 함께 줍니다. 앞의 것만 주면 사용자 설정의 MCP 서버로 파일을 읽을 수 있습니다. `view_image`, `apps`, `plugins`, `multi_agent`, `browser_use`, `computer_use`, `image_generation`, `in_app_browser` 등도 기본으로 켜져 있으므로 함께 끕니다.
   - `--ignore-user-config`를 줘도 로그인은 유지되지만, 사용자가 `config.toml`에 둔 프록시와 모델 제공자 설정도 빠집니다.
   - 그 버전에 없는 이름을 `--disable`에 주면 실행이 실패합니다.
 - **셸이 필요하면(파일을 쓰는 스크립트)** [권한 프로필](https://developers.openai.com/codex/permissions.md)(Beta)을 씁니다. `--sandbox`를 함께 주면 프로필이 무시됩니다.

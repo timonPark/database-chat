@@ -17,7 +17,8 @@
 import 'dotenv/config';
 import fs from 'fs';
 import path from 'path';
-import { spawnSync, execSync } from 'child_process';
+import { spawnSync } from 'child_process';
+import { findCli, scriptErrorMessage } from './find-cli.js';
 
 const INDEX_FILE: string = path.resolve('index.md');
 const MAPPING_FILE: string = path.resolve('collection-mapping.md');
@@ -31,22 +32,6 @@ const CLAUDE_CHILD_ENV: NodeJS.ProcessEnv = (() => {
   for (const key of ['DB_HOST', 'DB_PORT', 'DB_DATABASE', 'DB_USER_NAME', 'DB_USER_PASSWORD']) delete env[key];
   return env;
 })();
-
-// Windows: npm 전역 설치 claude 는 .cmd shim 이라 shell:false 로 직접 실행 불가 (ENOENT).
-// shim 안의 claude.exe 상대 경로를 파싱해 절대 경로로 실행 (windows-platform-spec §1).
-function resolveClaudeBin(): string {
-  try {
-    const shims = execSync('where claude.cmd', { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] })
-      .trim().split(/\r?\n/);
-    for (const shim of shims) {
-      const m = fs.readFileSync(shim.trim(), 'utf-8').match(/%~?dp0%?\\([^\s"]+claude\.exe)/i);
-      if (!m) continue;
-      const resolved = path.resolve(path.dirname(shim.trim()), m[1]);
-      if (fs.existsSync(resolved)) return resolved;
-    }
-  } catch { /* fallback */ }
-  return 'claude';
-}
 
 if (!fs.existsSync(INDEX_FILE) || !fs.existsSync(MAPPING_FILE)) {
   console.error('index.md 또는 collection-mapping.md 가 없습니다.');
@@ -152,7 +137,9 @@ console.error(`Claude CLI 호출 (모델: ${MODEL})... 인덱스 ${(indexContent
 // generate-schema.sh 와 동일한 패턴: Bash 툴만 허용해 Claude 가 heredoc 으로
 // 직접 파일을 쓴다. stdout 은 요약 텍스트가 나오지만 무시한다 — 우리는
 // 파일 존재 여부와 첫 줄이 erDiagram 인지만 확인한다.
-const result = spawnSync(resolveClaudeBin(), [
+const claude = findCli('claude');
+const result = spawnSync(claude.cmd, [
+  ...claude.prefixArgs,
   '-p',
   '--model', MODEL,
   '--allowedTools', 'Bash',
@@ -168,8 +155,7 @@ const result = spawnSync(resolveClaudeBin(), [
 });
 
 if (result.error) {
-  console.error(`Claude CLI 실행 오류: ${result.error.message}`);
-  console.error('claude CLI 가 PATH 에 있는지 확인하세요.');
+  console.error(`Claude CLI 실행 오류: ${scriptErrorMessage('claude', result.error)}`);
   process.exit(1);
 }
 if (result.status !== 0) {

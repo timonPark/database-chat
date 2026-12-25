@@ -8,6 +8,7 @@
 | --- | --- | --- | --- |
 | `CLAUDE_MODEL` | 아니오 | `claude-haiku-4-5-20251001` | `--model` 인자로 전달할 모델 ID. [models.md](./models.md) 참고. |
 | `CLAUDE_MAX_TURNS` | 아니오 | `10` | **현재 쓰이지 않음.** `.env.example`에 남아 있지만 서버는 `--max-turns 1`로 고정해 실행합니다. |
+| `CLAUDE_CLI_PATH` | 아니오 | — | `claude` 절대경로. **Windows 템플릿만 읽습니다.** 자동으로 찾지 못할 때 지정합니다 ([Windows 플랫폼 스펙](../../docs/windows-platform-spec.md) 1절). |
 
 **API 키 변수는 없습니다.** 인증은 로컬 `claude` CLI에 로그인된 Claude 구독 세션이 담당합니다 (`claude` 명령을 한 번 실행해 OAuth 로그인 완료 상태 전제).
 

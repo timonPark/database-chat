@@ -1,0 +1,147 @@
+# #72 [Windows] LLM CLI 탐색 로직에 Windows 경로 후보 추가 (claude / agy / codex)
+
+| 항목 | 값 |
+|---|---|
+| 이슈 | https://github.com/timonPark/database-chat/issues/72 |
+| 브랜치 | issue/72-windows-cli-lookup |
+| 이슈 카테고리 | FEAT |
+| 시작 시간 | 2026-12-25 13:04 |
+| 완료 시간 | |
+| PR | |
+
+## 중단
+
+| 중단 시간 | 중단 사유 | 재개 시간 |
+|---|---|---|
+| 2026-12-25 13:06 | 브레인스토밍 질문의 답 대기 (CLAUDE_CLI_PATH, 채팅 화면 문구) | 2026-12-25 13:11 |
+
+## 이력
+
+### 2026-12-25 13:06 before 1. 이슈 식별자 받기
+
+72번. `.claude/issue-briefs/issue-72.md` 로 넘겨받았다. 사용자가 이 PC(Windows)에서 Windows 부분만 하라고 정했다고 적혀 있다.
+
+### 2026-12-25 13:06 before 2. 이슈 읽기
+
+OPEN, 라벨 `platform:windows`(공통코드 라벨 없음), 막는 이슈 없음, 댓글 없음, 마일스톤 없음. 부모는 본문의 에픽 #2(OPEN).
+
+### 2026-12-25 13:06 before 3. 브랜치 생성
+
+`origin/main`(5502e2f)에서 `issue/72-windows-cli-lookup` 을 만들었다. 원래 폴더는 `C:/Project/database-chat`(main).
+
+### 2026-12-25 13:06 before 4. worktree 로 들어가기
+
+준비 명령이 성공했고 `git status --short` 에 아무것도 나오지 않았다.
+
+### 2026-12-25 13:06 before 5. 이슈 기록 생성 · 진행 표시
+
+이 파일을 만들었다. 처음에 이슈 주소의 저장소 이름을 틀리게 적어, 커밋하기 전에 지우고 다시 만들었다. GitHub 프로젝트가 `없음` 이라 진행 표시는 건너뛴다.
+
+### 2026-12-25 13:06 before 6. 브레인스토밍
+
+- 되짚기: Windows 앱은 PATH 에 있는 CLI 만 찾는다. 설치했지만 PATH 에 없으면(설치한 뒤 터미널을 다시 열지 않은 때 포함) "설치되어 있지 않습니다"라고만 나온다. 이슈 본문의 `.sh` 는 Windows 템플릿에 없고 `.ts` 만 있다.
+- 지금 코드(`grep`, 함수 본문의 md5 비교): 탐색 함수가 파일 33곳에 복사돼 있다(`server.ts` 15, `generate-schema.ts` 15 가운데 모두, MongoDB 의 `generate-erd.ts`·`generate-index.ts` 는 provider 마다 하나씩).
+- 이슈와 브리프에 없던 것:
+  - `generate-schema.ts` 15개는 `.env` 를 읽지 않아, `.env` 에 적은 `CODEX_CLI_PATH`·`AGY_CLI_PATH` 가 스키마 생성에서는 듣지 않는다.
+  - Claude 의 `generate-schema.ts` 5개에 금지된 `process.platform` 분기가 있다.
+  - Gemini `install.bat` 의 `https://antigravity.dev` 는 2026-12-25 에 받아 보니 nginx 기본 화면이다. 공식 안내는 `https://antigravity.google/docs/cli/install`.
+- 표준 설치 위치(공식 문서와 공식 설치 스크립트를 받아 읽음. 실행하지 않음):
+  - claude: 설치 스크립트 `%USERPROFILE%\.local\bin\claude.exe`(code.claude.com 의 troubleshoot-install), WinGet `Anthropic.ClaudeCode`(portable), npm `%APPDATA%\npm\claude.cmd`
+  - codex: 설치 스크립트 `%LOCALAPPDATA%\Programs\OpenAI\Codex\bin\codex.exe`(chatgpt.com/codex/install.ps1), WinGet `OpenAI.Codex`(zip 안의 portable, 별칭 `codex`), npm `%APPDATA%\npm\codex.cmd`
+  - agy: 설치 스크립트 `%LOCALAPPDATA%\agy\bin\agy.exe`(antigravity.google/cli/install.ps1), WinGet `Google.AntigravityCLI`(portable)
+- 여쭐 것: Windows Claude 에 `CLAUDE_CLI_PATH` 를 둘지(#213 의 답을 미리 정한다), 채팅 화면의 못 찾음 문구.
+
+단계가 끝나지 않음.
+
+### 2026-12-25 13:06 before 6. 브레인스토밍
+
+바로잡음: 앞 항목의 "파일 33곳"은 세지 않고 적은 틀린 수다. `grep -rlE` 로 세면 36곳이다(`server.ts` 15, `generate-schema.ts` 15, `generate-erd.ts` 3, `generate-index.ts` 3).
+
+단계가 끝나지 않음.
+
+### 2026-12-25 13:11 before 6. 브레인스토밍
+
+- 사용자 답(2026-12-25): 둘 다 추천대로("네"). ① Windows Claude 앱의 `.env` 에 `CLAUDE_CLI_PATH`(선택)를 둔다. #213 의 이 부분을 Windows 에서는 먼저 정한 것이다. ② 채팅 화면의 못 찾음 문구를 "찾지 못했습니다 + PowerShell 설치 명령 + 로그인 + 이미 설치했다면 .env 경로"로 바꾼다.
+- 만들 것:
+  - `scripts/find-cli.ts` 하나를 Windows 템플릿 15개에 같은 내용으로 둔다. `.env` 의 경로 → PATH → 표준 설치 위치 순서로 찾고, 못 찾았을 때의 문구도 여기에 둔다. 36곳의 복사본은 지우고 이것을 부른다.
+  - `generate-schema.ts` 에서도 `.env` 의 경로 설정이 듣게 한다(그 변수만 읽고 DB 자격증명은 환경변수로 올리지 않는다).
+  - `install.bat` 15개의 설치 안내와 틀린 주소, `.env.example` 의 경로 예시, `docs/windows-platform-spec.md` 와 `1. llm_provider/` 의 관련 설명.
+- 만들지 않을 것: Mac·Linux 경로와 `.sh`, `src/index.ts`(#71), 공용 폴더(#312), README(#76), 기본 모델 바꾸기, 로그인 확인.
+- 정한 것:
+  - PATH 는 `where` 를 부르지 않고 폴더를 차례로 본다. 터미널에서 이름을 쳤을 때와 같은 것이 잡힌다. 지금은 `.cmd` 를 모두 `.exe` 보다 먼저 봐서, 둘 다 있으면 터미널과 다른 것이 실행될 수 있다.
+  - `.cmd` 래퍼는 `%*` 앞에 적힌 파일을 꺼내 실행한다. 세 CLI 가 같은 방법을 쓴다. `.js` 면 지금의 node 로 실행한다.
+  - agy 의 경로를 질문마다 `--version` 으로 확인하던 것은 파일이 있는지만 보는 것으로 바꾼다.
+  - 버린 대안: provider 마다 다른 파일 셋(같은 코드가 세 벌이 되고 #312 에서 한 벌로 줄이기 어렵다).
+- 완료 기준:
+  1. 표준 설치 위치에만 있고 PATH 에 없는 CLI 를 세 provider 모두 환경변수 없이 찾는다.
+  2. `.env` 의 경로 설정이 서버와 스키마 생성에서 모두 PATH 보다 먼저 쓰인다.
+  3. 어디에도 없으면 채팅, 스키마·ERD 생성, `install.bat` 이 설치 방법을 알려 준다.
+  4. 지금 되던 설치(이 PC 의 WinGet claude, npm codex, 설치 스크립트 agy)로 채팅이 그대로 된다.
+- 확인 수단: 1~3 은 가짜 폴더와 실행 파일로 하는 테스트, 1·4 는 이 PC 의 진짜 CLI 를 PATH 에서 뺀 시험 프로세스와 뺴지 않은 프로세스로 채팅까지. npm 의 claude, 설치 스크립트의 claude·codex, WinGet 의 codex·agy 는 이 PC 에 없어 위치만 문서로 확인하고 가짜로 시험한다. 진짜 DB 는 `.env` 에 넣을 비밀번호가 저장소 폴더에 있는지 보고 정한다.
+- 카테고리: `FEAT`. 새로 찾는 위치와 새 설정이 생긴다.
+
+### 2026-12-25 13:11 before 7. 이슈 카테고리 확정
+
+`FEAT`. 이슈에 공통코드 라벨이 없어서 붙였다. 표준 위치 탐색과 `CLAUDE_CLI_PATH` 가 새 동작이다.
+
+### 2026-12-25 13:11 before 8. 과거 기록 확인
+
+`grep` 으로 `CLI_PATH`, `resolveClaudeBin`, `resolveAgy`, `resolveCodex`, `FEAT` 를 찾았다.
+- `0309-gemini-agy-login.md`: `agy` 설치 안내의 공식 주소와 `install.bat` 의 `.env` 읽기. 안내 문구의 본보기로 쓴다.
+- `0331-install-bat.md`, `0073-line-endings.md`: `.bat` 의 CRLF 와 한글 줄 규칙. `install.bat` 을 고칠 때 따른다.
+- `0308-windows-mongo-sensitive.md`: 가짜 CLI 를 서버 안에서 바꿔치기하는 방법. 이 테스트가 `claude`, `agy` 라는 이름으로 끝나는 명령을 가로채므로 바꾼 뒤에도 통과하는지 본다.
+
+### 2026-12-25 13:11 before 9. 플랜 작성
+
+1. `scripts/tests/find-cli.test.mjs` 를 먼저 쓰고 실패를 본다. 확인: 실패 출력.
+2. `scripts/find-cli.ts` 를 쓴다. 확인: 위 테스트 통과.
+3. 36곳의 복사본을 지우고 부르게 바꾼다. 확인: 옛 이름 `grep` 0건, 템플릿 타입 검사, 안 쓰는 import 0건.
+4. `install.bat`, `.env.example` 을 고친다. 확인: `windows-bat.test.mjs`(문구를 먼저 바꿔 실패를 본다).
+5. 있던 Windows 테스트를 모두 돌린다.
+6. 문서: `docs/windows-platform-spec.md`, `1. llm_provider/*/env.md`, `TROUBLESHOOTING.md`.
+7. 실제 확인: 새로 스캐폴드한 앱에서 진짜 claude, codex, agy 로 채팅한다. PATH 에서 뺀 상태와 빼지 않은 상태 모두.
+
+### 2026-12-25 13:29 FEAT 3. 실제 확인
+
+Mac 의 DB(10.1.203.224)에 연결되지 않아 흉내 DB 로 준비하던 중에 사용자가 새 주소를 알려 주었다.
+
+사용자: 192.168.0.100
+
+단계가 끝나지 않음.
+
+### 2026-12-25 13:34 FEAT 1. TDD
+
+- 실패를 먼저 봤다: `find-cli.test.mjs` 는 모듈이 없어 통과 0, 실패 16, 취소 34(50개). 모듈을 쓴 뒤 34 통과, 템플릿을 보는 16개 실패. 복사본을 바꾼 뒤 50개 모두 통과.
+- `windows-bat.test.mjs` 는 "LLM CLI 가 없으면" 15개의 문구를 먼저 바꿔 15개 모두 실패하는 것을 보고 `install.bat` 을 고쳤다. 105개 모두 통과.
+- 36곳의 복사본을 `scripts/find-cli.ts` 호출로 바꿨다. `.ts` 36개는 227줄 더하고 996줄 뺐다(새 파일은 세지 않음).
+- Claude 의 `generate-schema.ts` 에 있던 `process.platform` 분기는 복사본과 함께 없어졌다.
+- 하면서 안 것: dotenv 는 큰따옴표 안의 `\n` 을 줄바꿈으로 바꿔 `"C:\...\npm\codex.cmd"` 를 망가뜨린다(직접 돌려 확인). `.env.example` 과 스펙에 "따옴표 없이"라고 적었다.
+- 문서: `docs/windows-platform-spec.md`(§0, §1, §5, §8), `1. llm_provider/*/env.md`, `TROUBLESHOOTING.md`, `WINDOWS_SETUP` 두 벌의 codex 경로 설명 한 줄, `src/index.ts` 의 주석에 있던 옛 이름.
+
+### 2026-12-25 13:34 FEAT 2. 테스트·검사 통과
+
+2026-12-25 이 PC 에서 돌림. 건너뛴 테스트 없음.
+- `scripts/check.sh`: 통과(Windows 라 첫 질문과 실행 권한은 확인하지 못함). `scripts/check.sh templates`: Windows 템플릿 15개 타입 검사 통과.
+- `find-cli` 50, `windows-bat` 105, `windows-mongo-sensitive-fields` 27, `select-into` 186, `mysql-file-write` 39, `gemini-install`+`line-endings` 24. 모두 통과.
+- `windows-mysql-auth` 는 이 PC 에 MySQL zip 이 없어 돌리지 않았다. 접속 코드는 바꾸지 않았다.
+
+### 2026-12-25 13:38 FEAT 3. 실제 확인
+
+2026-12-25 이 PC(Windows 11, Node v26.15.0). 스캐폴더로 새로 만든 `claude`·`codex`·`gemini-postgresql` 앱, 진짜 CLI, 사용자가 알려 준 주소의 PostgreSQL(dvdrental, 저장소 Docker 설정의 시험용 계정, `default_transaction_read_only=on`)로 돌렸다. 처음에 계정 이름을 저장소 값을 보기 전에 `postgres` 로 잘못 넣어 인증이 한 번 실패했고, 저장소의 `dbuser` 로 고쳤다.
+
+채팅 "영화 제목 3개만 보여줘":
+
+| 상황 | claude | codex | agy |
+|---|---|---|---|
+| 고치기 전, PATH 에 CLI 없음 | 설치되어 있지 않습니다 | 설치되어 있지 않습니다 | 설치되어 있지 않습니다 |
+| 고친 뒤, 평소 PATH | 3건 | 20건 | 3건 |
+| 고친 뒤, PATH 에 CLI 없음 | 3건 | 20건 | 3건 |
+| 고친 뒤, 표준 위치에도 없고 `.env` 에 경로 | 3건 | 20건 | 3건 |
+| 고친 뒤, 어디에도 없음 | 새 안내 문구 | 새 안내 문구 | 새 안내 문구 |
+
+- codex 의 20건은 고치기 전 서버도 같다(평소 PATH 에서 20건).
+- 스키마 생성: PATH 에 CLI 가 없는 상태에서 claude 전체 15개, codex 와 agy 는 `film` 하나를 만들었다. codex 는 표준 위치에도 없을 때 `.env` 에 경로가 없으면 새 안내로 끝나고(종료 코드 1), 있으면 만들었다.
+- `docs/test-cases/run-cases.mjs --db postgresql`: PATH 에 CLI 가 없는 상태에서 세 앱 모두 26개 통과, REVIEW 0, FAIL 0. codex 와 agy 는 claude 가 만든 스키마 인덱스를 썼다.
+- agy 는 기본 모델 `gemini-3.8-flash-medium` 을 이 PC 의 `agy` 가 몰라 `gemini-4-carbon-low` 로 바꿔 돌렸다.
+- 확인하지 못함: 설치 스크립트의 claude·codex, npm 의 claude, WinGet 의 codex·agy 는 설치해 보지 않았다(가짜 파일로만 시험). 진짜 CLI 로 돌린 DB 는 PostgreSQL 뿐이다.
+- 사용자의 DB 에는 쓰지 않았다.

@@ -43,9 +43,11 @@ echo.
 echo   [2/5] Codex CLI 확인...
 where codex >nul: 2>nul:
 if %ERRORLEVEL% neq 0 (
-  echo [!] OpenAI Codex CLI 가 설치되어 있지 않습니다.
+  echo [!] OpenAI Codex CLI 를 PATH 에서 찾지 못했습니다.
   rem
-  echo     https://help.openai.com/en/articles/10130031-codex-cli 를 참고하세요.
+  echo     설치하지 않았으면 PowerShell 에서 아래 명령으로 설치하고, codex 를 실행해 로그인하세요.
+  echo       irm https://chatgpt.com/codex/install.ps1 ^| iex
+  echo     이미 설치했으면 그대로 진행하세요. 앱은 표준 설치 위치에서도 찾습니다.
 ) else (
   for /f "tokens=*" %%v in ('codex --version 2^>nul') do echo [v] Codex CLI %%v
 )

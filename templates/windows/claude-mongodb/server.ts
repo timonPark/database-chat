@@ -11,6 +11,7 @@ import crypto from 'crypto';
 import { loadAllSchemas } from './scripts/load-schema-index.js';
 import { analyzePipeline } from './scripts/pipeline-analyze.js';
 import { buildColumnsFromQuery, buildColumnsFromPipeline, isSensitiveField, stripSensitiveFields } from './scripts/build-columns.js';
+import { chatErrorMessage, findCli } from './scripts/find-cli.js';
 
 // Windows: import.meta.dirname 미지원 → fileURLToPath 로 파생
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -824,23 +825,6 @@ app.post('/chat/cancel', (req: Request<object, object, CancelBody>, res: Respons
 
 // ── Windows 전용 헬퍼 ─────────────────────────────────────────────────────────
 
-// Windows: npm 전역 설치 CLI 는 .cmd shim 으로 PATH 에 등록됨.
-// shell: false spawn 은 .cmd 를 직접 실행할 수 없으므로 shim 내부의 claude.exe 절대경로를 파싱해 사용.
-// 실패 시 문자열 'claude' 로 폴백 (shell: true 없이도 동작하는 환경 대비).
-function resolveClaudeBin(): string {
-  try {
-    const shimPath = execSync('where claude.cmd', { encoding: 'utf8' }).trim().split('\n')[0].trim();
-    const content = fs.readFileSync(shimPath, 'utf-8');
-    // npm 버전에 따라 shim 이 "%~dp0\..." 또는 "%dp0%\..." 형태
-    const match = content.match(/%~?dp0%?\\([^\s"]+claude\.exe)/i);
-    if (match) {
-      const resolved = path.resolve(path.dirname(shimPath), match[1]);
-      if (fs.existsSync(resolved)) return resolved;
-    }
-  } catch { /* fallback */ }
-  return 'claude';
-}
-
 // Windows: CreateProcessW 커맨드라인 최대 32767자 (cmd.exe 경유 시 ~8191자).
 // 스키마를 담은 시스템 프롬프트를 -p 인자로 넘기면 ENAMETOOLONG 발생.
 // 임시 파일에 쓰고 --system-prompt-file 로 전달한다.
@@ -879,9 +863,11 @@ app.post('/chat', (req: Request<object, object, ChatBody>, res: Response) => {
   // Windows: 커맨드라인 길이 제한 우회 — 시스템 프롬프트를 임시 파일로 전달
   const systemPromptFilePath: string = writeSystemPromptFile(buildSystemPrompt(limit));
 
+  const claude = findCli('claude');
   const child: ChildProcess = spawn(
-    resolveClaudeBin(),
+    claude.cmd,
     [
+      ...claude.prefixArgs,
       '-p', message.trim(),
       // 도구 전면 차단 — allowlist 에 존재하지 않는 이름만 넣어 실질적으로 어떤 도구도 허용하지 않는다.
       // denylist 방식은 미래에 새 도구가 추가되면 자동 허용될 위험이 있어 allowlist 로 잠근다.
@@ -1016,7 +1002,7 @@ app.post('/chat', (req: Request<object, object, ChatBody>, res: Response) => {
 
   child.on('error', (err: NodeJS.ErrnoException) => {
     cleanupSystemPromptFile(systemPromptFilePath);
-    send('error', err.code === 'ENOENT' ? 'Claude CLI가 설치되어 있지 않습니다.' : err.message);
+    send('error', chatErrorMessage('claude', err));
     res.write('data: [DONE]\n\n');
     res.end();
   });

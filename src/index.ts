@@ -302,7 +302,7 @@ async function addSeedScript(targetDir: string): Promise<void> {
  */
 /**
  * seeds 의 공용 스크립트를 프로젝트로 복사. keepExisting 이면 템플릿이 이미 제공한 파일은 보존한다.
- * Why: Windows template 은 resolveClaudeBin()·stdin 프롬프트 전달 등 Windows 대응이 들어간
+ * Why: Windows template 은 find-cli.ts·stdin 프롬프트 전달 등 Windows 대응이 들어간
  * 자체 버전(generate-erd.ts, generate-index.ts 등)을 갖고 있다. seeds 의 Mac 버전으로 덮어쓰면
  * `spawnSync claude ENOENT` 가 재발한다 (windows-platform-spec §1·§2).
  */

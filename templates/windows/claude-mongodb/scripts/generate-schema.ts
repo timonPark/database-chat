@@ -14,7 +14,8 @@
 import fs from 'fs';
 import path from 'path';
 import readline from 'readline';
-import { spawn, spawnSync, execSync } from 'child_process';
+import { spawn, spawnSync } from 'child_process';
+import { findCli, scriptErrorMessage, type CliCommand } from './find-cli.js';
 
 const DEFAULT_MODEL = 'claude-haiku-4-5-20251001';
 const DOCS_URL = 'https://docs.anthropic.com/en/docs/about-claude/models';
@@ -46,23 +47,6 @@ const CLAUDE_CHILD_ENV: NodeJS.ProcessEnv = (() => {
   for (const key of ['DB_HOST', 'DB_PORT', 'DB_DATABASE', 'DB_USER_NAME', 'DB_USER_PASSWORD']) delete env[key];
   return env;
 })();
-
-// Windows: npm 전역 설치 CLI 는 .cmd shim 이라 shell 없이 spawn 할 수 없다.
-// shim 이 가리키는 claude.exe 절대경로를 찾아 직접 실행 (없으면 'claude' — 네이티브 설치는 .exe 라 그대로 동작).
-function resolveClaudeBin(): string {
-  if (process.platform !== 'win32') return 'claude';
-  try {
-    const shims = execSync('where claude.cmd', { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] })
-      .trim().split(/\r?\n/);
-    for (const shim of shims) {
-      const m = fs.readFileSync(shim.trim(), 'utf-8').match(/%~?dp0%?\\([^\s"]+claude\.exe)/i);
-      if (!m) continue;
-      const resolved = path.resolve(path.dirname(shim.trim()), m[1]);
-      if (fs.existsSync(resolved)) return resolved;
-    }
-  } catch { /* fallback */ }
-  return 'claude';
-}
 
 // `npx --no-install tsx <script>` 실행. Windows 의 npx 는 .cmd 라 shell 경유 (인자 없는 고정 문자열만 사용).
 function runTsx(script: string, capture: boolean) {
@@ -173,12 +157,12 @@ function restoreShortNames(names: string[]): void {
 }
 
 function runBatch(
-  claudeBin: string, model: string, prompt: string, names: string[],
+  claude: CliCommand, model: string, prompt: string, names: string[],
   progress: { done: number; total: number },
 ): Promise<void> {
   return new Promise((resolve, reject) => {
     // 프롬프트는 stdin 으로 전달 (Windows 커맨드라인 길이 제한 · 여러 줄 인자 문제 회피)
-    const child = spawn(claudeBin, ['-p', '--allowedTools', 'Bash', '--model', model], {
+    const child = spawn(claude.cmd, [...claude.prefixArgs, '-p', '--allowedTools', 'Bash', '--model', model], {
       stdio: ['pipe', 'pipe', 'pipe'],
       env: CLAUDE_CHILD_ENV,
     });
@@ -198,7 +182,7 @@ function runBatch(
     };
     const timer = setInterval(poll, 300);
 
-    child.on('error', (err) => { clearInterval(timer); reject(new Error(`${err.message}\n${log}`)); });
+    child.on('error', (err) => { clearInterval(timer); reject(new Error(`${scriptErrorMessage('claude', err)}\n${log}`)); });
     child.on('close', (code) => {
       clearInterval(timer);
       restoreShortNames(names);
@@ -306,14 +290,14 @@ async function main(): Promise<void> {
 
   // ── [3/3] 배치별 LLM 호출 ──────────────────────────────────────────────────
   console.log(`[3/3] LLM 호출 시작 (모델: ${model})`);
-  const claudeBin = resolveClaudeBin();
+  const claude = findCli('claude');
   const progress = { done: 0, total: blocks.length };
   for (let i = 0; i < batches.length; i++) {
     const batch = batches[i];
     console.log(`  ── 배치 ${i + 1}/${batches.length} (${batch.length}개 컬렉션) ──`);
     const prompt = buildBatchPrompt(dbName, batch.map((b) => b.join('\n')).join('\n'), batch.map(nameOf));
     try {
-      await runBatch(claudeBin, model, prompt, batch.map(nameOf), progress);
+      await runBatch(claude, model, prompt, batch.map(nameOf), progress);
     } catch (err) {
       console.log(`\n배치 ${i + 1} 오류:`);
       console.log((err as Error).message);

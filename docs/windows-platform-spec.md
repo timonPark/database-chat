@@ -22,7 +22,7 @@ Windows 에서만 나타나는 플랫폼 특성과 그에 맞춰 코드에 반�
 |---|---|---|---|---|
 | 1 | 추가 import | — | `import os from 'os'` · `import { fileURLToPath } from 'url'` · `import crypto from 'crypto'` | §2 |
 | 2 | `__dirname` 파생 | `import.meta.dirname` 직접 사용 | `const __dirname = path.dirname(fileURLToPath(import.meta.url))` | §2 |
-| 3 | LLM CLI 실행 파일 해결 | `spawn('claude', ...)` 문자열 그대로 | `spawn(resolveClaudeBin(), ...)` — `.cmd` shim → `.exe` 절대경로 파싱 | §1 |
+| 3 | LLM CLI 실행 파일 해결 | `spawn('claude', ...)` 문자열 그대로 | `scripts/find-cli.ts` 의 `findCli()` 로 찾은 파일을 실행 | §1 |
 | 4 | 시스템 프롬프트 전달 | `--system-prompt <inline text>` | 임시파일 write + `--system-prompt-file <path>` + close 시 cleanup | §2 |
 | 5 | spawn 옵션 | 기본 (shell: false 가 default) | `{ shell: false, ... }` 명시 (인자 이스케이프 문제 방지 주석과 함께) | §1 |
 | 6 | 포트 점유 해제 | \`\`\`ts\nexecSync('lsof -ti :3111')\n  .split('\\n')\n  .forEach(pid => process.kill(Number(pid), 'SIGKILL'))\n\`\`\` | \`\`\`ts\nexecSync('netstat -ano -p tcp')\n  .split('\\n')\n  .filter(l => l.includes('LISTENING') && l.match(RegExp))\n  .forEach(pid => execSync('taskkill /PID pid /F'))\n\`\`\` | §3 |
@@ -31,6 +31,7 @@ Windows 에서만 나타나는 플랫폼 특성과 그에 맞춰 코드에 반�
 >
 > | 파일 | 이유 | 자세히 |
 > |---|---|---|
+> | `scripts/find-cli.ts` | LLM CLI 의 실행 파일을 찾는다. 15개 템플릿이 같은 파일을 쓴다 | §1 |
 > | `scripts/generate-schema.ts` | Mac 의 `generate-schema.sh` (bash) 대체. 스캐폴더의 `hasNodeSchemaScript()` 가 이 파일 유무로 bash 생성 여부를 결정 | §5 |
 > | `scripts/generate-erd.ts` | seeds 의 Mac 버전은 `spawnSync('claude', ['-p', prompt])` 라 Windows 에서 ENOENT · 길이 제한 | §8 |
 > | `scripts/generate-index.ts` | 위와 동일 (스키마 생성 마지막 단계에서 호출) | §8 |
@@ -38,9 +39,7 @@ Windows 에서만 나타나는 플랫폼 특성과 그에 맞춰 코드에 반�
 > 템플릿에 이 파일들이 없으면 스캐폴더가 `seeds/<db>/` 의 Mac 버전을 복사하므로 Windows 에서 깨진다.
 
 **LLM CLI 별 참고 사항**:
-- `claude`: `resolveClaudeBin()` 이 `where claude.cmd` 로 셈 위치를 찾아 `%dp0%\...\claude.exe` 상대 경로를 파싱
-- `codex`: Windows 는 `codex.exe` 로 설치될 수 있음 (배포 방식 확인 필요), `--sandbox read-only` 는 그대로 유지
-- `agy` (Gemini): Windows 배포 여부 확인 후 동일 패턴 (shim → exe 해결)
+- 세 CLI 모두 `scripts/find-cli.ts` 가 찾는다 (§1). `codex` 는 `--sandbox read-only` 를 그대로 유지한다.
 
 **절대 하지 말 것**:
 - Mac 템플릿 파일 안에 `if (process.platform === 'win32')` 분기를 넣지 말 것. 폴더/템플릿 단위로 분리 (부록 참조).
@@ -59,20 +58,39 @@ diff 결과가 위 표의 6개 지점과 아직 전파되지 않은 기능(#245,
 ## 1. `.cmd`/`.bat` 실행 파일과 `spawn`
 
 ### 특성
-Windows 에서 npm 전역 설치 CLI (예: `claude`) 는 `.cmd` 셈(shim) 형태로 PATH 에 등록된다. Node 의 `child_process.spawn(cmd, args, { shell: false })` 는 `.cmd`/`.bat` 파일을 직접 실행할 수 없다 — 셸이 필요.
+Windows 에서 npm 전역 설치 CLI 는 `.cmd` 셈(shim) 형태로 PATH 에 등록된다. Node 의 `child_process.spawn(cmd, args, { shell: false })` 는 `.cmd`/`.bat` 파일을 직접 실행할 수 없다 — 셸이 필요.
 
 `shell: true` 로 하면 실행은 되지만 인자를 셸 문자열로 이어붙여 넘기므로 공백 포함 한글 인자가 여러 조각으로 쪼개지고 인젝션 위험도 생긴다.
 
+설치 방법마다 파일 종류와 위치도 다르다. 아래는 2026-12-25 에 공식 문서와 공식 설치 스크립트, WinGet 매니페스트를 읽어 확인한 것이다. ★ 는 진짜 CLI 가 그 자리에 설치된 Windows 11 에서 실행까지 확인했고, 나머지는 가짜 파일로만 시험했다.
+
+| CLI | 설치 스크립트 | WinGet | npm 전역 |
+|---|---|---|---|
+| `claude` | `%USERPROFILE%\.local\bin\claude.exe` | `Anthropic.ClaudeCode` ★ | `%APPDATA%\npm\claude.cmd` |
+| `codex` | `%LOCALAPPDATA%\Programs\OpenAI\Codex\bin\codex.exe` | `OpenAI.Codex` | `%APPDATA%\npm\codex.cmd` ★ |
+| `agy` | `%LOCALAPPDATA%\agy\bin\agy.exe` ★ | `Google.AntigravityCLI` | — |
+
+WinGet 은 `%LOCALAPPDATA%\Microsoft\WinGet\Links` 에 이름을 만들고, 만들지 못하면 `...\WinGet\Packages\<패키지 ID>_Microsoft.Winget.Source_8wekyb3d8bbwe` 폴더를 PATH 에 넣는다. 이 확인을 한 PC 의 `claude` 가 뒤의 경우였다.
+
+### 영향
+설치한 뒤 터미널을 다시 열지 않았거나 PATH 에 넣지 않는 옵션으로 설치하면, 설치돼 있는데도 앱이 CLI 를 찾지 못한다.
+
 ### 규칙 (Windows 템플릿 필수)
-`claude` 를 `spawn` 할 때 Windows 면 `where claude.cmd` 로 셈 위치를 찾아 그 안의 `claude.exe` 상대 경로를 파싱해 실제 `claude.exe` 절대 경로를 얻은 뒤 그 경로로 `shell: false` spawn 한다. 실패 시 문자열 `'claude'` 로 폴백.
+CLI 를 띄우는 곳은 모두 `scripts/find-cli.ts` 의 `findCli('<이름>')` 이 돌려준 `{ cmd, prefixArgs }` 로 `shell: false` spawn 한다. 찾는 순서는 다음과 같고, 실제로 있는 첫 파일을 쓴다.
 
-**주의**: npm 버전에 따라 shim 내부의 경로 형식이 다르다.
-- `%~dp0\...\claude.exe` — npm v6 이하 스타일
-- `%dp0%\...\claude.exe` — npm v7+ 스타일
+1. `CLAUDE_CLI_PATH` · `CODEX_CLI_PATH` · `AGY_CLI_PATH` (환경변수, 없으면 `.env`)
+2. PATH 의 폴더 차례대로, 폴더마다 `.exe` → `.cmd`
+3. 위 표의 표준 설치 위치
 
-regex 는 두 형식을 모두 커버해야 한다: `/%~?dp0%?\\([^\s"]+claude\.exe)/i`
+`.cmd` 는 안에서 `%*` 앞에 적힌 파일을 꺼내 실행하고, 그것이 `.js` 면 지금의 node 로 실행한다. 래퍼 안의 폴더 표기는 npm 버전에 따라 `%~dp0` 와 `%dp0%` 두 가지다. 어디에도 없으면 이름을 그대로 실행해 `ENOENT` 를 받고, `chatErrorMessage()` (채팅) · `scriptErrorMessage()` (스키마 · ERD) 로 설치 방법을 알린다.
 
-레퍼런스 구현: `templates/windows/claude-mongodb/server.ts` 의 `resolveClaudeBin()`.
+`.env` 의 경로는 따옴표 없이 적는다. dotenv 는 큰따옴표 안의 `\n` 과 `\r` 을 줄바꿈으로 바꿔 `"C:\...\npm\codex.cmd"` 같은 경로를 망가뜨린다.
+
+### 레퍼런스 구현
+`templates/windows/claude-mysql/scripts/find-cli.ts` (15개 템플릿이 같다)
+
+### 검증 방법
+`node --import tsx --test scripts/tests/find-cli.test.mjs`
 
 ---
 
@@ -119,7 +137,7 @@ Windows 템플릿은 반드시 `scripts/generate-schema.ts` 를 포함해야 한
 
 1. 대화형 AI 모델 선택 + 업데이트 범위 선택
 2. `scripts/extract-schema.ts` 로 DB 스키마 추출 (`runTsx()` — `shell: true` + npx 경유)
-3. 배치 분할 후 `resolveClaudeBin()` 으로 얻은 `claude.exe` 직접 실행 (`shell: false`)
+3. 배치 분할 후 `findCli()` 로 찾은 CLI 를 직접 실행 (`shell: false`, §1)
 4. `scripts/generate-index.ts` 로 index.md · collection-mapping.md 생성
 
 `npx` 는 Windows 에서도 `.cmd` 이므로 `runTsx()` 내부는 `shell: true` 를 사용해도 된다 — 인자를 외부에서 주입하지 않는 고정 문자열이기 때문에 인젝션 위험이 없다.
@@ -197,11 +215,11 @@ spawnSync('claude', ['-p', prompt, '--model', MODEL, '--allowedTools', 'Bash'], 
 
 ### 규칙
 Windows 템플릿은 `scripts/generate-erd.ts` · `scripts/generate-index.ts` 를 자체 포함한다. seeds 원본 대비 델타는 아래 3개뿐:
-1. `resolveClaudeBin()` 추가 후 `spawnSync(resolveClaudeBin(), ...)` 로 호출 (§1, `generate-schema.ts` 와 동일 구현)
+1. `findCli()` 로 찾은 파일을 `spawnSync(cli.cmd, [...cli.prefixArgs, ...])` 로 호출 (§1)
 2. 프롬프트는 인자에서 빼고 `input: prompt` + `stdio: ['pipe', 'inherit', 'inherit']` 로 stdin 전달 (§2)
 3. `shell: false` 명시 + `maxBuffer` 지정
 
-참고: `@anthropic-ai/claude-code` 2.x 의 npm `bin` 은 `bin/claude.exe` 이므로 npm 이 생성하는 `claude.cmd` shim 에 `%dp0%\node_modules\...\claude.exe` 경로가 들어 있어 §1 regex 로 해결된다.
+참고: `@anthropic-ai/claude-code` 2.x 의 npm `bin` 은 `bin/claude.exe` 이므로 npm 이 생성하는 `claude.cmd` shim 에 `%dp0%\node_modules\...\claude.exe` 경로가 들어 있어 §1 의 방법으로 해결된다.
 
 seeds 에 새 스크립트가 추가될 때 Claude CLI(또는 다른 LLM CLI) 를 spawn 한다면 동일하게 Windows 템플릿 버전을 만들어야 한다. 확인 방법:
 ```bash

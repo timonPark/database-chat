@@ -2,7 +2,8 @@
 import fs from 'fs';
 import path from 'path';
 import readline from 'readline';
-import { spawnSync, execSync } from 'child_process';
+import { spawnSync } from 'child_process';
+import { findCli, scriptErrorMessage, type CliCommand } from './find-cli.js';
 
 const DEFAULT_MODEL = 'gemini-3.8-flash-medium';
 const ENTITY_DIR = 'collections';
@@ -32,33 +33,6 @@ const AGY_CHILD_ENV: NodeJS.ProcessEnv = (() => {
   return env;
 })();
 
-// Windows: agy 는 .cmd 래퍼로 설치되며 shell:false 로는 .cmd 를 실행할 수 없다 (ENOENT).
-// 래퍼 안의 agy.exe 경로를 환경변수까지 풀어 절대 경로로 실행한다. 래퍼 형식은 설치 방식마다 다르다:
-//   자체 설치 (WindowsApps\agy.cmd) : @"%LOCALAPPDATA%\agy\bin\agy.exe" %*
-//   npm 전역 설치                    : "%dp0%\node_modules\...\agy.exe" %*
-function resolveAgyBin(): string {
-  const envPath = process.env.AGY_CLI_PATH?.trim();
-  if (envPath) {
-    try { execSync(`"${envPath}" --version`, { stdio: 'ignore' }); return envPath; } catch { /* fallback */ }
-  }
-  try {
-    const shims = execSync('where agy.cmd', { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] })
-      .trim().split(/\r?\n/);
-    for (const shim of shims) {
-      const shimDir = path.dirname(shim.trim());
-      const m = fs.readFileSync(shim.trim(), 'utf-8').match(/"?([^"\r\n]*?agy\.exe)"?/i);
-      if (!m) continue;
-      const exePath = m[1]
-        .replace(/^@/, '')
-        .replace(/%~dp0|%dp0%/gi, `${shimDir}\\`)
-        .replace(/%([^%]+)%/g, (whole: string, name: string) => process.env[name] ?? whole);
-      const resolved = path.resolve(shimDir, exePath);
-      if (fs.existsSync(resolved)) return resolved;
-    }
-  } catch { /* fallback */ }
-  return 'agy';
-}
-
 function runTsx(script: string, capture: boolean) {
   return spawnSync(`npx --no-install tsx ${script}`, {
     shell: true,
@@ -87,9 +61,9 @@ function nameOf(block: string[]): string {
   return block[0].slice(TAG.length).split('|')[0].replace(/ /g, '');
 }
 
-function fetchAgyModels(agyBin: string): string[] {
+function fetchAgyModels(agy: CliCommand): string[] {
   try {
-    const result = spawnSync(agyBin, ['models'], { encoding: 'utf-8', shell: false });
+    const result = spawnSync(agy.cmd, [...agy.prefixArgs, 'models'], { encoding: 'utf-8', shell: false });
     if (result.error || result.status !== 0) {
       const reason = result.error ? ((result.error as NodeJS.ErrnoException).code ?? result.error.message) : `exit ${result.status}`;
       console.log(`  ⚠  agy models 조회 실패 (${reason}) — 기본 모델만 표시합니다.`);
@@ -152,19 +126,19 @@ function extractJson(text: string): unknown | null {
   return null;
 }
 
-function runAgyBatch(agyBin: string, model: string, prompt: string): string {
+function runAgyBatch(agy: CliCommand, model: string, prompt: string): string {
   const result = spawnSync(
-    agyBin,
-    ['-p', prompt, '--dangerously-skip-permissions', '--output-format', 'text', '--model', model, '--print-timeout', PRINT_TIMEOUT],
+    agy.cmd,
+    [...agy.prefixArgs, '-p', prompt, '--dangerously-skip-permissions', '--output-format', 'text', '--model', model, '--print-timeout', PRINT_TIMEOUT],
     { encoding: 'utf-8', maxBuffer: 256 * 1024 * 1024, env: AGY_CHILD_ENV, shell: false }
   );
-  if (result.error) throw result.error;
+  if (result.error) throw new Error(scriptErrorMessage('agy', result.error));
   return (result.stdout ?? '') + (result.stderr ?? '');
 }
 
 async function main(): Promise<void> {
   const dbName = readDbName();
-  const agyBin = resolveAgyBin();
+  const agy = findCli('agy');
 
   const rl = readline.createInterface({ input: process.stdin });
   const lines = rl[Symbol.asyncIterator]();
@@ -174,7 +148,7 @@ async function main(): Promise<void> {
     return next.done ? '' : next.value;
   };
 
-  let models = fetchAgyModels(agyBin);
+  let models = fetchAgyModels(agy);
   // 기본 모델을 항상 1번에 두어 Enter(default=1) 가 (default) 표시된 모델을 고르게 한다.
   models = [DEFAULT_MODEL, ...models.filter((m) => m !== DEFAULT_MODEL)];
   console.log('사용할 AI 모델을 선택하세요:');
@@ -259,7 +233,7 @@ async function main(): Promise<void> {
     const prompt = buildBatchPrompt(dbName, batch.map((b) => b.join('\n')).join('\n'));
     let output: string;
     try {
-      output = runAgyBatch(agyBin, model, prompt);
+      output = runAgyBatch(agy, model, prompt);
     } catch (err) {
       console.log(`\n배치 ${i + 1} 오류: ${(err as Error).message}`);
       process.exit(1);

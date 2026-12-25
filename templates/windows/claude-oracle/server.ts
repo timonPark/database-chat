@@ -11,6 +11,7 @@ import { fileURLToPath } from 'url';
 import { loadAllSchemas } from './scripts/load-schema-index.js';
 import { analyzeSql } from './scripts/sql-analyze.js';
 import { buildColumnsFromSql, isSensitiveColumn } from './scripts/build-columns.js';
+import { chatErrorMessage, findCli } from './scripts/find-cli.js';
 
 // Windows: import.meta.dirname 미지원 → fileURLToPath 로 파생
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -445,20 +446,6 @@ app.post('/chat/cancel', (req: Request<object, object, CancelBody>, res: Respons
 
 // ── Windows 전용 헬퍼 ─────────────────────────────────────────────────────────
 
-function resolveClaudeBin(): string {
-  try {
-    const shims = execSync('where claude.cmd', { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] })
-      .trim().split(/\r?\n/);
-    for (const shim of shims) {
-      const m = fs.readFileSync(shim.trim(), 'utf-8').match(/%~?dp0%?\\([^\s"]+claude\.exe)/i);
-      if (!m) continue;
-      const resolved = path.resolve(path.dirname(shim.trim()), m[1]);
-      if (fs.existsSync(resolved)) return resolved;
-    }
-  } catch { /* fallback */ }
-  return 'claude';
-}
-
 // Windows: 커맨드라인 길이 제한 우회 — 시스템 프롬프트를 임시 파일로 전달
 function writeSystemPromptFile(content: string): string {
   const tmpPath = path.join(os.tmpdir(), `claude-sysprompt-${crypto.randomUUID()}.txt`);
@@ -492,9 +479,11 @@ app.post('/chat', (req: Request<object, object, ChatBody>, res: Response) => {
   // Windows: 커맨드라인 길이 제한 우회 — 시스템 프롬프트를 임시 파일로 전달
   const systemPromptFilePath: string = writeSystemPromptFile(buildSystemPrompt(limit));
 
+  const claude = findCli('claude');
   const child: ChildProcess = spawn(
-    resolveClaudeBin(),
+    claude.cmd,
     [
+      ...claude.prefixArgs,
       '-p', message.trim(),
       '--allowedTools', '__none__',
       '--system-prompt-file', systemPromptFilePath,
@@ -595,7 +584,7 @@ app.post('/chat', (req: Request<object, object, ChatBody>, res: Response) => {
 
   child.on('error', (err: NodeJS.ErrnoException) => {
     cleanupSystemPromptFile(systemPromptFilePath);
-    send('error', err.code === 'ENOENT' ? 'Claude CLI가 설치되어 있지 않습니다.' : err.message);
+    send('error', chatErrorMessage('claude', err));
     res.write('data: [DONE]\n\n');
     res.end();
   });

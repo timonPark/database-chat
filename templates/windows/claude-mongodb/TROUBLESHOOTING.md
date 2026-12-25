@@ -2,14 +2,14 @@
 
 ## Claude CLI 실행 실패 — ENOENT / spawn 오류
 
-**증상**: 서버 로그에 `ENOENT` 또는 `Claude CLI가 설치되어 있지 않습니다.`
+**증상**: 서버 로그에 `ENOENT` 또는 `Claude CLI를 찾지 못했습니다.`
 
-**원인**: `resolveClaudeBin()`이 `claude.exe` 경로를 찾지 못함.
+**원인**: `scripts/find-cli.ts` 가 `.env` 의 `CLAUDE_CLI_PATH`, PATH, 표준 설치 위치 어디에서도 `claude` 를 찾지 못함.
 
 **조치**:
 1. `where claude` 로 PATH 등록 확인
-2. 미설치 시 `npm install -g @anthropic-ai/claude-code`
-3. 설치 후 새 터미널(또는 재부팅) — PATH 갱신 필요
+2. 미설치 시 PowerShell 에서 `irm https://claude.ai/install.ps1 | iex`
+3. 다른 위치에 설치했으면 `.env` 의 `CLAUDE_CLI_PATH` 에 `claude.exe` 경로를 따옴표 없이 적고 서버를 다시 시작
 
 ---
 

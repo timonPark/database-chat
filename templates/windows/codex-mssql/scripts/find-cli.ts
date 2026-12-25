@@ -20,7 +20,7 @@ const CLIS: Record<CliName, CliInfo> = {
     label: 'Claude CLI',
     pathVariable: 'CLAUDE_CLI_PATH',
     install: 'irm https://claude.ai/install.ps1 | iex',
-    wrapped: /\\claude\.exe$|\\claude-code\\cli\.js$/i,
+    wrapped: /\\claude[^\\]*\.exe$|\\claude-code\\cli\.js$/i,
     locations: [
       '%USERPROFILE%\\.local\\bin\\claude.exe',
       `${WINGET}\\Links\\claude.exe`,
@@ -32,7 +32,7 @@ const CLIS: Record<CliName, CliInfo> = {
     label: 'Codex CLI',
     pathVariable: 'CODEX_CLI_PATH',
     install: 'irm https://chatgpt.com/codex/install.ps1 | iex',
-    wrapped: /\\codex\.(exe|js)$/i,
+    wrapped: /\\codex[^\\]*\.(exe|js)$/i,
     locations: [
       '%LOCALAPPDATA%\\Programs\\OpenAI\\Codex\\bin\\codex.exe',
       `${WINGET}\\Links\\codex.exe`,
@@ -45,7 +45,7 @@ const CLIS: Record<CliName, CliInfo> = {
     label: 'Antigravity CLI(agy)',
     pathVariable: 'AGY_CLI_PATH',
     install: 'irm https://antigravity.google/cli/install.ps1 | iex',
-    wrapped: /\\agy\.exe$/i,
+    wrapped: /\\agy[^\\]*\.exe$/i,
     locations: [
       '%LOCALAPPDATA%\\agy\\bin\\agy.exe',
       `${WINGET}\\Links\\agy.exe`,

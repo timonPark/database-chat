@@ -176,3 +176,20 @@ Mac 의 DB(10.1.203.224)에 연결되지 않아 흉내 DB 로 준비하던 중�
 ### 2026-12-25 13:56 after 1. 반영 뒤 테스트 케이스
 
 `docs/test-cases/run-cases.mjs --db postgresql` 을 고친 `find-cli.ts` 로 다시 돌림(2026-12-25, PATH 에 CLI 없음): claude, codex, agy 앱 모두 26개 통과, REVIEW 0, FAIL 0.
+
+### 2026-12-25 14:04 after 1. 뒤에 바뀐 것의 확인 1
+
+- 도구: Claude Code 서브에이전트(새 컨텍스트), Claude Opus 5.6(`claude-opus-5-6`), 3분 24초. `1eedf7e` 뒤의 변경(`f415584`)을 봄. 앞의 반영은 모두 고쳐졌다고 확인. 지적 2건.
+
+| 지적한 도구 | 곳 | 내용 | 판정 | 확인한 것 / 부적합 이유 |
+|---|---|---|---|---|
+| 서브에이전트 | `find-cli.ts` `wrapped` | `codex-x86_64-pc-windows-msvc.exe` 처럼 이름에 플랫폼이나 버전이 붙은 파일의 래퍼를 거른다 | 적합, 고침 | 테스트 3개(claude·codex·agy)의 실패를 본 뒤, CLI 이름으로 시작하는 `.exe` 를 받게 고침 |
+| 서브에이전트 | `find-cli.test.mjs` | `.env` 에 큰따옴표로 경로를 적어, 임시 폴더 이름이 `r` 이나 `n` 으로 시작하면 실패한다 | 적합, 고침 | 따옴표를 뺐다. `TEMP` 를 `...\review2` 로 두고 62개 통과. 고치기 전의 실패 3개는 서브에이전트가 봤고 직접 다시 보지는 않음 |
+
+고친 뒤 다시 돌린 것(2026-12-25, 건너뛴 테스트 없음): `scripts/check.sh` 통과, `scripts/check.sh templates` 15개 통과. `find-cli` 62, `windows-bat` 105, `windows-mongo-sensitive-fields` 27, `select-into` 186, `mysql-file-write` 39, `gemini-install` 21, `line-endings` 3 모두 통과. 진짜 CLI 채팅은 claude·codex·agy 모두 평소 PATH, PATH 에 없음, `.env` 경로에서 조회되고, 어디에도 없으면 새 안내가 나옴.
+
+### 2026-12-25 14:08 after 1. 마지막 테스트 케이스
+
+`docs/test-cases/run-cases.mjs --db postgresql` 을 최종 `find-cli.ts` 로 다시 돌림(2026-12-25, PATH 에 CLI 없음): claude, codex, agy 앱 모두 26개 통과, REVIEW 0, FAIL 0.
+
+- 사용자: 아직도 안했어?

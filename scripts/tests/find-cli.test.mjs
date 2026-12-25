@@ -102,7 +102,7 @@ describe('LLM CLI 찾기', { skip: SKIP }, () => {
     test(`${name}: ${variable} 를 PATH 보다 먼저 쓴다. 환경변수에 없으면 .env 에서 읽는다`, () => {
       const onPath = put(`tools/${name}.exe`);
       const [fromFile, fromShell] = [put('mine/a.exe'), put('mine/b.exe')];
-      put('.env', `DB_USER_PASSWORD=probe\r\n${variable}="${fromFile}" # 내 CLI\r\n`);
+      put('.env', `DB_USER_PASSWORD=probe\r\n${variable}=${fromFile} # 내 CLI\r\n`);
       const env = envWith({ PATH: path.dirname(onPath) });
       assert.deepEqual(cli.findCli(name, env), commandFor(fromFile));
       assert.deepEqual(cli.findCli(name, { ...env, [variable]: fromShell }), commandFor(fromShell));
@@ -142,6 +142,12 @@ describe('LLM CLI 찾기', { skip: SKIP }, () => {
       const env = envWith({ PATH: `${path.dirname(wrapper)};${path.dirname(file)}` });
       assert.deepEqual(cli.findCli(name, env), commandFor(file));
       assert.deepEqual(cli.findCli(name, { ...env, [variable]: wrapper }), commandFor(other));
+    });
+
+    test(`${name}: 이름에 버전이나 플랫폼이 붙은 실행 파일의 래퍼도 쓴다`, () => {
+      const file = put(`tools/${name}-x86_64-pc-windows-msvc.exe`);
+      const wrapper = put(`tools/${name}.cmd`, `@"%~dp0\\${path.basename(file)}" %*\r\n`);
+      assert.deepEqual(cli.findCli(name, envWith({ PATH: path.dirname(wrapper) })), commandFor(file));
     });
 
     test(`${name}: ${variable} 에 적은 상대 경로를 절대 경로로 바꾼다`, () => {

@@ -7,7 +7,7 @@
 | 이슈 카테고리 | REFACTOR |
 | 시작 시간 | 2026-12-25 17:45 |
 | 완료 시간 | |
-| PR | |
+| PR | https://github.com/timonPark/database-chat/pull/352 |
 
 ## 중단
 
@@ -109,3 +109,7 @@ Claude Code 서브에이전트(claude-opus-5-6), 약 3분, 커밋 f210514ea61a86
 |---|---|---|---|---|
 | Claude Code | 앞 검증 표의 "셋" | #312 때 바꿀 테스트는 둘이다 | 부적합 | 셋이 맞다: `find-cli.test.mjs`, `windows-mysql-auth.test.mjs`, `windows-mongo-sensitive-fields.test.mjs`(107행이 Windows 템플릿 폴더를 통째로 복사한다). 지적은 마지막 것을 빠뜨렸다 |
 | Claude Code | `scripts/tests/claude-child-env.test.sh` | Windows 템플릿 스크립트에서 이미 실패한다 | 사실, 범위 밖 | `main` f58a4c8 의 복제본에서도 같은 Windows 스크립트 넷이 실패한다. 이 이슈는 그 파일들을 바꾸지 않았다. PR 확인에서 알린다 |
+
+### 2026-12-25 18:04 after 2. 커밋 · 푸시 · PR
+
+https://github.com/timonPark/database-chat/pull/352 , 라벨 `risk:medium`(파급 범위, 오래 안정적이던 복사 단계).

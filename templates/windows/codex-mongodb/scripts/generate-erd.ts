@@ -128,7 +128,7 @@ try {
   process.exit(1);
 }
 if (written.length === 0) {
-  console.error('Codex 응답에서 erd.mmd 내용을 찾지 못했습니다. erd.mmd 는 변경하지 않았습니다.');
+  console.error('Codex 응답에 erd.mmd 내용이 없거나 파일에 쓰지 못했습니다. erd.mmd 는 변경하지 않았습니다.');
   process.exit(1);
 }
 

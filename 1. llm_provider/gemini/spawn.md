@@ -58,7 +58,7 @@ Mac 템플릿(#358)과 Windows 템플릿(#359)의 서버와 스크립트에 적�
 
 - `--sandbox`는 셸만 제한합니다. 파일 보기 도구는 작업 폴더 밖의 파일도 읽습니다. Windows 도 같음. Windows 에서는 셸 명령(`Select-String`)으로도 `.env` 의 값이 나온 적이 있습니다.
 - `--settings '{"permissions":{"deny":["read_file(*)","write_file(*)","command(*)","read_url(*)","execute_url(*)","download_url(*)","mcp(*)"]}}'`를 주면 그 실행에서만 이 도구들이 막히고 전역 설정은 바뀌지 않습니다(Windows 도 같음). `--dangerously-skip-permissions`보다 deny 가 이깁니다.
-- `read_file(.env)`만 막으면 셸의 `cat .env`로 읽힙니다. `command(*)`도 막거나 `--sandbox`를 함께 줍니다.
+- `read_file(.env)`만 막으면 셸의 `cat .env`로 읽힙니다. `command(*)`도 막습니다. Mac 에서는 `--sandbox`로도 막혔지만 Windows 에서는 `--sandbox`만으로 막히지 않습니다.
 - 프로젝트 폴더의 `.agents/settings.json`, `.gemini/settings.json`에 넣은 권한 규칙은 듣지 않습니다.
 - 거부 규칙은 하위 에이전트에도 적용됩니다. 막지 않으면 하위 에이전트가 읽고, 막으면 3번 모두 거부됐습니다. Windows 에서는 한 번 부탁했고 거부됐습니다.
 - 브라우저 도구는 확인하지 못했습니다. 문서는 `execute_url`과 `download_url` 규칙을 따른다고 합니다.

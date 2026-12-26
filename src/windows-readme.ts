@@ -53,7 +53,7 @@ const PROVIDERS: Record<string, { label: string; cli: string; install: string; l
   },
 };
 
-const CONFIG_NOTE = '- **프록시나 모델 제공자를 `~\\.codex\\config.toml` 에 설정했을 때**: 이 앱은 Codex 가 `.env` 를 읽지 못하게 하려고 그 파일을 쓰지 않습니다. 거기에 둔 설정은 이 앱에 적용되지 않습니다.\n';
+const CONFIG_NOTE = '- **프록시나 모델 제공자를 `~\\.codex\\config.toml` 에 설정했을 때**: 이 프로젝트는 Codex 가 `.env` 를 읽지 못하게 하려고 그 파일을 쓰지 않습니다. 거기에 둔 설정은 이 앱에 적용되지 않습니다.\n';
 
 function table(rows: Row[]): string {
   return rows.map(([name, description, value]) => `| \`${name}\` | ${description} |${value ? ` \`${value}\` |` : ''}`).join('\n');

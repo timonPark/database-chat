@@ -334,7 +334,7 @@ Git Bash 에서 `npm run build` 뒤 빈 폴더로 가서 `: | node <저장소>/d
 ### 특성
 2026-12-26 에 Windows 11(빌드 26300), codex-cli 0.180.0, agy 1.6.4 에서 확인했다(#359).
 - codex 의 `--sandbox read-only` 와 `workspace-write` 는 쓰기만 제한한다. 셸(PowerShell)로 절대 경로의 `.env` 가 읽힌다. `workspace-write` 는 작업 폴더의 `.env` 도 고친다.
-- agy 의 `--sandbox` 는 셸만 제한한다. 파일 보기 도구로 `.env` 가 읽힌다.
+- agy 의 `--sandbox` 는 셸만 제한한다. 파일 보기 도구로 `.env` 가 읽힌다. 셸도 다 막지 못해 `Select-String` 으로 값이 나온 적이 있다.
 - codex 의 권한 프로필로 읽을 수 있는 폴더를 좁히는 것은 샌드박스 방식(`windows.sandbox`)이 `mxc` 일 때만 된다. `elevated` 와 `unelevated` 는 그런 프로필이면 실행을 거부한다. `mxc` 는 최근 Windows 11 에만 있다. `--ignore-user-config` 를 주면 사용자가 고른 방식도 빠진다.
 
 ### 영향

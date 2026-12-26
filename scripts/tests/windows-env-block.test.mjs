@@ -231,11 +231,13 @@ describe('.env 를 막는 인자', { skip: SKIP }, () => {
   });
 
   for (const database of DATABASES) {
-    test(`gemini-${database}: LLM 이 이름 대신 파일 이름으로 답해도 .md 를 두 번 붙이지 않는다`, async () => {
+    test(`gemini-${database}: LLM 이 이름 대신 파일 이름으로 답할 때만 .md 를 뗀다`, async () => {
       const project = await createProject(`gemini-${database}`, 'file-name');
-      const entities = { 'users.md': '# users' };
+      const names = ['users', 'notes.md']; // notes.md 는 이름이 정말 .md 로 끝난다
+      fs.writeFileSync(path.join(project, 'scripts/extract-schema.ts'), `console.log(${JSON.stringify(names.map((name) => `[${database === 'mongodb' ? 'COLLECTION' : 'TABLE'}] ${name} | 1건`).join('\n'))});\n`);
+      const entities = { 'users.md': '# users', 'notes.md': '# notes' };
       const { output } = await runScript(`gemini-${database}`, project, 'generate-schema.ts', { answer: JSON.stringify({ tables: entities, collections: entities, index: '# i', mapping: '# m' }) });
-      assert.deepEqual(fs.readdirSync(path.join(project, entityOf(database))).filter((name) => name.endsWith('.md')), ['users.md'], output);
+      assert.deepEqual(fs.readdirSync(path.join(project, entityOf(database))).filter((name) => name.endsWith('.md')), ['notes.md.md', 'users.md'], output);
     });
   }
 

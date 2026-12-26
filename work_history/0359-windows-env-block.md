@@ -199,3 +199,17 @@ codex 읽기 9번 가운데 6번은 도구를 하나도 부르지 않았다(스�
 **다시 돌린 것.** windows-env-block 55, find-cli 62, compose-template 10, windows-readme 17 통과(건너뜀 0). `scripts/check.sh`, `scripts/check.sh templates`(10개) 통과. main 에서 온 Mac 용 `cli-guard` 는 Windows 라 42개를 건너뛰었다. 실제 CLI 의 유출 시험, 스키마 생성, `run-cases.mjs` 는 다시 돌리지 않았다(인자와 프롬프트가 그대로다).
 
 **앞 항목을 바로잡음.** mysql-file-write 는 그 뒤 Windows 템플릿 3개로 줄인 복사본으로 돌렸다: 39 통과. windows-mysql-auth 는 `MYSQL_HOME` 이 없어 돌지 않았다.
+
+### 2026-12-26 13:10 after 1. 검토 뒤 바뀐 것의 확인
+
+**확인.** Claude Code 서브에이전트(claude-opus-5-6) 하나가 501c055 뒤의 변경(머지 f04e475 의 충돌 해결, 6e96b23)을 봤다. 6분 19초. 5건.
+
+| 지적한 도구 | 곳 | 내용 | 판정 | 확인한 것 / 부적합 이유 |
+|---|---|---|---|---|
+| 서브에이전트 | `gemini/spawn.md:61`, `windows-platform-spec.md:337` | Windows 에서 `--sandbox` 만으로 셸이 막히는 것처럼 읽힘 | 적합 | 셸 검색으로 값이 나온 로그와 어긋난다. 두 문서를 고쳤다 |
+| 서브에이전트 | `codex-mongodb/scripts/generate-erd.ts:130` | 파일에 못 써도 답에 내용이 없다고 안내 | 적합 | 두 경우를 함께 적은 문구로 바꿨다 |
+| 서브에이전트 | 이 기록의 앞 항목 | gemini 는 이름에 `?` 가 든 테이블에서 스키마 생성이 멈추는 것이 드러나지 않음 | 적합 | 고치기 전에도 있던 동작이라 여기에 적고 PR 에서 알린다. 고치지 않는다 |
+| 서브에이전트 | 이 기록의 앞 항목, `windows-readme.ts:56` | "이 앱"을 부적합으로 본 이유가 틀림 | 적합 | 다시 세니 그 파일에서 "이 앱"은 56줄뿐이다. 앞의 판정을 적합으로 바로잡고 "이 프로젝트"로 바꿨다 |
+| 서브에이전트 | `windows-env-block.test.mjs:234` | 이름이 정말 `.md` 로 끝나는 테이블을 지키는 테스트가 없음 | 적합 | gemini `.md.md` 테스트 5개에 넣었다. 지키는 코드를 지우면 5개 모두 실패한다 |
+
+**다시 돌린 것.** windows-env-block 55, windows-readme 17 통과(건너뜀 0). `scripts/check.sh`, `scripts/check.sh templates` 통과.

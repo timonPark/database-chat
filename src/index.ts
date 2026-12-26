@@ -479,6 +479,7 @@ llm_failed() {
   echo "오류: agy 실행 실패"
   tail -n 20 /tmp/_schema_gemini.log
   echo "모르는 옵션이라는 오류면 agy update 로 Antigravity CLI 를 업데이트한 뒤 다시 시도하세요."
+  echo "지워진 스키마 문서는 npm run schema 를 다시 돌리면 만들어집니다."
   exit 1
 }
 `
@@ -495,9 +496,9 @@ if [ -z "\$CODEX_BIN" ]; then
   echo "      npm install -g @openai/codex 로 설치하거나 CODEX_CLI_PATH를 설정하세요."
   exit 1
 fi
-# LLM 이 .env 를 읽거나 쓰지 못하게 도구를 끈다. scripts/cli-guard.ts 의 CODEX_TEXT_ONLY_ARGS 와 같다.
-CODEX_GUARD=(--sandbox read-only --disable shell_tool --ignore-user-config)
-for _feature in view_image apps plugins multi_agent browser_use computer_use image_generation in_app_browser tool_suggest hooks goals; do
+# LLM 이 .env 를 읽거나 쓰지 못하게 도구를 끈다. scripts/cli-guard.ts 의 CODEX_GUARD_ARGS 와 같다.
+CODEX_GUARD=(--sandbox read-only --ignore-user-config)
+for _feature in shell_tool view_image apps plugins multi_agent browser_use computer_use image_generation in_app_browser tool_suggest hooks goals; do
   CODEX_GUARD+=(--disable "\$_feature")
 done
 CODEX_GUARD+=(-c 'web_search="disabled"')
@@ -505,6 +506,7 @@ llm_failed() {
   echo "오류: Codex CLI 실행 실패"
   tail -n 20 /tmp/_schema_codex.log
   echo "모르는 옵션이나 기능이라는 오류면 codex update 로 Codex CLI 를 업데이트한 뒤 다시 시도하세요."
+  echo "지워진 스키마 문서는 npm run schema 를 다시 돌리면 만들어집니다."
   exit 1
 }
 `;
@@ -865,11 +867,12 @@ PROMPT_EOF
     --model "\$MODEL_VALUE" \\
     --print-timeout "\$GEMINI_PRINT_TIMEOUT_VALUE" > /tmp/_schema_gemini.out 2> /tmp/_schema_gemini.log || llm_failed
 
-  python3 - "\$_TOTAL_DONE" "\$ENTITY_COUNT" "${entityDir}" "${entityKey}" "${entityLabel}" <<'PYEOF'
+  python3 - "\$_TOTAL_DONE" "\$ENTITY_COUNT" "${entityDir}" "${entityKey}" "${entityLabel}" "\$_BATCH_NAMES" <<'PYEOF'
 import json, re, sys, os
 prev_done, entity_count, entity_dir, entity_key, entity_label = (
     int(sys.argv[1]), int(sys.argv[2]), sys.argv[3], sys.argv[4], sys.argv[5]
 )
+batch_names = sys.argv[6].split()
 try:
     with open('/tmp/_schema_gemini.out') as f:
         text = f.read()
@@ -892,7 +895,7 @@ for name, content in entities.items():
     if not isinstance(name, str) or not isinstance(content, str):
         print(f'오류: {entity_label} 상세 정보 형식이 올바르지 않습니다.', file=sys.stderr)
         sys.exit(1)
-    if name.endswith('.md'):  # 이름 대신 파일 이름을 키로 답할 때가 있다
+    if name.endswith('.md') and name not in batch_names:  # 이름 대신 파일 이름을 키로 답할 때가 있다
         name = name[:-3]
     if not name or '/' in name or chr(92) in name or name in {'.', '..'}:
         print(f'오류: 허용되지 않는 {entity_label}명입니다: {name}', file=sys.stderr)
@@ -934,11 +937,12 @@ PROMPT_EOF
     --model "\$MODEL_VALUE" \\
     "\$(cat /tmp/_schema_batch_prompt.txt)" > /tmp/_schema_codex.log 2>&1 || llm_failed
 
-  python3 - "\$_TOTAL_DONE" "\$ENTITY_COUNT" "${entityDir}" "${entityKey}" "${entityLabel}" <<'PYEOF'
+  python3 - "\$_TOTAL_DONE" "\$ENTITY_COUNT" "${entityDir}" "${entityKey}" "${entityLabel}" "\$_BATCH_NAMES" <<'PYEOF'
 import json, re, sys, os
 prev_done, entity_count, entity_dir, entity_key, entity_label = (
     int(sys.argv[1]), int(sys.argv[2]), sys.argv[3], sys.argv[4], sys.argv[5]
 )
+batch_names = sys.argv[6].split()
 try:
     with open('/tmp/_schema_codex.out') as f:
         text = f.read()
@@ -961,7 +965,7 @@ for name, content in entities.items():
     if not isinstance(name, str) or not isinstance(content, str):
         print(f'오류: {entity_label} 상세 정보 형식이 올바르지 않습니다.', file=sys.stderr)
         sys.exit(1)
-    if name.endswith('.md'):  # 이름 대신 파일 이름을 키로 답할 때가 있다
+    if name.endswith('.md') and name not in batch_names:  # 이름 대신 파일 이름을 키로 답할 때가 있다
         name = name[:-3]
     if not name or '/' in name or chr(92) in name or name in {'.', '..'}:
         print(f'오류: 허용되지 않는 {entity_label}명입니다: {name}', file=sys.stderr)

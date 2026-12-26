@@ -26,13 +26,13 @@ if (args[0] === '--version' || args[0] === 'models') process.exit(0);
 fs.appendFileSync(process.env.CALLS, JSON.stringify(args) + '\\n');
 if (process.env.OLD_CLI) { console.error('FAKE unknown option'); process.exit(2); }
 const details = { [process.env.ENTITY_KEY ?? 'orders']: '# orders' };
-const text = JSON.stringify({ tables: details, collections: details, index: '# i', mapping: "# m" });
+const text = process.env.ANSWER ?? JSON.stringify({ tables: details, collections: details, index: '# i', mapping: "# m" });
 const out = args.indexOf('--output-last-message');
 if (out >= 0) fs.writeFileSync(args[out + 1], text); else console.log(text);
 `;
 // 스키마를 뽑는 대신 정해 둔 한 줄을 주고, 나머지는 루트의 tsx 로 돌린다
 const FAKE_NPX = `#!/bin/sh
-case "$*" in *extract-schema*) printf '[TABLE] orders | 1\\n[COLLECTION] orders | 1\\n' ;; *) shift 2; exec "${ROOT}/node_modules/.bin/tsx" "$@" ;; esac
+case "$*" in *extract-schema*) printf "[TABLE] \${ENTITY:-orders} | 1\\n[COLLECTION] \${ENTITY:-orders} | 1\\n" ;; *) shift 2; exec "${ROOT}/node_modules/.bin/tsx" "$@" ;; esac
 `;
 
 const BIN = path.join(WORK, 'bin');
@@ -76,22 +76,22 @@ const SCHEMA = ['bash', 'scripts/generate-schema.sh'];
 const tsx = (script) => [path.join(ROOT, 'node_modules/.bin/tsx'), script];
 
 const PROVIDERS = {
-  codex: { guard: 'CODEX_TEXT_ONLY_ARGS', scriptGuard: 'CODEX_WORKSPACE_ARGS', hint: /codex update/ },
-  gemini: { guard: 'AGY_GUARD_ARGS', scriptGuard: 'AGY_GUARD_ARGS', hint: /agy update/ },
+  codex: { guard: 'CODEX_GUARD_ARGS', hint: /codex update/ },
+  gemini: { guard: 'AGY_GUARD_ARGS', hint: /agy update/ },
 };
+// 스크립트, LLM 의 응답, 저장될 파일
+const MONGODB_SCRIPTS = [
+  ['generate-index', '<<<INDEX_MD>>>\n# `orders` i\n<<<END_INDEX_MD>>>\n<<<MAPPING_MD>>>\n# `orders` m\n<<<END_MAPPING_MD>>>',
+    { 'index.md': '# `orders` i\n', 'collection-mapping.md': '# `orders` m\n' }],
+  ['generate-erd', '<<<ERD_MMD>>>\nerDiagram\n  orders {\n  }\n<<<END_ERD_MMD>>>', { 'erd.mmd': 'erDiagram\n  orders {\n  }\n' }],
+];
 const guardOf = (provider) => tsImport(`../../templates/shared/mac/${provider}/scripts/cli-guard.ts`, import.meta.url);
 
-test('codex: 응답만 받을 때는 셸을 끄고, 파일을 쓸 때는 프로젝트 폴더만 열고 비밀 파일을 막는다', { skip: SKIP }, async () => {
-  const { CODEX_TEXT_ONLY_ARGS: text, CODEX_WORKSPACE_ARGS: workspace } = await guardOf('codex');
-  assert.ok(includesInOrder(text, ['--sandbox', 'read-only']));
-  assert.ok(includesInOrder(text, ['--disable', 'shell_tool']));
-  assert.ok(!workspace.includes('--sandbox')); // 함께 주면 권한 프로필이 무시된다
-  assert.ok(!workspace.includes('shell_tool'));
-  for (const name of ['.env', '.env.*', '.credentials']) assert.ok(workspace.join(' ').includes(`"**/${name}"="deny"`));
-  for (const args of [text, workspace]) {
-    assert.ok(args.includes('--ignore-user-config'));
-    assert.ok(includesInOrder(args, ['--disable', 'view_image']));
-  }
+test('codex: 읽기 전용 샌드박스에서 셸과 다른 도구를 끄고 사용자 설정을 쓰지 않는다', { skip: SKIP }, async () => {
+  const { CODEX_GUARD_ARGS: args } = await guardOf('codex');
+  assert.ok(includesInOrder(args, ['--sandbox', 'read-only']));
+  assert.ok(args.includes('--ignore-user-config'));
+  for (const feature of ['shell_tool', 'view_image']) assert.ok(includesInOrder(args, ['--disable', feature]));
 });
 
 test('gemini: 모든 도구를 거부하고 자동 승인을 켜지 않는다', { skip: SKIP }, async () => {
@@ -101,7 +101,7 @@ test('gemini: 모든 도구를 거부하고 자동 승인을 켜지 않는다', 
   assert.ok(args.includes('--sandbox'));
 });
 
-for (const [provider, { guard, scriptGuard, hint }] of Object.entries(PROVIDERS)) {
+for (const [provider, { guard, hint }] of Object.entries(PROVIDERS)) {
   for (const database of DATABASES) {
     const scriptCalls = database === 'mongodb' ? 1 : 2;
 
@@ -142,16 +142,23 @@ for (const [provider, { guard, scriptGuard, hint }] of Object.entries(PROVIDERS)
     });
   }
 
-  for (const script of ['generate-index', 'generate-erd']) {
-    test(`${provider}-mongodb ${script}: 막는 인자를 쓰고, 실패하면 업데이트를 안내하고 다시 부르지 않는다`, { skip: SKIP }, async () => {
-      const expected = (await guardOf(provider))[scriptGuard];
+  test(`${provider}-mongodb: 이름이 정말 .md 로 끝나면 떼지 않는다`, { skip: SKIP }, () => {
+    const dir = scaffold(provider, 'mongodb');
+    const { output } = run(dir, SCHEMA, { ENTITY: 'notes.md', ENTITY_KEY: 'notes.md' });
+    assert.ok(fs.existsSync(path.join(dir, 'collections/notes.md.md')), output);
+  });
+
+  for (const [script, answer, files] of MONGODB_SCRIPTS) {
+    test(`${provider}-mongodb ${script}: 막는 인자로 받은 응답을 저장하고, 실패하면 업데이트를 안내하고 다시 부르지 않는다`, { skip: SKIP }, async () => {
+      const expected = (await guardOf(provider))[guard];
       const dir = scaffold(provider, 'mongodb');
       fs.mkdirSync(path.join(dir, 'collections'), { recursive: true });
       fs.writeFileSync(path.join(dir, 'collections/orders.md'), '# orders\n\n| 필드 | 타입 | 설명 |\n|---|---|---|\n| _id | ObjectId | id |\n');
-      const { args, output } = run(dir, tsx(`scripts/${script}.ts`));
+      const { args, output } = run(dir, tsx(`scripts/${script}.ts`), { ANSWER: answer });
       assert.equal(args.length, 1, output);
       assert.ok(includesInOrder(args[0], expected), output);
       assert.ok(!args[0].includes('--dangerously-skip-permissions'));
+      for (const [name, content] of Object.entries(files)) assert.equal(fs.readFileSync(path.join(dir, name), 'utf8'), content, output);
       const failed = run(dir, tsx(`scripts/${script}.ts`), { OLD_CLI: '1' });
       assert.match(failed.output, /FAKE unknown option/);
       assert.match(failed.output, hint);

@@ -10,7 +10,7 @@ import crypto from 'crypto';
 import { loadAllSchemas, getSchema } from './scripts/load-schema-index.js';
 import { analyzeSql } from './scripts/sql-analyze.js';
 import { buildColumnsFromSql, isSensitiveColumn } from './scripts/build-columns.js';
-import { CODEX_TEXT_ONLY_ARGS, CODEX_UPDATE_HINT } from './scripts/cli-guard.js';
+import { CODEX_GUARD_ARGS, CODEX_UPDATE_HINT } from './scripts/cli-guard.js';
 import { openHistoryDb, HistoryDbValidationError, PROMOTED_REASON_SIZE_CAP, type PromotedAttachmentRef } from './scripts/history-db.js';
 
 // ── 환경 변수 ──────────────────────────────────────────────────────────────────
@@ -613,7 +613,7 @@ async function summarizeAndRenameSession(sessionId: string, firstQuery: string):
         'exec',
         '--skip-git-repo-check',
         '--ephemeral',
-        ...CODEX_TEXT_ONLY_ARGS,
+        ...CODEX_GUARD_ARGS,
         '--output-last-message', outputPath,
         '--model', CODEX_MODEL,
         prompt,
@@ -697,7 +697,7 @@ app.post('/chat', (req: Request<object, object, ChatBody>, res: Response) => {
     'exec',
     '--skip-git-repo-check',
     '--ephemeral',
-    ...CODEX_TEXT_ONLY_ARGS,
+    ...CODEX_GUARD_ARGS,
     '--output-last-message', outputPath,
     '--model', CODEX_MODEL,
     buildCodexPrompt(promptText, limit),

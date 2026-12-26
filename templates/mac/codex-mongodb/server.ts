@@ -10,7 +10,7 @@ import crypto from 'crypto';
 import { loadAllSchemas, getSchema } from './scripts/load-schema-index.js';
 import { analyzePipeline } from './scripts/pipeline-analyze.js';
 import { buildColumnsFromQuery, buildColumnsFromPipeline, isSensitiveField, stripSensitiveFields } from './scripts/build-columns.js';
-import { CODEX_TEXT_ONLY_ARGS, CODEX_UPDATE_HINT } from './scripts/cli-guard.js';
+import { CODEX_GUARD_ARGS, CODEX_UPDATE_HINT } from './scripts/cli-guard.js';
 import { openHistoryDb, HistoryDbValidationError, PROMOTED_REASON_SIZE_CAP, type PromotedAttachmentRef } from './scripts/history-db.js';
 
 // ── 환경 변수 ──────────────────────────────────────────────────────────────────
@@ -936,7 +936,7 @@ async function summarizeAndRenameSession(sessionId: string, firstQuery: string):
         'exec',
         '--skip-git-repo-check',
         '--ephemeral',
-        ...CODEX_TEXT_ONLY_ARGS,
+        ...CODEX_GUARD_ARGS,
         '--output-last-message', outputPath,
         '--model', CODEX_MODEL,
         prompt,
@@ -1022,7 +1022,7 @@ app.post('/chat', (req: Request<object, object, ChatBody>, res: Response) => {
     : message.trim();
 
   // codex exec 인자:
-  // - CODEX_TEXT_ONLY_ARGS: 도구를 꺼서 LLM 이 파일을 읽거나 명령을 실행하지 못하게 한다.
+  // - CODEX_GUARD_ARGS: 도구를 꺼서 LLM 이 파일을 읽거나 명령을 실행하지 못하게 한다.
   // - --skip-git-repo-check: git repo 밖에서도 실행.
   // - --ephemeral: 세션 파일 미저장.
   // - --output-last-message: 최종 assistant 응답을 파일로 기록 → 서버가 읽어 파싱.
@@ -1031,7 +1031,7 @@ app.post('/chat', (req: Request<object, object, ChatBody>, res: Response) => {
     'exec',
     '--skip-git-repo-check',
     '--ephemeral',
-    ...CODEX_TEXT_ONLY_ARGS,
+    ...CODEX_GUARD_ARGS,
     '--output-last-message', outputPath,
     '--model', CODEX_MODEL,
     buildCodexPrompt(promptText, limit),

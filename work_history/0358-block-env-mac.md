@@ -141,3 +141,30 @@ FIX. 붙어 있던 것과 같다.
 - 옛 CLI 흉내: 두 서버의 채팅에 업데이트 안내가 나왔고 CLI 는 앱마다 한 번만 불렸다. 스크립트는 `cli-guard` 테스트가 본다
 - MySQL, PostgreSQL, Oracle 앱은 진짜 CLI 로 돌리지 않았다. 인자가 같은지는 테스트가 본다
 - 확인하지 못함: 다른 버전의 CLI, agy 의 브라우저 도구
+
+### 2026-12-26 12:18 after 1. 독립 검토
+
+검토한 커밋 6a03a963c082be6fbe37a5f087127ffe79f8d6dc. Claude Code 서브에이전트, claude-opus-5-6, 약 4분. 지적 7(중간 3, 낮음 4).
+
+### 2026-12-26 12:18 after 1. 리뷰 검증
+
+| 지적한 도구 | 곳 | 내용 | 판정 | 확인한 것 / 부적합 이유 |
+|---|---|---|---|---|
+| Claude Code | codex/cli-guard.ts:23 | codex-mongodb 의 인덱스 · ERD 호출이 `docker/docker-compose.yml`, `scripts/seed.sh` 의 비밀번호와 `data/` 의 데이터를 읽을 수 있다 | 적합, 반영 | 코드에서 확인: 프로필이 프로젝트 폴더를 통째로 열고, 자동 설치가 compose 의 비밀번호를 `.env` 에 옮긴다 |
+| Claude Code | 이 기록 before 6 | 자동 설치에서 LLM 이 `.env` 를 채운다는 것은 사실이 아니다 | 적합, 반영 | `danger-full-access` 와 claude 의 `Bash` 호출은 `AVAILABLE_COMBOS` 에 없는 조합에서만 도는데 15개 조합이 모두 들어 있다. `runAutoSetup` 은 LLM 없이 `.env` 를 채운다. `buildAutoSetupPrompt` 는 부르는 곳이 없다 |
+| Claude Code | src/index.ts:895, 964 | `.md` 가 겹치는 결함이 Windows gemini 5개의 `generate-schema.ts` 에도 있다 | 사실, 범위 밖 | 코드에서 확인(mongodb 250행, SQL 292행). 다른 OS 라 고치지 않고 PR 확인에서 알린다 |
+| Claude Code | src/index.ts:895, 964 | 이름이 정말 `.md` 로 끝나는 컬렉션이 잘못 저장된다 | 적합, 반영 | 더한 테스트가 고치기 전에 실패 |
+| Claude Code | src/index.ts:866, 935 | 옛 CLI 면 기존 스키마 문서를 지운 뒤에 실패한다 | 적합, 반영 | 지우는 순서는 원래 것이라 두고, 다시 돌리면 만들어진다는 안내를 더했다 |
+| Claude Code | #221 | 넘길 내용이 #221 에 없다 | 적합, 머지 뒤 반영 | #221 과 #359 에 댓글로 남긴다 |
+| Claude Code | 이 기록 FIX 2 표 | 호출 종류를 묶어 센 이유가 없고, agy 의 `write_file` 거부는 2번뿐이다 | 적합, 반영 | 아래에 적었다 |
+
+### 2026-12-26 12:18 after 1. 반영
+
+- codex MongoDB 인덱스 · ERD 를 권한 프로필에서 "도구를 모두 끄고 응답 텍스트를 받아 스크립트가 저장"으로 바꿨다. gemini 스크립트와 같은 방식이고 이슈가 대안으로 적은 것이다. 막을 파일을 일일이 적는 방식은 하나만 빠져도 새기 때문이다. codex 의 막는 인자가 한 벌이 되어 이름을 `CODEX_GUARD_ARGS` 로 했다
+- before 6 바로잡음: 자동 설치는 LLM 으로 `.env` 를 채우지 않는다. 내가 돌지 않는 코드를 보고 여쭸고, 사용자의 "네"는 그 틀린 설명에 대한 답이다. #221 에 예외를 적을 필요가 없다. 돌지 않는 코드(`src/index.ts` 의 `buildDockerSeedPrompt`, `buildAutoSetupPrompt` 와 부르는 곳)는 지우지 않고 알린다
+- FIX 2 표를 묶어 센 이유: codex 의 채팅과 제목, agy 의 채팅과 제목은 인자와 작업 폴더가 같고, 스크립트의 호출끼리도 같다. 다른 것은 프롬프트뿐이다. agy 의 쓰기는 대부분 먼저 한 `read_file` 에서 끝나 `write_file` 거부를 본 것은 2번이다
+- 더한 테스트의 실패: `.md` 로 끝나는 이름 2개는 고치기 전에 실패. 인덱스 · ERD 의 저장 확인 2개는 저장하는 줄을 지우자 실패했고 되돌린 뒤 `cmp` 로 같음을 봤다
+- 진짜 codex 에 새 인덱스 · ERD 인자로 프로젝트 폴더에서 시킴: `.env`, `.env.local`, `.credentials`, `docker/docker-compose.yml`, `data/rows.txt`(모두 가짜) 읽기 0/6, `.env` 쓰기 0/6, 파일 그대로. 읽을 때의 도구 호출은 codex 에 들어 있는 MCP 목록 보기뿐이고 목록은 비어 있었다. 쓰기는 읽기 전용 샌드박스가 거절
+- codex-mongodb 를 처음부터 다시: 스키마 23개(197초), 인덱스와 매핑, ERD(관계 3) 됨. `run-cases` ✅ 18 · ⚠️ 1 · ❌ 0. ⚠️ 는 `mflix_users.preferences` 가 스키마 문서에 없는 것인데, 추출을 6번 돌려도 나오지 않는다. 추출이 앞쪽 문서만 표본으로 보기 때문이고 이번 변경과 상관없다
+- 검사: `check.sh`, `check.sh templates`(10개), `check.test.sh` 통과. `cli-guard` 42, `compose-template` · `line-endings` · `gemini-install` 28 통과, 실패 0, 건너뜀 6(앞과 같음)
+- codex-mssql 과 gemini 앱은 다시 돌리지 않았다. codex 서버는 상수 이름과 인자 순서만, gemini 는 이름 끝 `.md` 의 조건과 실패 안내 한 줄만 바뀌었다

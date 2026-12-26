@@ -139,3 +139,9 @@ https://github.com/timonPark/database-chat/pull/360 , 라벨 `risk:medium`(파�
 3. 1번을 넣은 뒤 PR #360 을 `main` 에 머지한다.
 
 1번은 "Mac과 Windows" 절에 한 줄로 넣었다. `CLAUDE.md` 와 `CLAUDE-snippet.md` 는 합쳐 160줄이다(200줄 이하). 시연 서버 둘과 시연 화면을 닫았다.
+
+### 2026-12-26 09:52 after 1. 더한 규칙의 검사와 확인
+
+`scripts/check.sh` 통과, `scripts/check.sh templates` 30개 통과(Mac 15, Windows 15), 실패 0. 규칙 한 줄과 기록만 바뀌어 다른 테스트는 다시 돌리지 않았다.
+
+뒤에 바뀐 것의 확인: Claude Code 서브에이전트(claude-opus-5-6), 63초, 커밋 aa582028105a8277eca697af6ec93d3992239b28. 지적 없음. `scripts/check.sh templates` 가 `templates/shared/all/` 의 파일이 바뀌면 그것을 쓰는 두 OS 의 템플릿을 모두 검사하는 것을 스크립트에서 봤다. PR 본문에 규칙이 없다고 알려 줘서 한 줄 더한다.

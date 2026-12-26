@@ -11,6 +11,7 @@ import crypto from 'crypto';
 import { loadAllSchemas, getSchema } from './scripts/load-schema-index.js';
 import { analyzeSql } from './scripts/sql-analyze.js';
 import { buildColumnsFromSql, isSensitiveColumn } from './scripts/build-columns.js';
+import { CODEX_GUARD_ARGS, CODEX_UPDATE_HINT } from './scripts/cli-guard.js';
 import { openHistoryDb, HistoryDbValidationError, PROMOTED_REASON_SIZE_CAP, type PromotedAttachmentRef } from './scripts/history-db.js';
 import { canRetrievePublicKey, connectErrorMessage } from './scripts/mysql-auth.js';
 
@@ -590,7 +591,7 @@ function buildRecentContext(sessionId: string): string {
   return lines.join('\n');
 }
 
-// 첫 자연어 질의를 LLM 요약 → 세션명 자동 설정. 별도 codex 호출, read-only sandbox, --ephemeral.
+// 첫 자연어 질의를 LLM 요약 → 세션명 자동 설정. 별도 codex 호출, 도구 없음, --ephemeral.
 // 실패해도 기존 title (truncation 결과) 유지. 백그라운드로만 호출되므로 /chat 흐름에 영향 없음.
 async function summarizeAndRenameSession(sessionId: string, firstQuery: string): Promise<void> {
   const prompt = `사용자의 자연어 데이터 조회 질의를 세션 이름으로 요약해줘.
@@ -611,7 +612,7 @@ async function summarizeAndRenameSession(sessionId: string, firstQuery: string):
         'exec',
         '--skip-git-repo-check',
         '--ephemeral',
-        '--sandbox', 'read-only',
+        ...CODEX_GUARD_ARGS,
         '--output-last-message', outputPath,
         '--model', CODEX_MODEL,
         prompt,
@@ -694,7 +695,7 @@ app.post('/chat', (req: Request<object, object, ChatBody>, res: Response) => {
   const outputPath: string = path.join(os.tmpdir(), `codex-out-${crypto.randomUUID()}.txt`);
 
   // codex exec 인자:
-  // - --sandbox read-only: LLM 이 생성한 shell 명령을 실행하지 않는다 (도구 실질 차단).
+  // - CODEX_GUARD_ARGS: 도구를 꺼서 LLM 이 파일을 읽거나 명령을 실행하지 못하게 한다.
   // - --skip-git-repo-check: git repo 밖에서도 실행.
   // - --ephemeral: 세션 파일 미저장.
   // - --output-last-message: 최종 assistant 응답을 파일로 기록 → 서버가 읽어 파싱.
@@ -702,7 +703,7 @@ app.post('/chat', (req: Request<object, object, ChatBody>, res: Response) => {
     'exec',
     '--skip-git-repo-check',
     '--ephemeral',
-    '--sandbox', 'read-only',
+    ...CODEX_GUARD_ARGS,
     '--output-last-message', outputPath,
     '--model', CODEX_MODEL,
     buildCodexPrompt(promptText, limit),
@@ -748,7 +749,7 @@ app.post('/chat', (req: Request<object, object, ChatBody>, res: Response) => {
     if (code !== 0 && !finalResult) {
       console.error('[오류] Codex 프로세스 실패 (exit code:', code, ')');
       console.error(stderr);
-      send('error', 'Codex 프로세스 실행 실패: ' + stderr.slice(0, 200));
+      send('error', 'Codex 프로세스 실행 실패: ' + stderr.slice(0, 200) + CODEX_UPDATE_HINT);
       res.write('data: [DONE]\n\n');
       res.end();
       console.log(`${'─'.repeat(60)}\n`);

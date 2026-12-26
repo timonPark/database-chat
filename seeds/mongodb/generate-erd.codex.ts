@@ -16,14 +16,18 @@
  */
 import 'dotenv/config';
 import fs from 'fs';
+import os from 'os';
 import path from 'path';
 import { spawn, execSync } from 'child_process';
+import { CODEX_GUARD_ARGS, CODEX_UPDATE_HINT } from './cli-guard.js';
 
 const INDEX_FILE: string = path.resolve('index.md');
 const MAPPING_FILE: string = path.resolve('collection-mapping.md');
 const COLLECTIONS_DIR: string = path.resolve('collections');
 const OUTPUT_FILE: string = path.resolve('erd.mmd');
 const MODEL: string = process.env.CODEX_MODEL ?? 'gpt-5.6-luna';
+const ERD_BEGIN: string = '<<<ERD_MMD>>>';
+const ERD_END: string = '<<<END_ERD_MMD>>>';
 
 // dotenv 로 읽은 DB 자격증명이 Codex 자식 프로세스로 상속되지 않게 제거한다.
 const CODEX_CHILD_ENV: NodeJS.ProcessEnv = (() => {
@@ -48,6 +52,24 @@ function resolveCodexBin(): string {
     } catch { /* 다음 후보 확인 */ }
   }
   return 'codex';
+}
+
+// 응답에서 Mermaid 본문을 꺼낸다: 표시 사이 → ```mermaid 펜스 → erDiagram 으로 시작하는 줄 순서로 시도.
+function extractErd(text: string): string | null {
+  const start = text.indexOf(ERD_BEGIN);
+  const stop = start === -1 ? -1 : text.indexOf(ERD_END, start + ERD_BEGIN.length);
+  let body: string | null = start !== -1 && stop !== -1 ? text.slice(start + ERD_BEGIN.length, stop) : null;
+  if (body === null) {
+    const fence = text.match(/```mermaid\s*\n([\s\S]*?)\n```/i);
+    body = fence ? fence[1] : null;
+  }
+  if (body === null) {
+    const at = text.search(/^erDiagram\b/m);
+    body = at === -1 ? null : text.slice(at);
+  }
+  if (body === null) return null;
+  body = body.trim().replace(/^```(?:mermaid)?\s*\n/i, '').replace(/\n```\s*$/, '').trim();
+  return body.startsWith('erDiagram') ? `${body}\n` : null;
 }
 
 if (!fs.existsSync(INDEX_FILE) || !fs.existsSync(MAPPING_FILE)) {
@@ -78,7 +100,7 @@ for (const f of collectionFiles) {
 }
 
 const prompt: string = `아래는 MongoDB 데이터베이스의 컬렉션 인덱스, 자연어 매핑, 그리고 각 컬렉션의 상세 필드 문서입니다.
-이 문서들을 근거로 Mermaid ER 다이어그램을 만들어 현재 작업 디렉토리의 \`erd.mmd\` 파일로 저장하세요.
+이 문서들을 근거로 Mermaid ER 다이어그램(erd.mmd 내용)을 만들어 출력하세요.
 
 ## index.md
 \`\`\`markdown
@@ -134,28 +156,29 @@ ${collectionsBlock}
 **도메인적 근접**(같은 카테고리이지만 조인 키 없음)은 절대 관계로 그리지 마세요.
 확실하지 않으면 관계선을 생략하세요 — false positive 방지가 우선.
 
-## 작성 방식
+## 출력 형식
 
-- 반드시 상대 경로 \`erd.mmd\` 로 저장하세요 (절대 경로 · 다른 위치 금지 — 서버가 못 읽음)
-- 셸 종류(PowerShell/bash)에 맞는 방법 또는 파일 편집 도구로 UTF-8 로 저장하세요
-- 다른 파일은 만들거나 수정하지 마세요
+파일을 직접 만들지 말고, erd.mmd 전체 내용을 아래 표시 사이에 그대로 출력하세요.
+표시 줄은 정확히 그대로 쓰고, 표시 바깥에는 아무것도 쓰지 마세요 (요약 · 설명 · 관계 목록 금지).
 
-파일 저장 외의 응답(요약, 설명, 관계 목록 등)은 최소화하세요.
+${ERD_BEGIN}
+erDiagram
+  ...
+${ERD_END}
 `;
 
 console.error(`Codex CLI 호출 (모델: ${MODEL})... 인덱스 ${(indexContent.length / 1024).toFixed(1)}KB + 매핑 ${(mappingContent.length / 1024).toFixed(1)}KB + 컬렉션 상세 ${(collectionsBlock.length / 1024).toFixed(1)}KB`);
 
-// Codex 가 직접 erd.mmd 를 쓴다. 이전 실행의 erd.mmd 가 남아 있을 수 있어 존재 여부가 아닌
-// 수정 시각으로 생성 여부를 판단하고, 첫 줄이 erDiagram 인지 확인한다.
-const mtimeBefore: number = fs.existsSync(OUTPUT_FILE) ? fs.statSync(OUTPUT_FILE).mtimeMs : 0;
-
-// 프롬프트는 stdin 으로 전달 — 수십 KB 프롬프트를 인자로 넘기지 않는다. stdout/stderr 는 계속 읽어 비워야 파이프가 차서 멈추지 않는다.
+// 프롬프트는 stdin 으로 전달 — 수십 KB 프롬프트를 인자로 넘기지 않는다. Codex 의 상세 로그는 실패 시에만 보여준다.
+// 응답 텍스트를 이 프로세스가 파싱해 저장한다 — 도구를 모두 꺼서 Codex 는 파일을 읽지도 쓰지도 못한다.
+const answerFile: string = path.join(os.tmpdir(), `codex-erd-${process.pid}.txt`);
 const codexBin: string = resolveCodexBin();
 const exitCode: number | null = await new Promise<number | null>((resolve) => {
   const child = spawn(codexBin, [
     'exec',
     '--skip-git-repo-check',
-    '--sandbox', 'workspace-write',
+    ...CODEX_GUARD_ARGS,
+    '--output-last-message', answerFile,
     '--model', MODEL,
   ], { stdio: ['pipe', 'pipe', 'pipe'], env: CODEX_CHILD_ENV, shell: false });
   let log: string = '';
@@ -173,14 +196,19 @@ const exitCode: number | null = await new Promise<number | null>((resolve) => {
 });
 
 if (exitCode !== 0) {
-  console.error(`Codex CLI 종료 코드 ${exitCode}`);
+  console.error(`Codex CLI 종료 코드 ${exitCode}${CODEX_UPDATE_HINT}`);
   process.exit(1);
 }
 
-if (!fs.existsSync(OUTPUT_FILE) || fs.statSync(OUTPUT_FILE).mtimeMs <= mtimeBefore) {
-  console.error(`erd.mmd 파일이 생성되지 않았습니다. Codex 응답을 확인하세요.`);
+const output: string = fs.existsSync(answerFile) ? fs.readFileSync(answerFile, 'utf-8').replace(/\r\n/g, '\n') : '';
+fs.rmSync(answerFile, { force: true });
+const erd: string | null = extractErd(output);
+if (!erd) {
+  console.error('Codex 응답에서 erDiagram 내용을 찾지 못했습니다. erd.mmd 는 변경하지 않았습니다.');
+  console.error(`응답 앞부분: ${output.slice(0, 400)}`);
   process.exit(1);
 }
+fs.writeFileSync(OUTPUT_FILE, erd, 'utf-8');
 
 const saved: string = fs.readFileSync(OUTPUT_FILE, 'utf-8').replace(/^﻿/, '').trim();
 const firstLine: string = saved.split('\n')[0].trim();

@@ -20,15 +20,20 @@
  */
 import 'dotenv/config';
 import fs from 'fs';
+import os from 'os';
 import path from 'path';
 import { spawn, execSync } from 'child_process';
+import { CODEX_GUARD_ARGS, CODEX_UPDATE_HINT } from './cli-guard.js';
 
 const COLLECTIONS_DIR: string = path.resolve('collections');
 const INDEX_FILE: string = path.resolve('index.md');
 const MAPPING_FILE: string = path.resolve('collection-mapping.md');
 const DB_NAME: string = process.env.DB_DATABASE ?? '(DB_DATABASE 미지정)';
 const MODEL: string = process.env.CODEX_MODEL ?? 'gpt-5.6-luna';
-const SKELETON_MARKER: string = 'skeleton — LLM enrichment 대기 중';
+const INDEX_BEGIN: string = '<<<INDEX_MD>>>';
+const INDEX_END: string = '<<<END_INDEX_MD>>>';
+const MAPPING_BEGIN: string = '<<<MAPPING_MD>>>';
+const MAPPING_END: string = '<<<END_MAPPING_MD>>>';
 
 // dotenv 로 읽은 DB 자격증명이 Codex 자식 프로세스로 상속되지 않게 제거한다.
 const CODEX_CHILD_ENV: NodeJS.ProcessEnv = (() => {
@@ -53,6 +58,19 @@ function resolveCodexBin(): string {
     } catch { /* 다음 후보 확인 */ }
   }
   return 'codex';
+}
+
+// 응답 텍스트에서 begin/end 표시 사이의 내용을 꺼낸다. 모델이 ```markdown 펜스로 감싸도 벗겨낸다.
+function extractSection(text: string, begin: string, end: string): string | null {
+  const start = text.indexOf(begin);
+  if (start === -1) return null;
+  const stop = text.indexOf(end, start + begin.length);
+  if (stop === -1) return null;
+  const body = text.slice(start + begin.length, stop).trim()
+    .replace(/^```(?:markdown|md)?\s*\n/i, '')
+    .replace(/\n```\s*$/, '')
+    .trim();
+  return body.length > 0 ? `${body}\n` : null;
 }
 
 if (!fs.existsSync(COLLECTIONS_DIR)) {
@@ -122,7 +140,7 @@ function writeSkeleton(): void {
     lines.push('');
     lines.push(`> **database**: \`${DB_NAME}\` — ${collections.length}개 컬렉션`);
     lines.push(`> 최종 업데이트: ${today}`);
-    lines.push(`> 자동 생성 (${SKELETON_MARKER})`);
+    lines.push('> 자동 생성 (skeleton — LLM enrichment 대기 중)');
     lines.push('');
     for (const prefix of sortedPrefixes) {
       const items: CollectionInfo[] = groups.get(prefix)!;
@@ -144,7 +162,7 @@ function writeSkeleton(): void {
     lines.push('');
     lines.push(`> **database**: \`${DB_NAME}\``);
     lines.push(`> 최종 업데이트: ${today}`);
-    lines.push(`> 자동 생성 (${SKELETON_MARKER})`);
+    lines.push('> 자동 생성 (skeleton — LLM enrichment 대기 중)');
     lines.push('');
     for (const prefix of sortedPrefixes) {
       const items: CollectionInfo[] = groups.get(prefix)!;
@@ -250,26 +268,32 @@ ${collectionsBlock}
 - 두 파일의 카테고리 그룹핑은 동일하게 유지
 - 카테고리 순서는 중요도/사용 빈도 순 권장
 
-## 저장
+## 출력 형식
 
-현재 작업 디렉토리에 \`index.md\`, \`collection-mapping.md\` 두 파일을 덮어써서 저장하세요.
-- 반드시 상대 경로 \`index.md\`, \`collection-mapping.md\` 로 저장 (절대 경로 · 다른 위치 금지 — 서버가 못 읽음)
-- 셸 종류(PowerShell/bash)에 맞는 방법 또는 파일 편집 도구로 UTF-8 로 저장
-- \`collections/\` 아래 파일은 수정하지 마세요
+파일을 직접 만들지 말고, 두 파일의 전체 내용을 아래 표시 사이에 그대로 출력하세요.
+표시 줄은 정확히 그대로 쓰고, 표시 바깥에는 아무것도 쓰지 마세요.
 
-파일 저장 외의 응답(설명, 요약)은 최소화하세요.
+${INDEX_BEGIN}
+(index.md 전체 내용)
+${INDEX_END}
+${MAPPING_BEGIN}
+(collection-mapping.md 전체 내용)
+${MAPPING_END}
 `;
 
 const promptSize: number = prompt.length;
 console.error(`LLM enrichment 호출 (모델: ${MODEL}, 프롬프트 ${(promptSize / 1024).toFixed(1)}KB)...`);
 
 // 프롬프트는 stdin 으로 전달 — 수십 KB 프롬프트를 인자로 넘기지 않는다. Codex 의 상세 로그는 실패 시에만 보여준다.
+// 응답 텍스트를 이 프로세스가 파싱해 저장한다 — 도구를 모두 꺼서 Codex 는 파일을 읽지도 쓰지도 못한다.
+const answerFile: string = path.join(os.tmpdir(), `codex-index-${process.pid}.txt`);
 const codexBin: string = resolveCodexBin();
 const exitCode: number | null = await new Promise<number | null>((resolve) => {
   const child = spawn(codexBin, [
     'exec',
     '--skip-git-repo-check',
-    '--sandbox', 'workspace-write',
+    ...CODEX_GUARD_ARGS,
+    '--output-last-message', answerFile,
     '--model', MODEL,
   ], { stdio: ['pipe', 'pipe', 'pipe'], env: CODEX_CHILD_ENV, shell: false });
   let log: string = '';
@@ -287,21 +311,28 @@ const exitCode: number | null = await new Promise<number | null>((resolve) => {
 });
 
 if (exitCode !== 0) {
-  console.error(`Codex CLI 종료 코드 ${exitCode}. Skeleton 유지 — 나중에 다시 실행하면 enrichment 재시도.`);
+  console.error(`Codex CLI 종료 코드 ${exitCode}. Skeleton 유지 — 나중에 다시 실행하면 enrichment 재시도.${CODEX_UPDATE_HINT}`);
   process.exit(0);
 }
 
-// 검증: enrichment 후 파일이 여전히 존재하고 skeleton 마커가 사라졌는지 확인
-if (!fs.existsSync(INDEX_FILE) || !fs.existsSync(MAPPING_FILE)) {
-  console.error('경고: enrichment 후 파일이 사라졌습니다. Skeleton 재생성.');
-  writeSkeleton();
-  process.exit(1);
+const output: string = fs.existsSync(answerFile) ? fs.readFileSync(answerFile, 'utf-8').replace(/\r\n/g, '\n') : '';
+fs.rmSync(answerFile, { force: true });
+const indexMd: string | null = extractSection(output, INDEX_BEGIN, INDEX_END);
+const mappingMd: string | null = extractSection(output, MAPPING_BEGIN, MAPPING_END);
+if (!indexMd || !mappingMd) {
+  console.error('Codex 응답에서 index.md / collection-mapping.md 내용을 찾지 못했습니다. Skeleton 유지.');
+  console.error(`응답 앞부분: ${output.slice(0, 400)}`);
+  process.exit(0);
 }
-const stillSkeleton: string[] = [INDEX_FILE, MAPPING_FILE]
-  .filter((f) => fs.readFileSync(f, 'utf-8').includes(SKELETON_MARKER))
-  .map((f) => path.basename(f));
-if (stillSkeleton.length > 0) {
-  console.error(`경고: ${stillSkeleton.join(', ')} 가 갱신되지 않아 skeleton 상태입니다. npm run schema 를 다시 실행하세요.`);
+fs.writeFileSync(INDEX_FILE, indexMd, 'utf-8');
+fs.writeFileSync(MAPPING_FILE, mappingMd, 'utf-8');
+
+// 검증: 모든 컬렉션이 응답에 포함됐는지 확인 (누락 시 경고만 — 파일은 이미 enrichment 버전)
+const missing: string[] = collections
+  .map((c) => c.name)
+  .filter((name) => !indexMd.includes(`\`${name}\``) || !mappingMd.includes(`\`${name}\``));
+if (missing.length > 0) {
+  console.error(`경고: 응답에서 빠진 컬렉션 ${missing.length}개: ${missing.join(', ')}`);
 }
 
 const indexSize: number = fs.statSync(INDEX_FILE).size;

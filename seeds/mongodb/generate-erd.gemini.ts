@@ -18,6 +18,7 @@ import 'dotenv/config';
 import fs from 'fs';
 import path from 'path';
 import { spawnSync, execSync } from 'child_process';
+import { AGY_GUARD_ARGS, AGY_UPDATE_HINT } from './cli-guard.js';
 
 const INDEX_FILE: string = path.resolve('index.md');
 const MAPPING_FILE: string = path.resolve('collection-mapping.md');
@@ -172,7 +173,7 @@ console.error(`agy CLI 호출 (모델: ${MODEL})... 인덱스 ${(indexContent.le
 // 경로 · 인코딩 문제가 생기지 않는다.
 const result = spawnSync(resolveAgyBin(), [
   '-p', prompt,
-  '--dangerously-skip-permissions',
+  ...AGY_GUARD_ARGS,
   '--output-format', 'text',
   '--model', MODEL,
   '--print-timeout', PRINT_TIMEOUT,
@@ -192,7 +193,7 @@ if (result.error) {
 }
 if (result.status !== 0) {
   console.error(`agy CLI 종료 코드 ${result.status}`);
-  console.error((result.stderr ?? '').slice(-2000));
+  console.error((result.stderr ?? '').slice(-2000) + AGY_UPDATE_HINT);
   process.exit(1);
 }
 

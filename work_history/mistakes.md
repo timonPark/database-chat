@@ -895,3 +895,19 @@
 - 맞는 행동: 로그 파일의 목록과 표의 줄을 하나씩 맞춰 본다
 - 출처: 0359-windows-env-block.md after 1
 - 막는 규칙: docs/issue-workflow/README.md "전체에 걸리는 규칙"의 "기록"
+
+## 113. 여러 단계의 기록을 몰아서 적었다 (106번과 거기 적힌 번호의 되풀이)
+
+- 상황: #364 before 6, before 7. #359 의 before 6~9 도 시각이 모두 12:11 이다
+- 한 행동: 브레인스토밍과 카테고리 확정을 한 명령으로 덧붙였다
+- 맞는 행동: 짧은 단계도 그 일을 하고 나서 따로 덧붙인다
+- 출처: 0364-pr-url-place.md after 1
+- 막는 규칙: docs/issue-workflow/README.md "전체에 걸리는 규칙"의 "기록"
+
+## 114. 커밋 메시지와 기록에서 적을 것을 빠뜨리거나 줄였다 (78번과 비슷함)
+
+- 상황: #364 before 5, after 1
+- 한 행동: 커밋의 작동 증거에 `scripts/check.sh` 가 Windows 에서 확인하지 못한 것을 적지 않았고, 기록의 시작 커밋을 `1d64435` 로 줄여 적었다
+- 맞는 행동: 검사 출력의 "확인하지 못했습니다"를 그대로 옮기고, 해시는 `git rev-parse` 의 전체 값을 적는다
+- 출처: 0364-pr-url-place.md after 1, after 5
+- 막는 규칙: docs/issue-workflow/README.md after 의 커밋 메시지 규칙, CLAUDE.md "식별자는 축약하지 않고"

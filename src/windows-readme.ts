@@ -53,6 +53,8 @@ const PROVIDERS: Record<string, { label: string; cli: string; install: string; l
   },
 };
 
+const CONFIG_NOTE = '- **프록시나 모델 제공자를 `~\\.codex\\config.toml` 에 설정했을 때**: 이 앱은 Codex 가 `.env` 를 읽지 못하게 하려고 그 파일을 쓰지 않습니다. 거기에 둔 설정은 이 앱에 적용되지 않습니다.\n';
+
 function table(rows: Row[]): string {
   return rows.map(([name, description, value]) => `| \`${name}\` | ${description} |${value ? ` \`${value}\` |` : ''}`).join('\n');
 }
@@ -194,6 +196,6 @@ ${table(fileRows(schema))}
 ## 문제 해결
 
 - **${llm.label} CLI 를 찾지 못한다고 나올 때**: PowerShell 창을 새로 열고 \`${llm.cli} --version\` 이 되는지 봅니다. 다른 위치에 설치했으면 \`.env\` 의 \`${llm.settings.at(-1)![0]}\` 에 경로를 적습니다.
-- **그 밖의 문제**: [Windows 환경설정 가이드](https://github.com/timonPark/database-chat/blob/main/WINDOWS_SETUP.ko.md)
+${provider === 'codex' ? CONFIG_NOTE : ''}- **그 밖의 문제**: [Windows 환경설정 가이드](https://github.com/timonPark/database-chat/blob/main/WINDOWS_SETUP.ko.md)
 `;
 }

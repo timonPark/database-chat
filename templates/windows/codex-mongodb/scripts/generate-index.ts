@@ -21,8 +21,7 @@
 import 'dotenv/config';
 import fs from 'fs';
 import path from 'path';
-import { spawn } from 'child_process';
-import { findCli, scriptErrorMessage } from './find-cli.js';
+import { writeFilesWithCodex } from './run-codex.js';
 
 const COLLECTIONS_DIR: string = path.resolve('collections');
 const INDEX_FILE: string = path.resolve('index.md');
@@ -232,56 +231,20 @@ ${collectionsBlock}
 - **모든 ${collections.length}개 컬렉션이 두 파일에 빠짐없이 포함되어야 함**
 - 두 파일의 카테고리 그룹핑은 동일하게 유지
 - 카테고리 순서는 중요도/사용 빈도 순 권장
-
-## 저장
-
-현재 작업 디렉토리에 \`index.md\`, \`collection-mapping.md\` 두 파일을 덮어써서 저장하세요.
-- 반드시 상대 경로 \`index.md\`, \`collection-mapping.md\` 로 저장 (절대 경로 · 다른 위치 금지 — 서버가 못 읽음)
-- 셸 종류(PowerShell/bash)에 맞는 방법 또는 파일 편집 도구로 UTF-8 로 저장
-- \`collections/\` 아래 파일은 수정하지 마세요
-
-파일 저장 외의 응답(설명, 요약)은 최소화하세요.
 `;
 
 const promptSize: number = prompt.length;
 console.error(`LLM enrichment 호출 (모델: ${MODEL}, 프롬프트 ${(promptSize / 1024).toFixed(1)}KB)...`);
 
-// 프롬프트는 stdin 으로 전달 — 수십 KB 프롬프트를 인자로 넘기면 Windows 커맨드라인
-// 길이 제한(ENAMETOOLONG)에 걸린다. Codex 의 상세 로그는 실패 시에만 보여준다.
-const codex = findCli('codex');
-const exitCode: number | null = await new Promise<number | null>((resolve) => {
-  const child = spawn(codex.cmd, [
-    ...codex.prefixArgs,
-    'exec',
-    '--skip-git-repo-check',
-    '--sandbox', 'workspace-write',
-    '--model', MODEL,
-  ], { stdio: ['pipe', 'pipe', 'pipe'], env: CODEX_CHILD_ENV, shell: false });
-  let log: string = '';
-  child.stdout.on('data', (d: Buffer) => { log += d; });
-  child.stderr.on('data', (d: Buffer) => { log += d; });
-  child.on('error', (err: NodeJS.ErrnoException) => {
-    console.error(`Codex CLI 실행 오류: ${scriptErrorMessage('codex', err)}`);
-    resolve(null);
-  });
-  child.on('close', (code: number | null) => {
-    if (code !== 0 && code !== null) console.error(log.slice(-2000));
-    resolve(code);
-  });
-  child.stdin.end(prompt);
-});
-
-if (exitCode !== 0) {
-  console.error(`Codex CLI 종료 코드 ${exitCode}. Skeleton 유지 — 나중에 다시 실행하면 enrichment 재시도.`);
+// Codex 의 답을 이 프로세스가 파일로 쓴다 (run-codex.ts). 답에서 빠진 파일은 skeleton 이 남는다.
+try {
+  await writeFilesWithCodex(MODEL, prompt, ['index.md', 'collection-mapping.md'], CODEX_CHILD_ENV);
+} catch (err) {
+  console.error((err as Error).message);
+  console.error('Skeleton 유지 — 나중에 다시 실행하면 enrichment 재시도.');
   process.exit(0);
 }
 
-// 검증: enrichment 후 파일이 여전히 존재하고 skeleton 마커가 사라졌는지 확인
-if (!fs.existsSync(INDEX_FILE) || !fs.existsSync(MAPPING_FILE)) {
-  console.error('경고: enrichment 후 파일이 사라졌습니다. Skeleton 재생성.');
-  writeSkeleton();
-  process.exit(1);
-}
 const stillSkeleton: string[] = [INDEX_FILE, MAPPING_FILE]
   .filter((f) => fs.readFileSync(f, 'utf-8').includes(SKELETON_MARKER))
   .map((f) => path.basename(f));

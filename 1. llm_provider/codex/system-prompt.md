@@ -31,7 +31,7 @@ codexArgs.push(buildCodexPrompt(promptText, limit));
 
 ## Claude 대비 유의점
 
-- **도구 차단 방식이 다름.** Claude는 `--allowedTools __none__`으로 막지만 Codex는 아직 도구를 끄지 않습니다. `--sandbox read-only`는 쓰기만 막고, 빈 작업 폴더는 상대 경로만 막습니다 ([spawn.md](./spawn.md)). 프롬프트의 "도구·명령 실행 없음" 규칙도 유지하세요.
+- **도구 차단 방식이 다름.** Claude는 `--allowedTools __none__`으로 막습니다. Codex의 `--sandbox read-only`는 쓰기만 막고, 빈 작업 폴더는 상대 경로만 막습니다. 그래서 Windows 템플릿은 `--disable`로 도구를 끕니다. Mac 템플릿은 아직 끄지 않습니다 ([spawn.md](./spawn.md#도구와-읽기-범위를-막는-방법)). 프롬프트의 "도구·명령 실행 없음" 규칙도 유지하세요.
 - **최대 턴 인자가 없음.** "정확히 하나의 JSON 객체만 출력하고 종료" 규칙을 유지해 한 번에 끝나게 합니다.
 
 ## 커스터마이즈 지점

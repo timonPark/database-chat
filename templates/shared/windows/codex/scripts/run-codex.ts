@@ -1,0 +1,84 @@
+// codex 를 .env 에 닿지 못하게 실행한다. 서버와 스키마 · ERD 스크립트가 함께 쓴다.
+import { spawn } from 'child_process';
+import fs from 'fs';
+import os from 'os';
+import path from 'path';
+import { findCli, scriptErrorMessage } from './find-cli.js';
+
+const DISABLED_TOOLS = [
+  'shell_tool', 'view_image', 'apps', 'plugins', 'multi_agent', 'browser_use', 'computer_use',
+  'image_generation', 'in_app_browser', 'tool_suggest', 'hooks', 'goals',
+];
+
+// --sandbox read-only 는 쓰기만 막는다. 셸이 남아 있으면 절대 경로의 .env 가 읽히므로 도구를 끄고,
+// 사용자 설정의 MCP 서버로도 읽을 수 있어 그 설정을 읽지 않게 한다 (로그인은 유지된다).
+export const CODEX_BLOCK_ARGS: string[] = [
+  '--sandbox', 'read-only',
+  '--ignore-user-config',
+  ...DISABLED_TOOLS.flatMap((tool) => ['--disable', tool]),
+  '-c', 'web_search="disabled"',
+];
+
+// 옵션을 모르는 옛 CLI 는 실행을 거부한다. 옵션을 빼고 다시 실행하면 .env 가 읽히므로 업데이트를 안내한다.
+export function outdatedMessage(output: string): string | undefined {
+  const reason = output.match(/.*(?:unexpected argument|Unknown feature flag).*/)?.[0].trim();
+  return reason && `Codex CLI 가 .env 를 읽지 못하게 막는 옵션을 모릅니다. PowerShell에서 codex update 로 업데이트한 뒤 다시 시도하세요. (${reason})`;
+}
+
+function answerRules(files: string[]): string {
+  return `
+
+## 출력 형식
+
+도구를 쓰거나 파일을 직접 만들지 말고, 아래 파일의 전체 내용을 표시 줄 사이에 그대로 출력하세요 (총 ${files.length}개).
+표시 줄은 정확히 그대로 쓰고, 표시 바깥에는 아무것도 쓰지 마세요.
+
+${files.map((file) => `<<<FILE ${file}>>>\n(${file} 전체 내용)\n<<<END_FILE>>>`).join('\n')}
+`;
+}
+
+// 모델이 내용을 ```markdown 펜스로 감싸도 벗겨낸다
+function contentOf(answer: string, file: string): string | undefined {
+  const begin = `<<<FILE ${file}>>>`;
+  const start = answer.indexOf(begin);
+  const end = answer.indexOf('<<<END_FILE>>>', start);
+  if (start === -1 || end === -1) return undefined;
+  const text = answer.slice(start + begin.length, end).trim();
+  if (text.includes('<<<FILE ')) return undefined; // 끝 표시가 빠져 다음 파일까지 들어왔다
+  return text.replace(/^```(?:markdown|md|mermaid)?\r?\n([\s\S]*)\n```$/, '$1').trim() || undefined;
+}
+
+function runCodex(model: string, prompt: string, env: NodeJS.ProcessEnv): Promise<string> {
+  const codex = findCli('codex');
+  const workdir = fs.mkdtempSync(path.join(os.tmpdir(), 'dbchat-cli-'));
+  const answerFile = `${workdir}.txt`;
+  const args = [...codex.prefixArgs, 'exec', '--skip-git-repo-check', ...CODEX_BLOCK_ARGS, '--output-last-message', answerFile, '--model', model];
+  return new Promise<string>((resolve, reject) => {
+    const child = spawn(codex.cmd, args, { stdio: ['pipe', 'pipe', 'pipe'], env, cwd: workdir, shell: false });
+    // Codex 는 프롬프트 에코 등 상세 로그를 많이 출력한다. 화면에는 내보내지 않고 실패 시에만 보여준다.
+    let log = '';
+    child.stdout.on('data', (data: Buffer) => { log += data; });
+    child.stderr.on('data', (data: Buffer) => { log += data; });
+    child.on('error', (err: NodeJS.ErrnoException) => reject(new Error(scriptErrorMessage('codex', err))));
+    child.on('close', (code: number | null) => {
+      if (code === 0 && fs.existsSync(answerFile)) resolve(fs.readFileSync(answerFile, 'utf-8'));
+      else reject(new Error(outdatedMessage(log) ?? `Codex CLI 종료 코드 ${code}\n${log.slice(-2000)}`));
+    });
+    // 프롬프트는 stdin 으로 전달 — 인자로 넘기면 Windows 커맨드라인 길이 제한에 걸린다.
+    child.stdin.on('error', () => { /* 옛 CLI 는 프롬프트를 읽기 전에 끝난다. 이유는 close 에서 알린다 */ });
+    child.stdin.end(prompt);
+  }).finally(() => {
+    fs.rmSync(workdir, { recursive: true, force: true });
+    fs.rmSync(answerFile, { force: true });
+  });
+}
+
+/** codex 의 답을 받아 부탁한 파일(프로젝트 폴더 기준 상대 경로)만 쓴다. 쓴 파일을 돌려준다. */
+export async function writeFilesWithCodex(model: string, prompt: string, files: string[], env: NodeJS.ProcessEnv): Promise<string[]> {
+  const answer = await runCodex(model, prompt + answerRules(files), env);
+  return files.filter((file) => {
+    const content = contentOf(answer, file);
+    if (content) fs.writeFileSync(file, `${content}\n`, 'utf-8');
+    return content !== undefined;
+  });
+}

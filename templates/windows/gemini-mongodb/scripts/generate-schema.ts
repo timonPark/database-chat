@@ -3,7 +3,8 @@ import fs from 'fs';
 import path from 'path';
 import readline from 'readline';
 import { spawnSync } from 'child_process';
-import { findCli, scriptErrorMessage, type CliCommand } from './find-cli.js';
+import { findCli, type CliCommand } from './find-cli.js';
+import { runAgy } from './run-agy.js';
 
 const DEFAULT_MODEL = 'gemini-3.8-flash-medium';
 const ENTITY_DIR = 'collections';
@@ -126,16 +127,6 @@ function extractJson(text: string): unknown | null {
   return null;
 }
 
-function runAgyBatch(agy: CliCommand, model: string, prompt: string): string {
-  const result = spawnSync(
-    agy.cmd,
-    [...agy.prefixArgs, '-p', prompt, '--dangerously-skip-permissions', '--output-format', 'text', '--model', model, '--print-timeout', PRINT_TIMEOUT],
-    { encoding: 'utf-8', maxBuffer: 256 * 1024 * 1024, env: AGY_CHILD_ENV, shell: false }
-  );
-  if (result.error) throw new Error(scriptErrorMessage('agy', result.error));
-  return (result.stdout ?? '') + (result.stderr ?? '');
-}
-
 async function main(): Promise<void> {
   const dbName = readDbName();
   const agy = findCli('agy');
@@ -233,7 +224,7 @@ async function main(): Promise<void> {
     const prompt = buildBatchPrompt(dbName, batch.map((b) => b.join('\n')).join('\n'));
     let output: string;
     try {
-      output = runAgyBatch(agy, model, prompt);
+      output = runAgy(model, prompt, PRINT_TIMEOUT, AGY_CHILD_ENV);
     } catch (err) {
       console.log(`\n배치 ${i + 1} 오류: ${(err as Error).message}`);
       process.exit(1);

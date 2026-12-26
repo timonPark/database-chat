@@ -17,8 +17,7 @@
 import 'dotenv/config';
 import fs from 'fs';
 import path from 'path';
-import { spawnSync } from 'child_process';
-import { findCli, scriptErrorMessage } from './find-cli.js';
+import { runAgy } from './run-agy.js';
 
 const INDEX_FILE: string = path.resolve('index.md');
 const MAPPING_FILE: string = path.resolve('collection-mapping.md');
@@ -151,38 +150,19 @@ ${ERD_END}
 
 console.error(`agy CLI 호출 (모델: ${MODEL})... 인덱스 ${(indexContent.length / 1024).toFixed(1)}KB + 매핑 ${(mappingContent.length / 1024).toFixed(1)}KB + 컬렉션 상세 ${(collectionsBlock.length / 1024).toFixed(1)}KB`);
 
-// agy 는 프롬프트를 -p 인자로 받는다 (generate-schema.ts 와 동일한 호출 방식).
-// 응답 텍스트를 이 프로세스가 파싱해 erd.mmd 로 저장한다 — 모델이 셸 · 경로로 파일을 쓰지 않으므로
-// Windows 경로 · 인코딩 문제가 생기지 않는다.
-const agy = findCli('agy');
-const result = spawnSync(agy.cmd, [
-  ...agy.prefixArgs,
-  '-p', prompt,
-  '--dangerously-skip-permissions',
-  '--output-format', 'text',
-  '--model', MODEL,
-  '--print-timeout', PRINT_TIMEOUT,
-], {
-  encoding: 'utf-8',
-  env: AGY_CHILD_ENV,
-  shell: false,
-  maxBuffer: 256 * 1024 * 1024,
-});
-
-if (result.error) {
-  console.error(`agy CLI 실행 오류: ${scriptErrorMessage('agy', result.error)}`);
-  process.exit(1);
-}
-if (result.status !== 0) {
-  console.error(`agy CLI 종료 코드 ${result.status}`);
-  console.error((result.stderr ?? '').slice(-2000));
+// agy 의 답을 이 프로세스가 파일로 쓴다 (run-agy.ts).
+let answer: string;
+try {
+  answer = runAgy(MODEL, prompt, PRINT_TIMEOUT, AGY_CHILD_ENV);
+} catch (err) {
+  console.error((err as Error).message);
   process.exit(1);
 }
 
-const erd: string | null = extractErd((result.stdout ?? '').replace(/\r\n/g, '\n'));
+const erd: string | null = extractErd(answer.replace(/\r\n/g, '\n'));
 if (!erd) {
   console.error('agy 응답에서 erDiagram 내용을 찾지 못했습니다. erd.mmd 는 변경하지 않았습니다.');
-  console.error(`응답 앞부분: ${(result.stdout ?? '').slice(0, 400)}`);
+  console.error(`응답 앞부분: ${answer.slice(0, 400)}`);
   process.exit(1);
 }
 fs.writeFileSync(OUTPUT_FILE, erd, 'utf-8');

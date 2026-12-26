@@ -9,7 +9,7 @@ const DENIED_TOOLS = ['read_file(*)', 'write_file(*)', 'command(*)', 'read_url(*
 
 // --sandbox 는 셸만 제한해서 파일 보기 도구로 절대 경로의 .env 가 읽힌다. 그래서 도구를 모두 거부한다.
 // 도구를 자동 승인하는 --dangerously-skip-permissions 는 넣지 않는다.
-export const AGY_BLOCK_ARGS: string[] = ['--sandbox', '--settings', JSON.stringify({ permissions: { deny: DENIED_TOOLS } })];
+export const AGY_GUARD_ARGS: string[] = ['--sandbox', '--settings', JSON.stringify({ permissions: { deny: DENIED_TOOLS } })];
 
 // 옵션을 모르는 옛 CLI 는 실행을 거부한다. 옵션을 빼고 다시 실행하면 .env 가 읽히므로 업데이트를 안내한다.
 export function outdatedMessage(output: string): string | undefined {
@@ -23,10 +23,10 @@ export function runAgy(model: string, prompt: string, printTimeout: string, env:
   const workdir = fs.mkdtempSync(path.join(os.tmpdir(), 'dbchat-cli-'));
   const result = spawnSync(
     agy.cmd,
-    [...agy.prefixArgs, '-p', prompt, ...AGY_BLOCK_ARGS, '--output-format', 'text', '--model', model, '--print-timeout', printTimeout],
+    [...agy.prefixArgs, '-p', prompt, ...AGY_GUARD_ARGS, '--output-format', 'text', '--model', model, '--print-timeout', printTimeout],
     { encoding: 'utf-8', maxBuffer: 256 * 1024 * 1024, env, cwd: workdir, shell: false }
   );
-  fs.rmSync(workdir, { recursive: true, force: true });
+  fs.rmSync(workdir, { recursive: true, force: true, maxRetries: 5 });
   if (result.error) throw new Error(scriptErrorMessage('agy', result.error));
   if (result.status !== 0) {
     throw new Error(outdatedMessage(result.stderr) ?? `agy CLI 종료 코드 ${result.status}\n${(result.stderr || result.stdout).slice(-2000)}`);

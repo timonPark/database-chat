@@ -12,7 +12,7 @@ const DISABLED_TOOLS = [
 
 // --sandbox read-only 는 쓰기만 막는다. 셸이 남아 있으면 절대 경로의 .env 가 읽히므로 도구를 끄고,
 // 사용자 설정의 MCP 서버로도 읽을 수 있어 그 설정을 읽지 않게 한다 (로그인은 유지된다).
-export const CODEX_BLOCK_ARGS: string[] = [
+export const CODEX_GUARD_ARGS: string[] = [
   '--sandbox', 'read-only',
   '--ignore-user-config',
   ...DISABLED_TOOLS.flatMap((tool) => ['--disable', tool]),
@@ -52,7 +52,7 @@ function runCodex(model: string, prompt: string, env: NodeJS.ProcessEnv): Promis
   const codex = findCli('codex');
   const workdir = fs.mkdtempSync(path.join(os.tmpdir(), 'dbchat-cli-'));
   const answerFile = `${workdir}.txt`;
-  const args = [...codex.prefixArgs, 'exec', '--skip-git-repo-check', ...CODEX_BLOCK_ARGS, '--output-last-message', answerFile, '--model', model];
+  const args = [...codex.prefixArgs, 'exec', '--skip-git-repo-check', ...CODEX_GUARD_ARGS, '--output-last-message', answerFile, '--model', model];
   return new Promise<string>((resolve, reject) => {
     const child = spawn(codex.cmd, args, { stdio: ['pipe', 'pipe', 'pipe'], env, cwd: workdir, shell: false });
     // Codex 는 프롬프트 에코 등 상세 로그를 많이 출력한다. 화면에는 내보내지 않고 실패 시에만 보여준다.
@@ -68,7 +68,7 @@ function runCodex(model: string, prompt: string, env: NodeJS.ProcessEnv): Promis
     child.stdin.on('error', () => { /* 옛 CLI 는 프롬프트를 읽기 전에 끝난다. 이유는 close 에서 알린다 */ });
     child.stdin.end(prompt);
   }).finally(() => {
-    fs.rmSync(workdir, { recursive: true, force: true });
+    fs.rmSync(workdir, { recursive: true, force: true, maxRetries: 5 });
     fs.rmSync(answerFile, { force: true });
   });
 }
@@ -78,7 +78,13 @@ export async function writeFilesWithCodex(model: string, prompt: string, files: 
   const answer = await runCodex(model, prompt + answerRules(files), env);
   return files.filter((file) => {
     const content = contentOf(answer, file);
-    if (content) fs.writeFileSync(file, `${content}\n`, 'utf-8');
-    return content !== undefined;
+    if (!content) return false;
+    try {
+      fs.writeFileSync(file, `${content}\n`, 'utf-8');
+      return true;
+    } catch (err) { // 이름에 / 나 ? 가 있어 Windows 의 파일 이름이 될 수 없는 테이블. 나머지는 계속 쓴다
+      console.log(`  ⚠  ${file} 저장 실패: ${(err as Error).message}`);
+      return false;
+    }
   });
 }

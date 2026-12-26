@@ -263,6 +263,7 @@ async function main(): Promise<void> {
   for (let i = 0; i < batches.length; i++) {
     const batch = batches[i];
     console.log(`  ── 배치 ${i + 1}/${batches.length} (${batch.length}개 테이블) ──`);
+    const names = batch.map(nameOf);
     const prompt = buildBatchPrompt(dbName, batch.map((b) => b.join('\n')).join('\n'));
     let output: string;
     try {
@@ -279,10 +280,12 @@ async function main(): Promise<void> {
     }
     for (const [name, content] of Object.entries(tables as Record<string, unknown>)) {
       if (typeof content !== 'string') continue;
-      const safeName = name.replace(/[/\\]/g, '_');
+      // 이름 대신 파일 이름(orders.md)을 키로 답할 때가 있다
+      const entity = names.includes(name) ? name : name.replace(/\.md$/, '');
+      const safeName = entity.replace(/[/\\]/g, '_');
       fs.writeFileSync(path.join(ENTITY_DIR, `${safeName}.md`), content, 'utf-8');
       done += 1;
-      console.log(`      [${done}/${total}] ${name} 완료`);
+      console.log(`      [${done}/${total}] ${entity} 완료`);
     }
   }
   console.log('');

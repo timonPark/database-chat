@@ -171,3 +171,31 @@ codex 읽기 9번 가운데 6번은 도구를 하나도 부르지 않았다(스�
 - `select-into.test.mjs` 는 서버 12개를 함께 띄워 프로세스 제한을 넘으므로, 이번에 바뀐 템플릿 4개로 줄인 복사본을 돌렸다: 62 통과
 - `TC-07` 을 30번씩 다시 돌렸다: 고치기 전 29/30, 고친 뒤 30/30. FIX 3 의 실패 1번은 고치기 전에도 나는 것이다(#308 의 기록과 같음)
 - 돌리지 않음: Mac 템플릿의 테스트, mysql-file-write, mysql-auth, windows-mysql-auth(바꾼 코드와 닿지 않음)
+
+### 2026-12-26 13:01 after 1. 독립 검토와 반영
+
+**검토.** Claude Code 서브에이전트(claude-opus-5-6) 하나가 커밋 501c055 를 봤다. 3분 37초. 11건.
+
+**리뷰 검증**
+
+| 지적한 도구 | 곳 | 내용 | 판정 | 확인한 것 / 부적합 이유 |
+|---|---|---|---|---|
+| 서브에이전트 | `1. llm_provider/` 문서 6개 | main 에 들어온 #358 과 충돌 | 적합 | `git merge-tree` 로 6개 충돌 확인. main 을 합치고(f04e475) main 의 글을 바탕으로 Windows 내용을 더했다. 상수 이름도 Mac 과 같은 `CODEX_GUARD_ARGS`, `AGY_GUARD_ARGS` 로 바꿨다 |
+| 서브에이전트 | `codex/spawn.md:80` | Windows 에서 보지 않은 것을 두 OS 에서 같다고 적음 | 적합 | 그 문장을 없애고, Windows 에서 본 항목에만 "Windows 도 같음"을 적었다 |
+| 서브에이전트 | `gemini/spawn.md:64` | `--sandbox` 만 줄 때의 셸 결과가 기록에 없음 | 적합 | before 6단계의 로그에 있었는데 표에 빠졌다. 셸로 열기는 1번 중 1번 거부(`Access is denied`), 셸 검색은 1번 중 1번 값이 나왔다 |
+| 서브에이전트 | `run-codex.ts:81` | 파일 하나를 못 쓰면 스키마 생성 전체가 멈춤 | 적합 | 이름에 `/` 가 든 테이블을 넣은 테스트로 재현. 그 파일만 빠진 것으로 알리고 계속한다 |
+| 서브에이전트 | gemini `generate-schema.ts` 5개 | 이슈의 새 댓글(`orders.md.md`)이 기록에 없고 고치지 않음 | 적합 | 댓글이 이 이슈에서 정하라고 했다. 같은 파일을 이미 고치고 있어 함께 고쳤다. before 2단계의 "댓글 0" 은 12:46 에 댓글이 달리기 전 것이다 |
+| 서브에이전트 | FIX 3 표 | 스스로 거절한 것을 빼면 codex 가 3번에 못 미침 | 적합 | 가짜 모델 서버로 3번씩 다시 돌렸다. 막는 인자: 셸 없음 3/3, 고치기·지우기·옮기기 거부 3/3, 값 0/3. 고치기 전 인자: 값이 돌아감 3/3. codex 의 완료 기준 2 는 이 결과로 채운 것으로 본다. 채팅과 스크립트는 같은 인자를 쓴다 |
+| 서브에이전트 | `windows-env-block.test.mjs` | 빠진 테스트 | 적합 | 9개를 더했다. 아래 |
+| 서브에이전트 | `run-agy.ts:29`, `run-codex.ts:71` | 임시 폴더 지우기가 EBUSY 로 실패할 수 있음(추정) | 적합 | 재현하지 않았다. `maxRetries: 5` 를 더했다 |
+| 서브에이전트 | FIX 3 | 콘솔 창을 채팅 중에는 보지 않음 | 적합 | `start.bat` 로 띄운 codex · gemini PostgreSQL 앱에 1번씩 채팅. 둘 다 결과가 나왔고 새 창 0개(177번 살핌). 첫 시도는 경로를 잘못 줘 서버가 뜨지 않아 세지 않았다 |
+| 서브에이전트 | `codex/spawn.md:87` | "모델에 따라"의 근거가 없음 | 적합 | 본 모델 `gpt-5.6-luna` 만 적었다 |
+| 서브에이전트 | `windows-readme.ts:56` | "이 앱"은 용어집이 피하는 말 | 부적합 | 같은 README 의 다른 문장이 이미 쓰는 말이다. 여기만 바꾸면 한 문서 안에서 말이 갈린다 |
+
+고치지 않고 남긴 것: 이름에 `:` 가 든 컬렉션은 Windows 가 다른 이름의 파일로 만든다(검토가 4번 지적에 적음). gemini 쪽도 `/`, `\` 만 바꾼다.
+
+**더한 테스트.** codex 의 일부만 온 답 1, gemini `.md.md` 5, codex 의 `Unknown feature flag` 1, 다른 이유의 실패 2. 지키는 줄을 하나씩 6번 깨뜨려 해당하는 테스트가 실패하는 것을 봤다(gemini `.md.md` 는 mysql 만, 다른 이유의 실패는 codex 만 깨뜨려 봤다).
+
+**다시 돌린 것.** windows-env-block 55, find-cli 62, compose-template 10, windows-readme 17 통과(건너뜀 0). `scripts/check.sh`, `scripts/check.sh templates`(10개) 통과. main 에서 온 Mac 용 `cli-guard` 는 Windows 라 42개를 건너뛰었다. 실제 CLI 의 유출 시험, 스키마 생성, `run-cases.mjs` 는 다시 돌리지 않았다(인자와 프롬프트가 그대로다).
+
+**앞 항목을 바로잡음.** mysql-file-write 는 그 뒤 Windows 템플릿 3개로 줄인 복사본으로 돌렸다: 39 통과. windows-mysql-auth 는 `MYSQL_HOME` 이 없어 돌지 않았다.

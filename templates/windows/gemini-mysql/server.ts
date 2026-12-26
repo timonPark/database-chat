@@ -13,7 +13,7 @@ import { analyzeSql } from './scripts/sql-analyze.js';
 import { buildColumnsFromSql, isSensitiveColumn } from './scripts/build-columns.js';
 import { canRetrievePublicKey, connectErrorMessage } from './scripts/mysql-auth.js';
 import { chatErrorMessage, findCli } from './scripts/find-cli.js';
-import { AGY_BLOCK_ARGS, outdatedMessage } from './scripts/run-agy.js';
+import { AGY_GUARD_ARGS, outdatedMessage } from './scripts/run-agy.js';
 
 // ── 환경 변수 ──────────────────────────────────────────────────────────────────
 
@@ -42,7 +42,7 @@ const AGY_CHILD_ENV: NodeJS.ProcessEnv = (() => {
 })();
 
 // LLM CLI 작업 폴더 — .env 가 있는 프로젝트 루트가 아닌 빈 임시 폴더에서 실행한다 (#219).
-// 상대 경로로 .env 를 찾지 못하게 하는 두 번째 막이다. 절대 경로는 AGY_BLOCK_ARGS 가 막는다.
+// 상대 경로로 .env 를 찾지 못하게 하는 두 번째 막이다. 절대 경로는 AGY_GUARD_ARGS 가 막는다.
 // 스키마 문서는 서버가 직접 읽어 프롬프트에 넣으므로 CLI 는 프로젝트 파일이 필요 없다.
 const CLI_WORKDIR: string = fs.mkdtempSync(path.join(os.tmpdir(), 'dbchat-cli-'));
 
@@ -440,7 +440,7 @@ app.post('/chat/cancel', (req: Request<object, object, CancelBody>, res: Respons
 });
 
 // ── agy 이벤트 핸들러 ─────────────────────────────────────────────────────────
-// LLM 이 도구를 부르면 거부되고 (AGY_BLOCK_ARGS) step_update 의 tool 스텝이 ERROR 로 온다.
+// LLM 이 도구를 부르면 거부되고 (AGY_GUARD_ARGS) step_update 의 tool 스텝이 ERROR 로 온다.
 // 서버는 도구 결과를 사용하지 않는다. 진행 알림만 처리.
 
 function createAgyEventHandler(send: SendFn): (event: AgyEvent) => void {
@@ -501,7 +501,7 @@ app.post('/chat', (req: Request<object, object, ChatBody>, res: Response) => {
   console.log(`[요청] ${message.trim()}`);
   console.log(`${'─'.repeat(60)}`);
   // agy 인자:
-  // - AGY_BLOCK_ARGS: 도구를 모두 거부한다. --sandbox 만으로는 파일 보기 도구로 .env 가 읽힌다.
+  // - AGY_GUARD_ARGS: 도구를 모두 거부한다. --sandbox 만으로는 파일 보기 도구로 .env 가 읽힌다.
   // - --dangerously-skip-permissions 를 반드시 넣지 말 것 (이 flag 가 도구 자동 승인이므로 정반대).
   // - --output-format stream-json: 최종 응답을 result 이벤트 (result.response) 로 받는다.
   // - --print-timeout: 응답 대기 시간 제한.
@@ -514,7 +514,7 @@ app.post('/chat', (req: Request<object, object, ChatBody>, res: Response) => {
       '-p', buildGeminiPrompt(message.trim(), limit),
       '--output-format', 'stream-json',
       '--model', GEMINI_MODEL,
-      ...AGY_BLOCK_ARGS,
+      ...AGY_GUARD_ARGS,
       '--print-timeout', GEMINI_PRINT_TIMEOUT,
     ],
     { stdio: ['ignore', 'pipe', 'pipe'], env: AGY_CHILD_ENV, cwd: CLI_WORKDIR, shell: false }

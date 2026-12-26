@@ -341,7 +341,7 @@ Git Bash 에서 `npm run build` 뒤 빈 폴더로 가서 `: | node <저장소>/d
 빈 폴더에서 실행해도(#219) LLM 이 `.env` 의 절대 경로를 알면 DB 비밀번호가 LLM 에 보내졌다. 스키마와 ERD 스크립트에서는 `.env` 를 고칠 수도 있었다. 모델이 스스로 거절할 때가 있지만 막는 장치가 아니다.
 
 ### 규칙
-- 서버와 스크립트 모두 `CODEX_BLOCK_ARGS`, `AGY_BLOCK_ARGS` 로 부른다. `--sandbox` 만 주거나 `--dangerously-skip-permissions` 를 넣지 않는다.
+- 서버와 스크립트 모두 `CODEX_GUARD_ARGS`, `AGY_GUARD_ARGS` 로 부른다. `--sandbox` 만 주거나 `--dangerously-skip-permissions` 를 넣지 않는다.
 - LLM 이 파일을 쓰게 하지 않는다. 답을 텍스트로 받아 스크립트가 쓴다.
 - 옵션을 모르는 옛 CLI 는 실행을 거부한다. 옵션을 빼고 다시 실행하지 않고 `codex update`, `agy update` 를 안내한다. 옛 codex 는 표준 입력을 다 읽기 전에 끝나므로 `stdin` 의 `error` 를 받아 둔다. 받지 않으면 서버가 죽는다.
 - 사용자의 `~/.codex/config.toml` 은 읽지 않는다. 거기에 둔 프록시와 모델 제공자 설정도 쓰이지 않는다.

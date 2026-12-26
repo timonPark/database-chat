@@ -15,22 +15,22 @@ import { composeTemplate } from '../compose-template.mjs';
 const SKIP = process.platform !== 'win32' && 'Windows 의 CLI 실행 방법으로 시험한다';
 const DATABASES = ['mongodb', 'mysql', 'postgresql', 'oracle', 'mssql'];
 const PROVIDERS = {
-  codex: { cliPath: 'CODEX_CLI_PATH', update: 'codex update' },
-  gemini: { cliPath: 'AGY_CLI_PATH', update: 'agy update' },
+  codex: { cliPath: 'CODEX_CLI_PATH', update: 'codex update', oldCli: "error: unexpected argument '--ignore-user-config' found" },
+  gemini: { cliPath: 'AGY_CLI_PATH', update: 'agy update', oldCli: 'flags provided but not defined: -settings\nUsage of agy.exe:' },
 };
 const COMBOS = Object.keys(PROVIDERS).flatMap((provider) => DATABASES.map((database) => ({ provider, database, combo: `${provider}-${database}` })));
 const CODEX_OFF = ['shell_tool', 'view_image', 'apps', 'plugins', 'multi_agent', 'browser_use', 'computer_use',
   'image_generation', 'in_app_browser', 'tool_suggest', 'hooks', 'goals'];
 const AGY_DENY = ['read_file(*)', 'write_file(*)', 'command(*)', 'read_url(*)', 'execute_url(*)', 'download_url(*)', 'mcp(*)'];
 
-// 부른 인자를 적고, 프롬프트가 달라는 것을 답한다. old 면 옛 CLI 처럼 모르는 옵션이라고 하고 끝난다
+// 부른 인자를 적고, 프롬프트가 달라는 것이나 FAKE_CLI_ANSWER 를 답한다. FAKE_CLI_ERROR 가 있으면 그 오류로 끝난다
 const FAKE_CLI = `const fs = require('node:fs');
 const args = process.argv.slice(2);
 const codex = args[0] === 'exec';
 if (args[0] === 'models') process.exit(0);
 fs.appendFileSync(process.env.FAKE_CLI_LOG, JSON.stringify({ args, cwd: process.cwd(), files: fs.readdirSync('.'), secrets: Object.keys(process.env).filter((key) => key.startsWith('DB_')) }) + '\\n');
-if (process.env.FAKE_CLI_OLD) {
-  console.error(codex ? "error: unexpected argument '--ignore-user-config' found" : 'flags provided but not defined: -settings\\nUsage of agy.exe:');
+if (process.env.FAKE_CLI_ERROR) {
+  console.error(process.env.FAKE_CLI_ERROR);
   process.exit(2);
 }
 const prompt = codex ? fs.readFileSync(0, 'utf8') : args[args.indexOf('-p') + 1];
@@ -44,6 +44,7 @@ if (wanted.length) {
 else if (prompt.includes('<<<INDEX_MD>>>')) answer = '<<<INDEX_MD>>>\\n# index.md\\n<<<END_INDEX_MD>>>\\n<<<MAPPING_MD>>>\\n# collection-mapping.md\\n<<<END_MAPPING_MD>>>';
 else if (/"(tables|collections)": \\{/.test(prompt)) answer = JSON.stringify({ [prompt.includes('MongoDB') ? 'collections' : 'tables']: { users: '# users' } });
 else if (prompt.includes('"mapping":')) answer = JSON.stringify({ index: '# index.md', mapping: '# table-mapping.md' });
+answer = process.env.FAKE_CLI_ANSWER ?? answer;
 if (codex) fs.writeFileSync(args[args.indexOf('--output-last-message') + 1], answer);
 else if (args.includes('stream-json')) console.log(JSON.stringify({ event: 'result', result: { status: 'SUCCESS', response: answer } }));
 else console.log(answer);
@@ -76,9 +77,9 @@ async function createProject(combo, name) {
   return project;
 }
 
-function envFor(combo, project, old) {
+function envFor(combo, project, { error, answer }) {
   return {
-    ...SHELL_ENV, Path: `${path.join(work, 'bin')};${process.env.PATH}`, FAKE_CLI_LOG: path.join(project, 'cli.log'), ...(old && { FAKE_CLI_OLD: '1' }),
+    ...SHELL_ENV, Path: `${path.join(work, 'bin')};${process.env.PATH}`, FAKE_CLI_LOG: path.join(project, 'cli.log'), ...(error && { FAKE_CLI_ERROR: error }), ...(answer && { FAKE_CLI_ANSWER: answer }),
     [PROVIDERS[combo.split('-')[0]].cliPath]: path.join(work, 'fake-cli.js'),
   };
 }
@@ -108,22 +109,22 @@ function assertOutdated(provider, output, project) {
   assert.equal(callsOf(project).length, 1); // 막지 않은 채로 다시 부르지 않는다
 }
 
-function runScript(combo, project, script, { old = false, input = '\n\n' } = {}) {
+function runScript(combo, project, script, reply = {}) {
   return new Promise((resolve) => {
-    const child = spawn(process.execPath, ['--import', 'tsx', `scripts/${script}`], { cwd: project, env: envFor(combo, project, old), windowsHide: true });
+    const child = spawn(process.execPath, ['--import', 'tsx', `scripts/${script}`], { cwd: project, env: envFor(combo, project, reply), windowsHide: true });
     let output = '';
     for (const stream of [child.stdout, child.stderr]) stream.on('data', (chunk) => { output += chunk; });
     child.on('close', (code) => resolve({ code, output }));
-    child.stdin.end(input);
+    child.stdin.end('\n\n');
   });
 }
 
-async function chat(combo, project, { old = false, message = '사용자 보여줘' } = {}) {
+async function chat(combo, project, { message = '사용자 보여줘', ...reply } = {}) {
   const probe = net.createServer().listen(0, '127.0.0.1');
   await once(probe, 'listening');
   const { port } = probe.address();
   probe.close();
-  const child = spawn(process.execPath, ['--import', 'tsx', 'server.ts'], { cwd: project, env: { ...envFor(combo, project, old), PORT: String(port) }, windowsHide: true });
+  const child = spawn(process.execPath, ['--import', 'tsx', 'server.ts'], { cwd: project, env: { ...envFor(combo, project, reply), PORT: String(port) }, windowsHide: true });
   try {
     await new Promise((resolve, reject) => {
       let output = '';
@@ -156,6 +157,7 @@ describe('.env 를 막는 인자', { skip: SKIP }, () => {
   after(() => fs.rmSync(work, { recursive: true, force: true, maxRetries: 5 }));
 
   for (const { provider, database, combo } of COMBOS) {
+    const { oldCli } = PROVIDERS[provider];
     test(`${combo}: 채팅은 막는 인자로 부르고 답을 조회한다`, async () => {
       const project = await createProject(combo, 'chat');
       assert.match(await chat(combo, project), /"type":"result-data"/);
@@ -166,7 +168,7 @@ describe('.env 를 막는 인자', { skip: SKIP }, () => {
       const project = await createProject(combo, 'chat-old');
       // codex 는 프롬프트를 표준 입력으로 받는다. 옛 CLI 는 그것을 다 읽지 않고 끝나므로 파이프보다 긴 질문으로 본다
       const message = '사용자 보여줘 '.repeat(provider === 'codex' ? 4000 : 1);
-      assertOutdated(provider, await chat(combo, project, { old: true, message }), project);
+      assertOutdated(provider, await chat(combo, project, { error: oldCli, message }), project);
     });
 
     test(`${combo}: 스키마 생성은 막는 인자로 부르고, 부탁한 파일만 쓴다`, async () => {
@@ -183,7 +185,7 @@ describe('.env 를 막는 인자', { skip: SKIP }, () => {
 
     test(`${combo}: 스키마 생성은 옵션을 모르는 CLI 면 업데이트를 안내한다`, async () => {
       const project = await createProject(combo, 'schema-old');
-      const { code, output } = await runScript(combo, project, 'generate-schema.ts', { old: true });
+      const { code, output } = await runScript(combo, project, 'generate-schema.ts', { error: oldCli });
       assert.equal(code, 1, output);
       assertOutdated(provider, output, project);
     });
@@ -205,10 +207,50 @@ describe('.env 를 막는 인자', { skip: SKIP }, () => {
       test(`${combo}: ${script} 는 옵션을 모르는 CLI 면 업데이트를 안내한다`, async () => {
         const project = await createProject(combo, `${script}-old`);
         writeDocs(project);
-        const { code, output } = await runScript(combo, project, script, { old: true });
+        const { code, output } = await runScript(combo, project, script, { error: PROVIDERS[provider].oldCli });
         assert.equal(code, exitCode, output);
         assertOutdated(provider, output, project);
       });
     }
+  }
+  test('codex-mysql: 답에서 빠지거나 쓸 수 없는 파일만 알리고 나머지는 쓴다', async () => {
+    const project = await createProject('codex-mysql', 'partial');
+    const names = ['fenced', 'a/b', 'unfinished', 'orders', 'absent'];
+    fs.writeFileSync(path.join(project, 'scripts/extract-schema.ts'), `console.log(${JSON.stringify(names.map((name) => `[TABLE] ${name} | 1건`).join('\n'))});\n`);
+    const mapping = fs.readFileSync(path.join(project, 'table-mapping.md'), 'utf8');
+    const answer = ['<<<FILE tables/fenced.md>>>', '```markdown', '# fenced', '```', '<<<END_FILE>>>', '<<<FILE tables/a/b.md>>>', '# a/b', '<<<END_FILE>>>',
+      '<<<FILE tables/unfinished.md>>>', '# unfinished', '<<<FILE tables/orders.md>>>', '# orders', '<<<END_FILE>>>', '<<<FILE index.md>>>', '# index', '<<<END_FILE>>>'].join('\n');
+    const { code, output } = await runScript('codex-mysql', project, 'generate-schema.ts', { answer });
+    assert.equal(code, 0, output);
+    assert.deepEqual(fs.readdirSync(path.join(project, 'tables')).filter((name) => name.endsWith('.md')), ['fenced.md', 'orders.md']);
+    assert.equal(fs.readFileSync(path.join(project, 'tables/fenced.md'), 'utf8'), '# fenced\n');
+    assert.match(output, /생성되지 않은 테이블 3개: a\/b, unfinished, absent/);
+    assert.equal(fs.readFileSync(path.join(project, 'index.md'), 'utf8'), '# index\n');
+    assert.match(output, /table-mapping\.md 가 갱신되지 않았습니다/);
+    assert.equal(fs.readFileSync(path.join(project, 'table-mapping.md'), 'utf8'), mapping);
+  });
+
+  for (const database of DATABASES) {
+    test(`gemini-${database}: LLM 이 이름 대신 파일 이름으로 답해도 .md 를 두 번 붙이지 않는다`, async () => {
+      const project = await createProject(`gemini-${database}`, 'file-name');
+      const entities = { 'users.md': '# users' };
+      const { output } = await runScript(`gemini-${database}`, project, 'generate-schema.ts', { answer: JSON.stringify({ tables: entities, collections: entities, index: '# i', mapping: '# m' }) });
+      assert.deepEqual(fs.readdirSync(path.join(project, entityOf(database))).filter((name) => name.endsWith('.md')), ['users.md'], output);
+    });
+  }
+
+  test('codex: 모르는 기능 이름이라는 오류에도 업데이트를 안내한다', async () => {
+    const project = await createProject('codex-mysql', 'unknown-feature');
+    assertOutdated('codex', await chat('codex-mysql', project, { error: 'Error: Unknown feature flag: in_app_browser' }), project);
+  });
+
+  for (const combo of ['codex-mysql', 'gemini-mysql']) {
+    test(`${combo}: 다른 이유로 실패하면 업데이트를 안내하지 않고 그 이유를 보인다`, async () => {
+      const project = await createProject(combo, 'other-error');
+      for (const output of [await chat(combo, project, { error: 'not logged in' }), (await runScript(combo, project, 'generate-schema.ts', { error: 'not logged in' })).output]) {
+        assert.match(output, /not logged in/);
+        assert.equal(output.includes(PROVIDERS[combo.split('-')[0]].update), false, output);
+      }
+    });
   }
 });

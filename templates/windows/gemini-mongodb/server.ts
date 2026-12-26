@@ -11,7 +11,7 @@ import { loadAllSchemas } from './scripts/load-schema-index.js';
 import { analyzePipeline } from './scripts/pipeline-analyze.js';
 import { buildColumnsFromQuery, buildColumnsFromPipeline, isSensitiveField, stripSensitiveFields } from './scripts/build-columns.js';
 import { chatErrorMessage, findCli } from './scripts/find-cli.js';
-import { AGY_BLOCK_ARGS, outdatedMessage } from './scripts/run-agy.js';
+import { AGY_GUARD_ARGS, outdatedMessage } from './scripts/run-agy.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -42,7 +42,7 @@ const AGY_CHILD_ENV: NodeJS.ProcessEnv = (() => {
 })();
 
 // LLM CLI 작업 폴더 — .env 가 있는 프로젝트 루트가 아닌 빈 임시 폴더에서 실행한다 (#219).
-// 상대 경로로 .env 를 찾지 못하게 하는 두 번째 막이다. 절대 경로는 AGY_BLOCK_ARGS 가 막는다.
+// 상대 경로로 .env 를 찾지 못하게 하는 두 번째 막이다. 절대 경로는 AGY_GUARD_ARGS 가 막는다.
 // 스키마 문서는 서버가 직접 읽어 프롬프트에 넣으므로 CLI 는 프로젝트 파일이 필요 없다.
 const CLI_WORKDIR: string = fs.mkdtempSync(path.join(os.tmpdir(), 'dbchat-cli-'));
 
@@ -834,7 +834,7 @@ app.post('/chat', (req: Request<object, object, ChatBody>, res: Response) => {
       '-p', buildGeminiPrompt(message.trim(), limit),
       '--output-format', 'stream-json',
       '--model', GEMINI_MODEL,
-      ...AGY_BLOCK_ARGS,
+      ...AGY_GUARD_ARGS,
       '--print-timeout', GEMINI_PRINT_TIMEOUT,
     ],
     { stdio: ['ignore', 'pipe', 'pipe'], env: AGY_CHILD_ENV, cwd: CLI_WORKDIR, shell: false }

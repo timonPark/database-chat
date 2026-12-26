@@ -65,6 +65,7 @@
 - 기존 Mac 템플릿에 Windows 분기를 넣지 않는다. Windows 지원은 `templates/windows/`에서 따로 한다. 플랫폼 가드는 폴더 단위로 하고, Windows 템플릿 안에 `process.platform === 'win32'` 분기를 넣지 않는다.
 - 한 이슈에서 Mac 템플릿 수정과 Windows 템플릿 수정을 섞지 않는다. OS와 무관한 순수 로직·UI 수정을 양쪽에 반영하는 것은 예외이며, 먼저 사용자에게 확인한다. 구현 중에 다른 OS 의 같은 문제를 발견하면 고치지 않고 PR 확인에서 알린다.
 - 템플릿을 한쪽 OS 것만 고치는 이슈는(테스트, CLI, 문서를 함께 고쳐도) 그 OS 의 PC 에서만 처리한다. 지금 PC 의 OS 가 다르면 이슈 본문이 허용해도 시작하거나 이어서 하기 전에(worktree 를 만들기 전에) 그 이슈만 멈추고 알리며, 알린 뒤에 사용자가 이 PC 에서 하라고 답했을 때만 한다.
+- `templates/shared/all/` 의 파일은 두 OS 가 함께 쓰므로 어느 PC 에서든 고칠 수 있다. 고치면 두 OS 의 템플릿 검사(`scripts/check.sh templates`)를 돌리고, 실행해 보지 못한 OS 를 PR 에 적는다.
 - Mac에서 Windows용으로 맞춘 결과를 검증됐다고 말하지 않는다. 실제 Windows 실행 없이는 검증할 수 없다.
 - 새 Windows 특성을 발견하면 `docs/windows-platform-spec.md` 부록의 체크리스트 형식으로 추가한다.
 

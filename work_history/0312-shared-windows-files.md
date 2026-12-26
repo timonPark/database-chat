@@ -13,6 +13,7 @@
 
 | 중단 시간 | 중단 사유 | 재개 시간 |
 |---|---|---|
+| 2026-12-25 23:03 | after 3. PR 확인 대기 | 2026-12-26 09:47 |
 
 ## 이력
 
@@ -127,3 +128,14 @@ Claude Code 서브에이전트(claude-opus-5-6), 커밋 9c572a46ef8b6ac6d8bc212c
 ### 2026-12-25 23:01 after 2. 커밋 · 푸시 · PR
 
 https://github.com/timonPark/database-chat/pull/360 , 라벨 `risk:medium`(파급 범위, 민감도). 바뀐 파일이 `check.yml` 의 `paths` 에 들지 않는다.
+
+### 2026-12-26 09:48 after 3. PR 확인
+
+사용자: "네 머지해주세요"
+
+여쭌 것은 셋이고 "예"면 추천대로 한다고 알렸다. 그래서 답을 셋 모두의 승인으로 읽었다.
+1. `templates/shared/all/` 을 고칠 때의 규칙을 이 PR 의 `CLAUDE.md` 에 넣는다.
+2. #245, #279 에 새 구조를 알리는 댓글을 남긴다.
+3. 1번을 넣은 뒤 PR #360 을 `main` 에 머지한다.
+
+1번은 "Mac과 Windows" 절에 한 줄로 넣었다. `CLAUDE.md` 와 `CLAUDE-snippet.md` 는 합쳐 160줄이다(200줄 이하). 시연 서버 둘과 시연 화면을 닫았다.

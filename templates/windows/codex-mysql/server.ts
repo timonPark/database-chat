@@ -14,6 +14,7 @@ import { analyzeSql } from './scripts/sql-analyze.js';
 import { buildColumnsFromSql, isSensitiveColumn } from './scripts/build-columns.js';
 import { canRetrievePublicKey, connectErrorMessage } from './scripts/mysql-auth.js';
 import { chatErrorMessage, findCli } from './scripts/find-cli.js';
+import { CODEX_GUARD_ARGS, outdatedMessage } from './scripts/run-codex.js';
 
 // Windows: import.meta.dirname 미지원 → fileURLToPath 로 파생
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -42,7 +43,7 @@ const CODEX_CHILD_ENV: NodeJS.ProcessEnv = (() => {
 })();
 
 // LLM CLI 작업 폴더 — .env 가 있는 프로젝트 루트가 아닌 빈 임시 폴더에서 실행한다 (#219).
-// 프로젝트 루트에서 실행하면 codex(read-only 샌드박스) · agy(파일 보기 도구) 가 .env 를 읽을 수 있다.
+// 상대 경로로 .env 를 찾지 못하게 하는 두 번째 막이다. 절대 경로는 CODEX_GUARD_ARGS 가 막는다 (read-only 샌드박스는 읽기를 막지 않는다).
 // 스키마 문서는 서버가 직접 읽어 프롬프트에 넣으므로 CLI 는 프로젝트 파일이 필요 없다.
 const CLI_WORKDIR: string = fs.mkdtempSync(path.join(os.tmpdir(), 'dbchat-cli-'));
 
@@ -439,7 +440,7 @@ app.post('/chat', (req: Request<object, object, ChatBody>, res: Response) => {
     'exec',
     '--skip-git-repo-check',
     '--ephemeral',
-    '--sandbox', 'read-only',
+    ...CODEX_GUARD_ARGS,
     '--output-last-message', outputPath,
     '--model', CODEX_MODEL,
   ];
@@ -448,6 +449,7 @@ app.post('/chat', (req: Request<object, object, ChatBody>, res: Response) => {
   const codex = findCli('codex');
   const child: ChildProcess = spawn(codex.cmd, [...codex.prefixArgs, ...codexArgs],
     { stdio: ['pipe', 'pipe', 'pipe'], env: CODEX_CHILD_ENV, cwd: CLI_WORKDIR, shell: false });
+  child.stdin!.on('error', () => { /* 옛 CLI 는 프롬프트를 읽기 전에 끝난다. 이유는 close 에서 알린다 */ });
   child.stdin!.end(prompt);
 
   if (requestId) activeJobs.set(requestId, child);
@@ -484,7 +486,7 @@ app.post('/chat', (req: Request<object, object, ChatBody>, res: Response) => {
     if (code !== 0 && !finalResult) {
       console.error('[오류] Codex 프로세스 실패 (exit code:', code, ')');
       console.error(stderr);
-      send('error', 'Codex 프로세스 실행 실패: ' + stderr.slice(0, 200));
+      send('error', outdatedMessage(stderr) ?? 'Codex 프로세스 실행 실패: ' + stderr.slice(0, 200));
       res.write('data: [DONE]\n\n');
       res.end();
       console.log(`${'─'.repeat(60)}\n`);

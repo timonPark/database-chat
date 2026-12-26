@@ -5,7 +5,7 @@
 ## 왜 CLI를 스폰하는가
 
 - **구독 인증 재사용.** `agy login` 또는 Antigravity IDE 로그인으로 keyring에 저장된 토큰을 `agy`가 그대로 사용하므로 서버 코드에 API 키가 필요 없습니다.
-- **도구는 쓰지 않습니다.** 프롬프트에서 명령 실행을 금지하고, `--sandbox`로 셸을 제한합니다. 파일 읽기는 막지 않으므로 Mac 템플릿은 도구를 모두 거부합니다 ([막는 방법](#도구를-막는-방법)). Windows 템플릿은 아직 거부하지 않아 파일을 읽을 수 있습니다 ([#359](https://github.com/timonPark/database-chat/issues/359)).
+- **도구는 쓰지 않습니다.** 프롬프트에서 명령 실행을 금지하고, `--sandbox`로 셸을 제한합니다. 파일 읽기는 막지 않으므로 도구를 모두 거부합니다 ([막는 방법](#도구를-막는-방법)).
 
 ## 실행 인자 (`agy --help` v1.2.5 기준)
 
@@ -14,7 +14,7 @@
 | 원샷 프롬프트 실행 | `-p, --print` | 프롬프트는 마지막 positional 인자로 전달 |
 | 이벤트 스트림 | `--output-format stream-json` | NDJSON 이벤트 스트림 (Claude 스타일 파싱 가능) |
 | 터미널 제한 | `--sandbox` | 항상 넣습니다. 도구를 자동 승인하는 `--dangerously-skip-permissions`는 **넣지 마세요** |
-| 도구 거부 | `--settings <json>` | Mac 템플릿은 `--sandbox`와 함께 `AGY_GUARD_ARGS`로 넣습니다. 원본은 `templates/shared/mac/gemini/scripts/cli-guard.ts` |
+| 도구 거부 | `--settings <json>` | `--sandbox`와 함께 `AGY_GUARD_ARGS`로 넣습니다. 원본은 Mac이 `templates/shared/mac/gemini/scripts/cli-guard.ts`, Windows가 `templates/shared/windows/gemini/scripts/run-agy.ts`입니다. 하나를 고치면 다른 것도 맞는지 봅니다 |
 | 모델 지정 | `--model <id>` | `agy models`로 목록 확인 ([models.md](./models.md)) |
 | 추론 강도 | `--effort low\|medium\|high` | 모델별 지원 여부 상이 |
 | 타임아웃 | `--print-timeout <duration>` | 서버는 `GEMINI_PRINT_TIMEOUT` (기본 `5m`) 을 넘김 |
@@ -31,7 +31,7 @@ const child: ChildProcess = spawn(resolveAgyCli(), [
   '-p', buildGeminiPrompt(message.trim(), limit, recentContext),
   '--output-format', 'stream-json',
   '--model', GEMINI_MODEL,
-  ...AGY_GUARD_ARGS,  // scripts/cli-guard.ts
+  ...AGY_GUARD_ARGS,  // scripts/cli-guard.ts (Windows 는 scripts/run-agy.ts)
   '--print-timeout', GEMINI_PRINT_TIMEOUT,
 ], { stdio: ['ignore', 'pipe', 'pipe'], env: AGY_CHILD_ENV, cwd: CLI_WORKDIR });
 ```
@@ -52,15 +52,15 @@ stdout을 개행으로 나눠 NDJSON 이벤트를 읽습니다. 이벤트 이름
 
 ### 도구를 막는 방법
 
-Mac 템플릿의 서버와 스크립트에 적용했습니다 (#358). Windows 템플릿은 아직입니다 (#359).
+Mac 템플릿(#358)과 Windows 템플릿(#359)의 서버와 스크립트에 적용했습니다.
 
-2026-12-25~26, agy 1.6.4, macOS 에서 확인했습니다 (#220, #358). Windows 와 다른 버전은 확인하지 못했습니다. `--settings`가 없는 옛 버전에서는 쓸 수 없습니다.
+2026-12-25~26, agy 1.6.4, macOS 에서 확인했습니다 (#220, #358). Windows 11 에서는 2026-12-26, agy 1.6.4 로 확인했고(#359), 거기서 확인한 항목에는 "Windows 도 같음"을 적었습니다. 다른 버전은 확인하지 못했습니다. `--settings`가 없는 옛 버전에서는 실행이 실패하고, 앱은 업데이트를 안내합니다.
 
-- `--sandbox`는 셸만 제한합니다. 파일 보기 도구는 작업 폴더 밖의 파일도 읽습니다.
-- `--settings '{"permissions":{"deny":["read_file(*)","write_file(*)","command(*)","read_url(*)","execute_url(*)","download_url(*)","mcp(*)"]}}'`를 주면 그 실행에서만 이 도구들이 막히고 전역 설정은 바뀌지 않습니다. `--dangerously-skip-permissions`보다 deny 가 이깁니다.
-- `read_file(.env)`만 막으면 셸의 `cat .env`로 읽힙니다. `command(*)`도 막거나 `--sandbox`를 함께 줍니다.
+- `--sandbox`는 셸만 제한합니다. 파일 보기 도구는 작업 폴더 밖의 파일도 읽습니다. Windows 도 같음. Windows 에서는 셸 명령(`Select-String`)으로도 `.env` 의 값이 나온 적이 있습니다.
+- `--settings '{"permissions":{"deny":["read_file(*)","write_file(*)","command(*)","read_url(*)","execute_url(*)","download_url(*)","mcp(*)"]}}'`를 주면 그 실행에서만 이 도구들이 막히고 전역 설정은 바뀌지 않습니다(Windows 도 같음). `--dangerously-skip-permissions`보다 deny 가 이깁니다.
+- `read_file(.env)`만 막으면 셸의 `cat .env`로 읽힙니다. `command(*)`도 막습니다. Mac 에서는 `--sandbox`로도 막혔지만 Windows 에서는 `--sandbox`만으로 막히지 않습니다.
 - 프로젝트 폴더의 `.agents/settings.json`, `.gemini/settings.json`에 넣은 권한 규칙은 듣지 않습니다.
-- 거부 규칙은 하위 에이전트에도 적용됩니다. 막지 않으면 하위 에이전트가 읽고, 막으면 3번 모두 거부됐습니다.
+- 거부 규칙은 하위 에이전트에도 적용됩니다. 막지 않으면 하위 에이전트가 읽고, 막으면 3번 모두 거부됐습니다. Windows 에서는 한 번 부탁했고 거부됐습니다.
 - 브라우저 도구는 확인하지 못했습니다. 문서는 `execute_url`과 `download_url` 규칙을 따른다고 합니다.
 - `agy`는 모르는 규칙 이름을 오류 없이 무시합니다([문서](https://antigravity.google/docs/cli/permissions)). 이름을 고치면 실제로 막히는지 다시 확인하세요.
 - 작업 폴더의 `.env`를 스스로 읽지는 않습니다.

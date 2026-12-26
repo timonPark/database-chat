@@ -219,7 +219,7 @@ describe('Windows 템플릿', () => {
         const code = fs.readFileSync(path.join(composed, combo, file), 'utf8');
         assert.doesNotMatch(code, /where (claude|codex|agy)|process\.platform|function resolve\w*(Bin|Command)\b|spawn(Sync)?\(\s*'(claude|codex|agy)'/, file);
       }
-      for (const file of ['server.ts', 'scripts/generate-schema.ts']) {
+      for (const file of ['server.ts', name === 'codex' ? 'scripts/run-codex.ts' : 'scripts/generate-schema.ts']) {
         assert.ok(fs.readFileSync(path.join(composed, combo, file), 'utf8').includes(`findCli('${name}')`), file);
       }
       const example = fs.readFileSync(path.join(composed, combo, '.env.example'), 'utf8');

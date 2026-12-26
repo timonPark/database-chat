@@ -21,8 +21,7 @@
 import 'dotenv/config';
 import fs from 'fs';
 import path from 'path';
-import { spawnSync } from 'child_process';
-import { findCli, scriptErrorMessage } from './find-cli.js';
+import { runAgy } from './run-agy.js';
 
 const COLLECTIONS_DIR: string = path.resolve('collections');
 const INDEX_FILE: string = path.resolve('index.md');
@@ -266,36 +265,17 @@ ${MAPPING_END}
 const promptSize: number = prompt.length;
 console.error(`LLM enrichment 호출 (모델: ${MODEL}, 프롬프트 ${(promptSize / 1024).toFixed(1)}KB)...`);
 
-// agy 는 프롬프트를 -p 인자로 받는다 (generate-schema.ts 와 동일한 호출 방식).
-// 응답 텍스트를 이 프로세스가 파싱해 파일로 저장한다 — 모델이 셸 · 경로로 파일을 쓰지 않으므로
-// Windows 경로 · 인코딩 문제가 생기지 않는다.
-const agy = findCli('agy');
-const result = spawnSync(agy.cmd, [
-  ...agy.prefixArgs,
-  '-p', prompt,
-  '--dangerously-skip-permissions',
-  '--output-format', 'text',
-  '--model', MODEL,
-  '--print-timeout', PRINT_TIMEOUT,
-], {
-  encoding: 'utf-8',
-  env: AGY_CHILD_ENV,
-  shell: false,
-  maxBuffer: 256 * 1024 * 1024,
-});
-
-if (result.error) {
-  console.error(`agy CLI 실행 오류: ${scriptErrorMessage('agy', result.error)}`);
+// agy 의 답을 이 프로세스가 파일로 쓴다 (run-agy.ts).
+let answer: string;
+try {
+  answer = runAgy(MODEL, prompt, PRINT_TIMEOUT, AGY_CHILD_ENV);
+} catch (err) {
+  console.error((err as Error).message);
   console.error('Skeleton 파일은 남아있습니다. 나중에 다시 실행하면 enrichment 재시도.');
   process.exit(0);
 }
-if (result.status !== 0) {
-  console.error(`agy CLI 종료 코드 ${result.status}. Skeleton 유지.`);
-  console.error((result.stderr ?? '').slice(-2000));
-  process.exit(0);
-}
 
-const output: string = (result.stdout ?? '').replace(/\r\n/g, '\n');
+const output: string = answer.replace(/\r\n/g, '\n');
 const indexMd: string | null = extractSection(output, INDEX_BEGIN, INDEX_END);
 const mappingMd: string | null = extractSection(output, MAPPING_BEGIN, MAPPING_END);
 if (!indexMd || !mappingMd) {

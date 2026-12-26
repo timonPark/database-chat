@@ -22,7 +22,7 @@ ${userBlock}`;
 
 ## `agy` 관점의 유의점
 
-- **도구 차단.** Mac 템플릿은 `--settings`로 도구를 모두 거부합니다 ([spawn.md](./spawn.md)). Windows 템플릿은 아직 거부하지 않습니다 ([#359](https://github.com/timonPark/database-chat/issues/359)). `--sandbox`는 셸만 제한하고, 빈 작업 폴더는 상대 경로만 막습니다. 프롬프트의 "도구·명령 실행 없음" 규칙을 유지하세요. `--dangerously-skip-permissions`는 도구를 자동 승인하므로 넣지 않습니다.
+- **도구 차단.** `--settings`로 도구를 모두 거부합니다 ([spawn.md](./spawn.md)). `--sandbox`는 셸만 제한하고, 빈 작업 폴더는 상대 경로만 막습니다. 프롬프트의 "도구·명령 실행 없음" 규칙을 유지하세요. `--dangerously-skip-permissions`는 도구를 자동 승인하므로 넣지 않습니다.
 - **최대 턴 제한 없음.** "정확히 하나의 JSON 객체만 출력하고 종료" 규칙을 유지해 한 번에 끝나게 합니다.
 - **사고 과정 섞임 방지.** Antigravity는 에이전트 성향이 강해 설명을 덧붙이기 쉽습니다. JSON 앞뒤에 아무것도 붙이지 말라는 규칙을 유지하세요.
 

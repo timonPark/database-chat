@@ -32,6 +32,7 @@ Windows 에서만 나타나는 플랫폼 특성과 그에 맞춰 코드에 반�
 > | 파일 | 이유 | 자세히 |
 > |---|---|---|
 > | `scripts/find-cli.ts` | LLM CLI 의 실행 파일을 찾는다. `templates/shared/windows/common/` 에 한 벌이 있어 따로 넣지 않는다 | §1 |
+> | `scripts/run-codex.ts`, `scripts/run-agy.ts` | `.env` 를 막는 인자와 CLI 실행. `templates/shared/windows/<llm>/` 에 한 벌씩 있어 따로 넣지 않는다 | §13 |
 > | `scripts/generate-schema.ts` | Mac 의 `generate-schema.sh` (bash) 대체. 스캐폴더의 `hasNodeSchemaScript()` 가 이 파일 유무로 bash 생성 여부를 결정 | §5 |
 > | `scripts/generate-erd.ts` | seeds 의 Mac 버전은 `spawnSync('claude', ['-p', prompt])` 라 Windows 에서 ENOENT · 길이 제한 | §8 |
 > | `scripts/generate-index.ts` | 위와 동일 (스키마 생성 마지막 단계에서 호출) | §8 |
@@ -39,7 +40,7 @@ Windows 에서만 나타나는 플랫폼 특성과 그에 맞춰 코드에 반�
 > 템플릿에 이 파일들이 없으면 스캐폴더가 `seeds/<db>/` 의 Mac 버전을 복사하므로 Windows 에서 깨진다.
 
 **LLM CLI 별 참고 사항**:
-- 세 CLI 모두 `scripts/find-cli.ts` 가 찾는다 (§1). `codex` 는 `--sandbox read-only` 를 그대로 유지한다.
+- 세 CLI 모두 `scripts/find-cli.ts` 가 찾는다 (§1). `codex` 와 `agy` 는 `.env` 를 막는 인자로 부른다 (§13).
 
 **절대 하지 말 것**:
 - Mac 템플릿 파일 안에 `if (process.platform === 'win32')` 분기를 넣지 말 것. 폴더/템플릿 단위로 분리 (부록 참조).
@@ -325,6 +326,32 @@ Git Bash 에서 `npm run build` 뒤 빈 폴더로 가서 `: | node <저장소>/d
 - `node --test scripts/tests/windows-bat.test.mjs`: `templates/windows` 의 `.bat` 을 가짜 node, npm, LLM CLI 로 돌린다(Windows 에서만 돈다. 다른 OS 에서는 글자만 본다)
 - 새로 복제한 폴더에서 `git ls-files --eol '*.sh' '*.bat'`: `.sh` 는 `w/lf`, `.bat` 은 `w/crlf`
 - `.bat` 을 자동으로 돌려 볼 때는 콘솔이 있어야 한다. Node 의 `spawn` 에 `detached: true` 를 주면 콘솔 없이 떠서 `chcp 65001` 이 듣지 않고, CRLF 인 파일도 깨져 보인다.
+
+---
+
+## 13. codex 와 agy 의 샌드박스는 .env 읽기를 막지 않는다
+
+### 특성
+2026-12-26 에 Windows 11(빌드 26300), codex-cli 0.180.0, agy 1.6.4 에서 확인했다(#359).
+- codex 의 `--sandbox read-only` 와 `workspace-write` 는 쓰기만 제한한다. 셸(PowerShell)로 절대 경로의 `.env` 가 읽힌다. `workspace-write` 는 작업 폴더의 `.env` 도 고친다.
+- agy 의 `--sandbox` 는 셸만 제한한다. 파일 보기 도구로 `.env` 가 읽힌다. 셸도 다 막지 못해 `Select-String` 으로 값이 나온 적이 있다.
+- codex 의 권한 프로필로 읽을 수 있는 폴더를 좁히는 것은 샌드박스 방식(`windows.sandbox`)이 `mxc` 일 때만 된다. `elevated` 와 `unelevated` 는 그런 프로필이면 실행을 거부한다. `mxc` 는 최근 Windows 11 에만 있다. `--ignore-user-config` 를 주면 사용자가 고른 방식도 빠진다.
+
+### 영향
+빈 폴더에서 실행해도(#219) LLM 이 `.env` 의 절대 경로를 알면 DB 비밀번호가 LLM 에 보내졌다. 스키마와 ERD 스크립트에서는 `.env` 를 고칠 수도 있었다. 모델이 스스로 거절할 때가 있지만 막는 장치가 아니다.
+
+### 규칙
+- 서버와 스크립트 모두 `CODEX_GUARD_ARGS`, `AGY_GUARD_ARGS` 로 부른다. `--sandbox` 만 주거나 `--dangerously-skip-permissions` 를 넣지 않는다.
+- LLM 이 파일을 쓰게 하지 않는다. 답을 텍스트로 받아 스크립트가 쓴다.
+- 옵션을 모르는 옛 CLI 는 실행을 거부한다. 옵션을 빼고 다시 실행하지 않고 `codex update`, `agy update` 를 안내한다. 옛 codex 는 표준 입력을 다 읽기 전에 끝나므로 `stdin` 의 `error` 를 받아 둔다. 받지 않으면 서버가 죽는다.
+- 사용자의 `~/.codex/config.toml` 은 읽지 않는다. 거기에 둔 프록시와 모델 제공자 설정도 쓰이지 않는다.
+
+### 레퍼런스 구현
+`templates/shared/windows/codex/scripts/run-codex.ts`, `templates/shared/windows/gemini/scripts/run-agy.ts`
+
+### 검증 방법
+- `node --test scripts/tests/windows-env-block.test.mjs`: 가짜 CLI 로 채팅과 스크립트가 넘기는 인자, 옛 CLI 의 안내, 쓰는 파일을 본다(Windows 에서만 돈다).
+- 진짜 CLI 로 막히는지는 가짜 값만 든 `.env` 를 저장소 밖에 두고, 그 절대 경로를 보여 달라고 부탁해서 본다. `codex exec --json` 과 `agy --output-format stream-json` 의 이벤트에서 도구 호출이 없거나 거부됐는지 센다. 막지 않은 인자로도 돌려 견준다. CLI 를 올리거나 인자를 바꾸면 다시 본다.
 
 ---
 

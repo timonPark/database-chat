@@ -11,6 +11,7 @@ import { loadAllSchemas } from './scripts/load-schema-index.js';
 import { analyzePipeline } from './scripts/pipeline-analyze.js';
 import { buildColumnsFromQuery, buildColumnsFromPipeline, isSensitiveField, stripSensitiveFields } from './scripts/build-columns.js';
 import { chatErrorMessage, findCli } from './scripts/find-cli.js';
+import { AGY_GUARD_ARGS, outdatedMessage } from './scripts/run-agy.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -41,7 +42,7 @@ const AGY_CHILD_ENV: NodeJS.ProcessEnv = (() => {
 })();
 
 // LLM CLI 작업 폴더 — .env 가 있는 프로젝트 루트가 아닌 빈 임시 폴더에서 실행한다 (#219).
-// 프로젝트 루트에서 실행하면 codex(read-only 샌드박스) · agy(파일 보기 도구) 가 .env 를 읽을 수 있다.
+// 상대 경로로 .env 를 찾지 못하게 하는 두 번째 막이다. 절대 경로는 AGY_GUARD_ARGS 가 막는다.
 // 스키마 문서는 서버가 직접 읽어 프롬프트에 넣으므로 CLI 는 프로젝트 파일이 필요 없다.
 const CLI_WORKDIR: string = fs.mkdtempSync(path.join(os.tmpdir(), 'dbchat-cli-'));
 
@@ -833,7 +834,7 @@ app.post('/chat', (req: Request<object, object, ChatBody>, res: Response) => {
       '-p', buildGeminiPrompt(message.trim(), limit),
       '--output-format', 'stream-json',
       '--model', GEMINI_MODEL,
-      '--sandbox',
+      ...AGY_GUARD_ARGS,
       '--print-timeout', GEMINI_PRINT_TIMEOUT,
     ],
     { stdio: ['ignore', 'pipe', 'pipe'], env: AGY_CHILD_ENV, cwd: CLI_WORKDIR, shell: false }
@@ -882,7 +883,7 @@ app.post('/chat', (req: Request<object, object, ChatBody>, res: Response) => {
       send('error',
         code === null
           ? 'agy 프로세스가 응답하지 않았습니다.'
-          : 'agy 프로세스 실행 실패: ' + stderr.slice(0, 200)
+          : outdatedMessage(stderr) ?? 'agy 프로세스 실행 실패: ' + stderr.slice(0, 200)
       );
       res.write('data: [DONE]\n\n');
       res.end();

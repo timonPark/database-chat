@@ -2,8 +2,8 @@
 import fs from 'fs';
 import path from 'path';
 import readline from 'readline';
-import { spawn, spawnSync } from 'child_process';
-import { findCli, scriptErrorMessage } from './find-cli.js';
+import { spawnSync } from 'child_process';
+import { writeFilesWithCodex } from './run-codex.js';
 
 const DEFAULT_MODEL = 'gpt-5.6-luna';
 const ENTITY_DIR = 'collections';
@@ -69,9 +69,7 @@ function fetchModelsFromCache(): string[] {
   } catch { return []; }
 }
 
-// Windows 의 Codex 는 기본 셸이 PowerShell 이라 bash heredoc · 절대 경로 지시는 경로가 깨진다.
-// 셸을 지정하지 않고 작업 디렉토리 기준 상대 경로로만 저장하게 한다.
-function buildBatchPrompt(dbName: string, batchSchema: string, names: string[]): string {
+function buildBatchPrompt(dbName: string, batchSchema: string): string {
   return `아래는 MongoDB 데이터베이스 \`${dbName}\`의 컬렉션 정보 일부입니다:
 
 \`\`\`
@@ -79,15 +77,6 @@ ${batchSchema}
 \`\`\`
 
 위 컬렉션 각각에 대해 \`${ENTITY_DIR}/<컬렉션명>.md\` 파일을 작성하세요.
-
-## 저장 규칙
-- 작성할 파일 (총 ${names.length}개): ${names.map((n) => `\`${ENTITY_DIR}/${n}.md\``).join(', ')}
-- 파일명은 위 목록 그대로 사용하세요 (\`${TAG}\` 줄의 컬렉션명 — 대소문자 · 점(.) 변경 금지)
-- \`${ENTITY_DIR}\` 디렉토리가 없으면 먼저 만드세요
-- index.md · collection-mapping.md 등 다른 파일은 만들거나 수정하지 마세요 (이후 단계에서 처리)
-- 반드시 현재 작업 디렉토리 기준 상대 경로로 저장하세요 (절대 경로 금지)
-- 셸 종류(PowerShell/bash)에 맞는 방법 또는 파일 편집 도구로 UTF-8 로 저장하세요
-- 파일 저장 외의 응답(설명, 요약)은 최소화하세요
 
 ## <컬렉션명>.md 형식
 \`\`\`markdown
@@ -109,29 +98,6 @@ ${batchSchema}
 
 ## 작성 지침
 - 각 필드의 한글 설명은 이름과 타입을 참고해 자연스럽게 작성하세요`;
-}
-
-// 프롬프트는 stdin 으로 전달 — 인자로 넘기면 Windows 커맨드라인 길이 제한에 걸리고
-// Codex 가 프롬프트 첫 단어를 인자로 오인한다 ("unexpected argument").
-function runCodex(model: string, prompt: string, onPoll?: () => void): Promise<void> {
-  const codex = findCli('codex');
-  const args = [...codex.prefixArgs, 'exec', '--skip-git-repo-check', '--sandbox', 'workspace-write', '--model', model];
-  return new Promise((resolve, reject) => {
-    const child = spawn(codex.cmd, args, { stdio: ['pipe', 'pipe', 'pipe'], env: CODEX_CHILD_ENV, shell: false });
-    // Codex 는 프롬프트 에코 등 상세 로그를 많이 출력한다. 화면에는 내보내지 않고 실패 시에만 보여준다.
-    let log = '';
-    child.stdout.on('data', (d: Buffer) => { log += d; });
-    child.stderr.on('data', (d: Buffer) => { log += d; });
-    const timer = onPoll ? setInterval(onPoll, 300) : undefined;
-    const finish = (err?: Error): void => {
-      clearInterval(timer);
-      onPoll?.();
-      if (err) reject(err); else resolve();
-    };
-    child.on('error', (err: NodeJS.ErrnoException) => finish(new Error(scriptErrorMessage('codex', err))));
-    child.on('close', (code: number | null) => finish(code === 0 ? undefined : new Error(`Codex CLI 종료 코드 ${code}\n${log.slice(-2000)}`)));
-    child.stdin.end(prompt);
-  });
 }
 
 async function main(): Promise<void> {
@@ -229,25 +195,23 @@ async function main(): Promise<void> {
     const names = batch.map(nameOf);
     console.log(`  ── 배치 ${i + 1}/${batches.length} (${batch.length}개 컬렉션) ──`);
 
-    // Codex 가 파일을 쓰는 즉시 진행률을 표시하기 위해 디스크를 폴링한다.
-    const seen = new Set<string>();
-    const poll = (): void => {
-      for (const name of names) {
-        if (seen.has(name) || !fs.existsSync(path.join(ENTITY_DIR, `${name}.md`))) continue;
-        seen.add(name);
-        done += 1;
-        console.log(`      [${done}/${total}] ${name} 완료`);
-      }
-    };
-
-    const prompt = buildBatchPrompt(dbName, batch.map((b) => b.join('\n')).join('\n'), names);
+    const prompt = buildBatchPrompt(dbName, batch.map((b) => b.join('\n')).join('\n'));
+    const fileOf = (name: string): string => `${ENTITY_DIR}/${name}.md`;
+    let written: string[];
     try {
-      await runCodex(model, prompt, poll);
+      written = await writeFilesWithCodex(model, prompt, names.map(fileOf), CODEX_CHILD_ENV);
     } catch (err) {
       console.log(`\n배치 ${i + 1} 오류: ${(err as Error).message}`);
       process.exit(1);
     }
-    missing.push(...names.filter((n) => !seen.has(n)));
+    for (const name of names) {
+      if (!written.includes(fileOf(name))) {
+        missing.push(name);
+        continue;
+      }
+      done += 1;
+      console.log(`      [${done}/${total}] ${name} 완료`);
+    }
   }
   console.log('');
 

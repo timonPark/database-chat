@@ -3,7 +3,8 @@ import fs from 'fs';
 import path from 'path';
 import readline from 'readline';
 import { spawnSync } from 'child_process';
-import { findCli, scriptErrorMessage, type CliCommand } from './find-cli.js';
+import { findCli, type CliCommand } from './find-cli.js';
+import { runAgy } from './run-agy.js';
 
 const DB_DISPLAY_NAME = 'MSSQL';
 const DB_ENV_KEY = 'DB_DATABASE';
@@ -169,16 +170,6 @@ function extractJson(text: string): unknown | null {
   return null;
 }
 
-function runAgyBatch(agy: CliCommand, model: string, prompt: string): string {
-  const result = spawnSync(
-    agy.cmd,
-    [...agy.prefixArgs, '-p', prompt, '--dangerously-skip-permissions', '--output-format', 'text', '--model', model, '--print-timeout', PRINT_TIMEOUT],
-    { encoding: 'utf-8', maxBuffer: 256 * 1024 * 1024, env: AGY_CHILD_ENV, shell: false }
-  );
-  if (result.error) throw new Error(scriptErrorMessage('agy', result.error));
-  return (result.stdout ?? '') + (result.stderr ?? '');
-}
-
 async function main(): Promise<void> {
   const dbName = readDbName();
   const agy = findCli('agy');
@@ -272,10 +263,11 @@ async function main(): Promise<void> {
   for (let i = 0; i < batches.length; i++) {
     const batch = batches[i];
     console.log(`  ── 배치 ${i + 1}/${batches.length} (${batch.length}개 테이블) ──`);
+    const names = batch.map(nameOf);
     const prompt = buildBatchPrompt(dbName, batch.map((b) => b.join('\n')).join('\n'));
     let output: string;
     try {
-      output = runAgyBatch(agy, model, prompt);
+      output = runAgy(model, prompt, PRINT_TIMEOUT, AGY_CHILD_ENV);
     } catch (err) {
       console.log(`\n배치 ${i + 1} 오류: ${(err as Error).message}`);
       process.exit(1);
@@ -288,10 +280,12 @@ async function main(): Promise<void> {
     }
     for (const [name, content] of Object.entries(tables as Record<string, unknown>)) {
       if (typeof content !== 'string') continue;
-      const safeName = name.replace(/[/\\]/g, '_');
+      // 이름 대신 파일 이름(orders.md)을 키로 답할 때가 있다
+      const entity = names.includes(name) ? name : name.replace(/\.md$/, '');
+      const safeName = entity.replace(/[/\\]/g, '_');
       fs.writeFileSync(path.join(ENTITY_DIR, `${safeName}.md`), content, 'utf-8');
       done += 1;
-      console.log(`      [${done}/${total}] ${name} 완료`);
+      console.log(`      [${done}/${total}] ${entity} 완료`);
     }
   }
   console.log('');
@@ -305,7 +299,7 @@ async function main(): Promise<void> {
   console.log('  ── 최종 단계: index.md · table-mapping.md 생성 ──');
   let finalOutput: string;
   try {
-    finalOutput = runAgyBatch(agy, model, buildFinalPrompt(dbName, fullSchema));
+    finalOutput = runAgy(model, buildFinalPrompt(dbName, fullSchema), PRINT_TIMEOUT, AGY_CHILD_ENV);
   } catch (err) {
     console.log(`\n최종 단계 오류: ${(err as Error).message}`);
     process.exit(1);

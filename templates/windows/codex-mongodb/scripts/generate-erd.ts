@@ -17,8 +17,7 @@
 import 'dotenv/config';
 import fs from 'fs';
 import path from 'path';
-import { spawn } from 'child_process';
-import { findCli, scriptErrorMessage } from './find-cli.js';
+import { writeFilesWithCodex } from './run-codex.js';
 
 const INDEX_FILE: string = path.resolve('index.md');
 const MAPPING_FILE: string = path.resolve('collection-mapping.md');
@@ -61,7 +60,7 @@ for (const f of collectionFiles) {
 }
 
 const prompt: string = `아래는 MongoDB 데이터베이스의 컬렉션 인덱스, 자연어 매핑, 그리고 각 컬렉션의 상세 필드 문서입니다.
-이 문서들을 근거로 Mermaid ER 다이어그램을 만들어 현재 작업 디렉토리의 \`erd.mmd\` 파일로 저장하세요.
+이 문서들을 근거로 Mermaid ER 다이어그램 파일 \`erd.mmd\` 를 작성하세요.
 
 ## index.md
 \`\`\`markdown
@@ -116,54 +115,20 @@ ${collectionsBlock}
 
 **도메인적 근접**(같은 카테고리이지만 조인 키 없음)은 절대 관계로 그리지 마세요.
 확실하지 않으면 관계선을 생략하세요 — false positive 방지가 우선.
-
-## 작성 방식
-
-- 반드시 상대 경로 \`erd.mmd\` 로 저장하세요 (절대 경로 · 다른 위치 금지 — 서버가 못 읽음)
-- 셸 종류(PowerShell/bash)에 맞는 방법 또는 파일 편집 도구로 UTF-8 로 저장하세요
-- 다른 파일은 만들거나 수정하지 마세요
-
-파일 저장 외의 응답(요약, 설명, 관계 목록 등)은 최소화하세요.
 `;
 
 console.error(`Codex CLI 호출 (모델: ${MODEL})... 인덱스 ${(indexContent.length / 1024).toFixed(1)}KB + 매핑 ${(mappingContent.length / 1024).toFixed(1)}KB + 컬렉션 상세 ${(collectionsBlock.length / 1024).toFixed(1)}KB`);
 
-// Codex 가 직접 erd.mmd 를 쓴다. 이전 실행의 erd.mmd 가 남아 있을 수 있어 존재 여부가 아닌
-// 수정 시각으로 생성 여부를 판단하고, 첫 줄이 erDiagram 인지 확인한다.
-const mtimeBefore: number = fs.existsSync(OUTPUT_FILE) ? fs.statSync(OUTPUT_FILE).mtimeMs : 0;
-
-// 프롬프트는 stdin 으로 전달 — 수십 KB 프롬프트를 인자로 넘기면 Windows 커맨드라인
-// 길이 제한(ENAMETOOLONG)에 걸린다. stdout/stderr 는 계속 읽어 비워야 파이프가 차서 멈추지 않는다.
-const codex = findCli('codex');
-const exitCode: number | null = await new Promise<number | null>((resolve) => {
-  const child = spawn(codex.cmd, [
-    ...codex.prefixArgs,
-    'exec',
-    '--skip-git-repo-check',
-    '--sandbox', 'workspace-write',
-    '--model', MODEL,
-  ], { stdio: ['pipe', 'pipe', 'pipe'], env: CODEX_CHILD_ENV, shell: false });
-  let log: string = '';
-  child.stdout.on('data', (d: Buffer) => { log += d; });
-  child.stderr.on('data', (d: Buffer) => { log += d; });
-  child.on('error', (err: NodeJS.ErrnoException) => {
-    console.error(`Codex CLI 실행 오류: ${scriptErrorMessage('codex', err)}`);
-    resolve(null);
-  });
-  child.on('close', (code: number | null) => {
-    if (code !== 0 && code !== null) console.error(log.slice(-2000));
-    resolve(code);
-  });
-  child.stdin.end(prompt);
-});
-
-if (exitCode !== 0) {
-  console.error(`Codex CLI 종료 코드 ${exitCode}`);
+// Codex 의 답을 이 프로세스가 erd.mmd 로 쓴다 (run-codex.ts).
+let written: string[];
+try {
+  written = await writeFilesWithCodex(MODEL, prompt, ['erd.mmd'], CODEX_CHILD_ENV);
+} catch (err) {
+  console.error((err as Error).message);
   process.exit(1);
 }
-
-if (!fs.existsSync(OUTPUT_FILE) || fs.statSync(OUTPUT_FILE).mtimeMs <= mtimeBefore) {
-  console.error(`erd.mmd 파일이 생성되지 않았습니다. Codex 응답을 확인하세요.`);
+if (written.length === 0) {
+  console.error('Codex 응답에 erd.mmd 내용이 없거나 파일에 쓰지 못했습니다. erd.mmd 는 변경하지 않았습니다.');
   process.exit(1);
 }
 

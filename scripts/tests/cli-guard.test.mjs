@@ -72,6 +72,7 @@ function run(dir, command, env = {}) {
 }
 
 const includesInOrder = (args, part) => args.some((_, start) => part.every((value, index) => args[start + index] === value));
+const batchDirs = () => fs.readdirSync('/tmp').filter((name) => name.startsWith('_schema_batches'));
 const SCHEMA = ['bash', 'scripts/generate-schema.sh'];
 const tsx = (script) => [path.join(ROOT, 'node_modules/.bin/tsx'), script];
 
@@ -125,11 +126,14 @@ for (const [provider, { guard, hint }] of Object.entries(PROVIDERS)) {
     });
 
     test(`${provider}-${database}: CLI 가 실패하면 스키마 스크립트가 업데이트를 안내하고 다시 부르지 않는다`, { skip: SKIP }, () => {
+      const before = batchDirs();
       const { code, args, output } = run(scaffold(provider, database), SCHEMA, { OLD_CLI: '1' });
       assert.notEqual(code, 0);
       assert.match(output, /FAKE unknown option/);
       assert.match(output, hint);
+      assert.match(output, /지운 스키마 문서가 있으면 npm run schema/);
       assert.equal(args.length, 1);
+      assert.deepEqual(batchDirs(), before);
     });
   }
 

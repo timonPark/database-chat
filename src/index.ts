@@ -479,7 +479,8 @@ llm_failed() {
   echo "오류: agy 실행 실패"
   tail -n 20 /tmp/_schema_gemini.log
   echo "모르는 옵션이라는 오류면 agy update 로 Antigravity CLI 를 업데이트한 뒤 다시 시도하세요."
-  echo "지워진 스키마 문서는 npm run schema 를 다시 돌리면 만들어집니다."
+  echo "지운 스키마 문서가 있으면 npm run schema 를 다시 돌려야 만들어집니다."
+  rm -rf "\$BATCH_DIR"
   exit 1
 }
 `
@@ -506,7 +507,8 @@ llm_failed() {
   echo "오류: Codex CLI 실행 실패"
   tail -n 20 /tmp/_schema_codex.log
   echo "모르는 옵션이나 기능이라는 오류면 codex update 로 Codex CLI 를 업데이트한 뒤 다시 시도하세요."
-  echo "지워진 스키마 문서는 npm run schema 를 다시 돌리면 만들어집니다."
+  echo "지운 스키마 문서가 있으면 npm run schema 를 다시 돌려야 만들어집니다."
+  rm -rf "\$BATCH_DIR"
   exit 1
 }
 `;

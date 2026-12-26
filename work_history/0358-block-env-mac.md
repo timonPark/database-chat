@@ -168,3 +168,16 @@ FIX. 붙어 있던 것과 같다.
 - codex-mongodb 를 처음부터 다시: 스키마 23개(197초), 인덱스와 매핑, ERD(관계 3) 됨. `run-cases` ✅ 18 · ⚠️ 1 · ❌ 0. ⚠️ 는 `mflix_users.preferences` 가 스키마 문서에 없는 것인데, 추출을 6번 돌려도 나오지 않는다. 추출이 앞쪽 문서만 표본으로 보기 때문이고 이번 변경과 상관없다
 - 검사: `check.sh`, `check.sh templates`(10개), `check.test.sh` 통과. `cli-guard` 42, `compose-template` · `line-endings` · `gemini-install` 28 통과, 실패 0, 건너뜀 6(앞과 같음)
 - codex-mssql 과 gemini 앱은 다시 돌리지 않았다. codex 서버는 상수 이름과 인자 순서만, gemini 는 이름 끝 `.md` 의 조건과 실패 안내 한 줄만 바뀌었다
+
+### 2026-12-26 12:28 after 1. 뒤에 바뀐 것의 확인
+
+첫 번째 확인: e2f03b887b8b36926a28c0cc0b4eeb4137b84504 까지. Claude Code 서브에이전트, claude-opus-5-6, 약 5분. 낮음 4.
+
+| 지적한 도구 | 곳 | 내용 | 판정 | 확인한 것 / 부적합 이유 |
+|---|---|---|---|---|
+| Claude Code | src/index.ts:482, 509 | 새 안내 문구의 테스트가 없고, 지운 문서가 없어도 "지워진"이라고 나온다 | 적합, 반영 | 문구를 "지운 스키마 문서가 있으면"으로 고치고 테스트를 더했다. 고치기 전 10개 실패 |
+| Claude Code | 이 기록의 반영 | 인덱스 · ERD 의 저장 확인은 gemini 에도 2개 있는데 적지 않았다 | 적합, 반영 | 검토자가 복사본에서 저장하는 줄을 지워 4개 모두 실패하는 것을 봤다. 나는 codex 2개만 봤다 |
+| Claude Code | 이 기록의 반영 | codex SQL 앱의 `generate-schema.sh` 도 바뀌었는데 "서버만"처럼 적었다 | 적합, 반영 | codex-mssql 을 새 스크립트와 서버로 다시: 스키마 12개 됨, `run-cases` 29/29 |
+| Claude Code | cli-guard.test.mjs:127 | 실패 경로가 `/tmp/_schema_batches.*` 를 남긴다 | 적합, 반영 | 실패할 때 지우게 했다. 지우는 줄을 빼면 10개가 실패하고, 되돌린 뒤 `cmp` 로 같음을 봤다 |
+
+다시 돌린 것: `cli-guard` 42 통과, `check.sh` 와 `check.sh templates`(10개) 통과. gemini 앱은 진짜 CLI 로 다시 돌리지 않았다. 고친 뒤 스크립트에서 바뀐 것은 이름 끝 `.md` 의 조건과 실패 안내다.

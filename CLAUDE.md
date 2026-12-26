@@ -6,7 +6,7 @@
 
 - `src/index.ts` — CLI 본체. 대화형 프롬프트, 템플릿 복사, 패키지 설치. 빌드 결과는 `dist/`(git 제외).
 - `templates/mac/<llm>-<db>/`, `templates/windows/<llm>-<db>/` — 스캐폴드 원본. 그 조합만의 파일을 둔다.
-- `templates/shared/<OS>/<범위>/` — 여러 템플릿이 똑같이 쓰는 공유 파일. `src/compose-template.ts` 가 만들 때 템플릿과 합치고, 같은 경로가 겹치면 만들지 않는다. OS 는 `mac`·`windows`·`all`(지금은 `mac` 만), 범위는 `common`·`sql`(MongoDB 를 뺀 모두)·DB 이름·LLM 이름. 고치기 전에 그것을 쓰는 템플릿 모두에 맞는지 본다.
+- `templates/shared/<OS>/<범위>/` — 여러 템플릿이 똑같이 쓰는 공유 파일. `src/compose-template.ts` 가 만들 때 템플릿과 합치고, 같은 경로가 겹치면 만들지 않는다. OS 는 `mac`·`windows`·`all`(둘 다), 범위는 `common`·`sql`(MongoDB 를 뺀 모두)·DB 이름·LLM 이름. 고치기 전에 그것을 쓰는 템플릿 모두에 맞는지 본다.
 - `seeds/<db>/`, `docker/<db>/` — 샘플 데이터, 스키마 추출·스키마 인덱스 생성 프롬프트, Docker Compose.
 - 루트의 `claude-mysql/` 같은 폴더는 스캐폴드해 본 테스트 프로젝트다. git 에서 제외하고 커밋하지 않는다.
 - `work_history/` 의 세 자리 번호 기록은 하네스 도입 전 것이라 git 에서 제외한다. 공개 저장소에 올리지 않는다.
@@ -65,6 +65,7 @@
 - 기존 Mac 템플릿에 Windows 분기를 넣지 않는다. Windows 지원은 `templates/windows/`에서 따로 한다. 플랫폼 가드는 폴더 단위로 하고, Windows 템플릿 안에 `process.platform === 'win32'` 분기를 넣지 않는다.
 - 한 이슈에서 Mac 템플릿 수정과 Windows 템플릿 수정을 섞지 않는다. OS와 무관한 순수 로직·UI 수정을 양쪽에 반영하는 것은 예외이며, 먼저 사용자에게 확인한다. 구현 중에 다른 OS 의 같은 문제를 발견하면 고치지 않고 PR 확인에서 알린다.
 - 템플릿을 한쪽 OS 것만 고치는 이슈는(테스트, CLI, 문서를 함께 고쳐도) 그 OS 의 PC 에서만 처리한다. 지금 PC 의 OS 가 다르면 이슈 본문이 허용해도 시작하거나 이어서 하기 전에(worktree 를 만들기 전에) 그 이슈만 멈추고 알리며, 알린 뒤에 사용자가 이 PC 에서 하라고 답했을 때만 한다.
+- `templates/shared/all/` 의 파일은 두 OS 가 함께 쓰므로 어느 PC 에서든 고칠 수 있다. 고치면 두 OS 의 템플릿 검사(`scripts/check.sh templates`)를 돌리고, 실행해 보지 못한 OS 를 PR 에 적는다.
 - Mac에서 Windows용으로 맞춘 결과를 검증됐다고 말하지 않는다. 실제 Windows 실행 없이는 검증할 수 없다.
 - 새 Windows 특성을 발견하면 `docs/windows-platform-spec.md` 부록의 체크리스트 형식으로 추가한다.
 

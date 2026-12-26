@@ -128,13 +128,13 @@ test_only_broken_template_is_named() {
 
 # 공유 파일이 바뀌면 그것을 쓰는 템플릿만 모두 검사한다
 test_shared_file_type_error_fails() {
-  append_type_error templates/shared/mac/mysql/scripts/mysql-auth.ts
+  append_type_error templates/shared/all/mysql/scripts/mysql-auth.ts
   expect fail "실패: templates/mac/claude-mysql" templates || return 1
   scripts/check.sh templates >"$WORK/shared-output" 2>&1
-  for llm in claude codex gemini; do
-    grep -q "실패: templates/mac/$llm-mysql" "$WORK/shared-output" || { echo "$llm-mysql 을 검사하지 않음"; return 1; }
+  for template in {mac,windows}/{claude,codex,gemini}-mysql; do
+    grep -q "실패: templates/$template" "$WORK/shared-output" || { echo "$template 을 검사하지 않음"; return 1; }
   done
-  ! grep -qE "windows/|-(mongodb|oracle|mssql|postgresql)" "$WORK/shared-output" || { echo "쓰지 않는 템플릿도 검사함"; return 1; }
+  ! grep -qE -e "-(mongodb|oracle|mssql|postgresql)" "$WORK/shared-output" || { echo "쓰지 않는 템플릿도 검사함"; return 1; }
 }
 
 test_new_shared_file_type_error_fails() {
@@ -146,7 +146,8 @@ test_new_shared_file_type_error_fails() {
 test_overlapping_file_fails() {
   mkdir -p templates/mac/claude-mysql/scripts
   echo 'export {};' >templates/mac/claude-mysql/scripts/history-db.ts
-  expect fail "scripts/history-db.ts (templates/shared/mac/common, templates/mac/claude-mysql)" templates
+  # Windows 에서는 경로가 scripts\history-db.ts 로 나온다
+  expect fail "history-db.ts (templates/shared/mac/common, templates/mac/claude-mysql)" templates
 }
 
 test_error_outside_tsconfig_fails() {

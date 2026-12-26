@@ -1,5 +1,5 @@
 // Windows 템플릿이 LLM CLI(claude, codex, agy)를 찾는 순서와, 못 찾았을 때의 안내를 본다. 진짜 CLI 는 쓰지 않는다.
-// 돌리기 (Windows, 저장소 루트에서): node --import tsx --test scripts/tests/find-cli.test.mjs
+// 돌리기 (Windows, 저장소 루트에서, npm ci 뒤): node --import tsx --test scripts/tests/find-cli.test.mjs
 import assert from 'node:assert/strict';
 import { execSync } from 'node:child_process';
 import fs from 'node:fs';
@@ -7,9 +7,10 @@ import os from 'node:os';
 import path from 'node:path';
 import { after, before, beforeEach, describe, test } from 'node:test';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { composeTemplate } from '../compose-template.mjs';
 
-const TEMPLATES = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../templates/windows');
-const COMBOS = fs.readdirSync(TEMPLATES);
+const TEMPLATES = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../templates');
+const COMBOS = fs.readdirSync(path.join(TEMPLATES, 'windows'));
 const SKIP = process.platform !== 'win32' && 'Windows 의 경로로 시험한다';
 const STARTED_IN = process.cwd();
 const NODE = process.execPath;
@@ -62,7 +63,7 @@ const envWith = (extra = {}) => ({
 describe('LLM CLI 찾기', { skip: SKIP }, () => {
   before(async () => {
     work = fs.mkdtempSync(path.join(os.tmpdir(), 'find-cli-'));
-    fs.cpSync(path.join(TEMPLATES, 'claude-mysql/scripts/find-cli.ts'), path.join(work, 'find-cli.ts'));
+    fs.cpSync(path.join(TEMPLATES, 'shared/windows/common/scripts/find-cli.ts'), path.join(work, 'find-cli.ts'));
     fs.writeFileSync(path.join(work, 'package.json'), '{"type": "module"}');
     execSync('npm install dotenv@16 --no-audit --no-fund --no-package-lock', { cwd: work, stdio: 'ignore', windowsHide: true });
     cli = await import(pathToFileURL(path.join(work, 'find-cli.ts')));
@@ -199,24 +200,29 @@ describe('LLM CLI 찾기', { skip: SKIP }, () => {
 });
 
 describe('Windows 템플릿', () => {
-  test('find-cli.ts 는 모든 템플릿에서 같다', () => {
-    const contents = COMBOS.map((combo) => fs.readFileSync(path.join(TEMPLATES, combo, 'scripts/find-cli.ts'), 'utf8').replaceAll('\r\n', '\n'));
-    assert.equal(COMBOS.length, 15);
-    assert.equal(new Set(contents).size, 1);
+  let composed; // 공유 파일까지 합친 템플릿을 조합마다 둔다
+  before(async () => {
+    composed = fs.mkdtempSync(path.join(os.tmpdir(), 'find-cli-composed-'));
+    for (const combo of COMBOS) await composeTemplate(`windows/${combo}`, path.join(composed, combo));
+  });
+  after(() => fs.rmSync(composed, { recursive: true }));
+
+  test('find-cli.ts 는 15개 템플릿에 모두 들어간다', () => {
+    assert.equal(COMBOS.filter((combo) => fs.existsSync(path.join(composed, combo, 'scripts/find-cli.ts'))).length, 15);
   });
 
   for (const combo of COMBOS) {
     test(`${combo}: CLI 를 find-cli.ts 로만 찾고, .env.example 에 경로 설정의 Windows 예시가 있다`, () => {
       const name = { claude: 'claude', codex: 'codex', gemini: 'agy' }[combo.split('-')[0]];
-      const scripts = fs.readdirSync(path.join(TEMPLATES, combo, 'scripts')).filter((file) => file.endsWith('.ts') && file !== 'find-cli.ts');
+      const scripts = fs.readdirSync(path.join(composed, combo, 'scripts')).filter((file) => file.endsWith('.ts') && file !== 'find-cli.ts');
       for (const file of ['server.ts', ...scripts.map((script) => `scripts/${script}`)]) {
-        const code = fs.readFileSync(path.join(TEMPLATES, combo, file), 'utf8');
+        const code = fs.readFileSync(path.join(composed, combo, file), 'utf8');
         assert.doesNotMatch(code, /where (claude|codex|agy)|process\.platform|function resolve\w*(Bin|Command)\b|spawn(Sync)?\(\s*'(claude|codex|agy)'/, file);
       }
       for (const file of ['server.ts', 'scripts/generate-schema.ts']) {
-        assert.ok(fs.readFileSync(path.join(TEMPLATES, combo, file), 'utf8').includes(`findCli('${name}')`), file);
+        assert.ok(fs.readFileSync(path.join(composed, combo, file), 'utf8').includes(`findCli('${name}')`), file);
       }
-      const example = fs.readFileSync(path.join(TEMPLATES, combo, '.env.example'), 'utf8');
+      const example = fs.readFileSync(path.join(composed, combo, '.env.example'), 'utf8');
       assert.match(example, new RegExp(`^# ${CLIS[name].variable}=C:\\\\.+\\\\${name}\\.exe\\r?$`, 'm'));
     });
   }

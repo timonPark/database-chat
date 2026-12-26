@@ -18,6 +18,7 @@ import 'dotenv/config';
 import fs from 'fs';
 import path from 'path';
 import { spawn, execSync } from 'child_process';
+import { CODEX_UPDATE_HINT, CODEX_WORKSPACE_ARGS } from './cli-guard.js';
 
 const INDEX_FILE: string = path.resolve('index.md');
 const MAPPING_FILE: string = path.resolve('collection-mapping.md');
@@ -155,7 +156,7 @@ const exitCode: number | null = await new Promise<number | null>((resolve) => {
   const child = spawn(codexBin, [
     'exec',
     '--skip-git-repo-check',
-    '--sandbox', 'workspace-write',
+    ...CODEX_WORKSPACE_ARGS,
     '--model', MODEL,
   ], { stdio: ['pipe', 'pipe', 'pipe'], env: CODEX_CHILD_ENV, shell: false });
   let log: string = '';
@@ -173,7 +174,7 @@ const exitCode: number | null = await new Promise<number | null>((resolve) => {
 });
 
 if (exitCode !== 0) {
-  console.error(`Codex CLI 종료 코드 ${exitCode}`);
+  console.error(`Codex CLI 종료 코드 ${exitCode}${CODEX_UPDATE_HINT}`);
   process.exit(1);
 }
 

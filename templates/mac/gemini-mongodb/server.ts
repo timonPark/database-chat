@@ -9,6 +9,7 @@ import path from 'path';
 import { loadAllSchemas, getSchema } from './scripts/load-schema-index.js';
 import { analyzePipeline } from './scripts/pipeline-analyze.js';
 import { buildColumnsFromQuery, buildColumnsFromPipeline, isSensitiveField, stripSensitiveFields } from './scripts/build-columns.js';
+import { AGY_GUARD_ARGS, AGY_UPDATE_HINT } from './scripts/cli-guard.js';
 import { openHistoryDb, HistoryDbValidationError, PROMOTED_REASON_SIZE_CAP, type PromotedAttachmentRef } from './scripts/history-db.js';
 
 // ── 환경 변수 ──────────────────────────────────────────────────────────────────
@@ -728,7 +729,7 @@ function isLlmClarifyPayload(v: unknown): v is LlmClarifyPayload {
 }
 
 // ── agy 이벤트 핸들러 ─────────────────────────────────────────────────────────
-// LLM 은 도구가 없으므로 (sandbox 활성 + 프롬프트 규칙) step_update 의 tool 스텝이 발생해서는 안 됨.
+// LLM 의 도구는 모두 거부되므로 (AGY_GUARD_ARGS) step_update 의 tool 스텝은 거부된 시도다.
 // 발생하더라도 서버는 도구 결과를 사용하지 않는다. 진행 알림만 처리.
 
 function createAgyEventHandler(send: SendFn): (event: AgyEvent) => void {
@@ -984,7 +985,7 @@ function buildRecentContext(sessionId: string): string {
   return lines.join('\n');
 }
 
-// 첫 자연어 질의를 LLM 요약 → 세션명 자동 설정. 별도 agy CLI 호출, sandbox 활성, --print-timeout 짧게.
+// 첫 자연어 질의를 LLM 요약 → 세션명 자동 설정. 별도 agy CLI 호출, 도구 없음, --print-timeout 짧게.
 // 실패해도 기존 title (truncation 결과) 유지. 백그라운드로만 호출되므로 /chat 흐름에 영향 없음.
 async function summarizeAndRenameSession(sessionId: string, firstQuery: string): Promise<void> {
   const prompt = `사용자의 자연어 데이터 조회 질의를 세션 이름으로 요약해줘.
@@ -1004,7 +1005,7 @@ async function summarizeAndRenameSession(sessionId: string, firstQuery: string):
         '-p', prompt,
         '--output-format', 'stream-json',
         '--model', GEMINI_MODEL,
-        '--sandbox',
+        ...AGY_GUARD_ARGS,
         '--print-timeout', GEMINI_PRINT_TIMEOUT,
       ],
       { stdio: ['ignore', 'pipe', 'pipe'], env: AGY_CHILD_ENV, cwd: CLI_WORKDIR },
@@ -1096,7 +1097,7 @@ app.post('/chat', (req: Request<object, object, ChatBody>, res: Response) => {
   console.log(`${'─'.repeat(60)}`);
 
   // agy 인자:
-  // - --sandbox: terminal restrictions 활성화 (LLM 이 shell 명령을 실제로 실행하지 못하게).
+  // - AGY_GUARD_ARGS: 도구를 모두 거부해 LLM 이 파일을 읽거나 명령을 실행하지 못하게 한다.
   // - --dangerously-skip-permissions 를 반드시 넣지 말 것 (이 flag 가 도구 자동 승인이므로 정반대).
   // - --output-format stream-json: 최종 응답을 result 이벤트 (result.response) 로 받는다.
   // - --print-timeout: 응답 대기 시간 제한.
@@ -1106,7 +1107,7 @@ app.post('/chat', (req: Request<object, object, ChatBody>, res: Response) => {
       '-p', buildGeminiPrompt(message.trim(), limit, recentContext),
       '--output-format', 'stream-json',
       '--model', GEMINI_MODEL,
-      '--sandbox',
+      ...AGY_GUARD_ARGS,
       '--print-timeout', GEMINI_PRINT_TIMEOUT,
     ],
     { stdio: ['ignore', 'pipe', 'pipe'], env: AGY_CHILD_ENV, cwd: CLI_WORKDIR }
@@ -1155,7 +1156,7 @@ app.post('/chat', (req: Request<object, object, ChatBody>, res: Response) => {
       send('error',
         code === null
           ? 'agy 프로세스가 응답하지 않았습니다.'
-          : 'agy 프로세스 실행 실패: ' + stderr.slice(0, 200)
+          : 'agy 프로세스 실행 실패: ' + stderr.slice(0, 200) + AGY_UPDATE_HINT
       );
       res.write('data: [DONE]\n\n');
       res.end();

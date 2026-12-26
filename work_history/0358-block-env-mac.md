@@ -7,7 +7,7 @@
 | 이슈 카테고리 | FIX |
 | 시작 시간 | 2026-12-25 22:30 |
 | 완료 시간 | |
-| PR | |
+| PR | https://github.com/timonPark/database-chat/pull/361 |
 
 ## 중단
 
@@ -185,3 +185,7 @@ FIX. 붙어 있던 것과 같다.
 ### 2026-12-26 12:31 after 1. 뒤에 바뀐 것의 확인 (두 번째)
 
 51018ea904d3e439e188c52b5c796e1945198eb5 까지. Claude Code 서브에이전트, claude-opus-5-6. 지적 없음. 확인하는 쪽도 지우는 줄과 안내 문구를 각각 되돌려 10개씩 실패하는 것을 봤다.
+
+### 2026-12-26 12:31 after 2. 커밋 · 푸시 · PR
+
+https://github.com/timonPark/database-chat/pull/361 , 라벨 risk:medium(파급 범위, 민감도)과 FIX.

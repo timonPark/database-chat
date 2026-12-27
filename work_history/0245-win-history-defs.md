@@ -111,3 +111,20 @@ GitHub 프로젝트가 `없음` 이라 진행 표시는 건너뛰었다.
 
 - 반영하며 알게 된 것: 한 칸이 32,767자를 넘으면 엑셀 만들기가 오류로 끝난다(`airbnb_listingsAndReviews`). 엑셀의 한도다. 고치지 않고 알린다.
 - 다시 돌린 결과(2026-12-28): `windows-history` 30, `windows-env-block` 89, `windows-readme` 17, `windows-bat` 105, `compose-template` 10, `windows-mongo-sensitive-fields` 27, 나머지 여섯 파일 378 통과. `scripts/check.sh`, `scripts/check.sh templates`(30개) 통과. Mac 앱 15개는 고치기 전과 같다.
+
+### 2026-12-28 01:57 after 1. 뒤에 바뀐 것의 확인
+
+첫 번째 확인: `git diff 8b35727`(커밋 `c3fb7de`), Claude Code 서브에이전트(Claude Opus 5.6), 134초. 지적 7건.
+
+| 곳 | 내용 | 판정 | 확인한 것 |
+|---|---|---|---|
+| `export-files.ts` | 긴 칸이나 바이너리 하나로 엑셀 전체가 실패한다 | 적합 | 한 칸 한도에서 자르고 `…(잘림)` 을 붙인다. 앞의 "고치지 않고 알린다"를 바꿨다 |
+| `generate-index.ts` | MongoDB 에서는 지운 컬렉션이 여전히 목록에 남는다 | 사실, 범위 밖 | 이 변경 전에도 같다(문서 폴더로 색인을 만든다). 앞의 "고침"은 SQL 12개에만 맞는 말이다. PR 확인에서 알린다 |
+| `export-files.ts` | 사용자가 `data\exports` 에 둔 것까지 지운다 | 적합 | Session ID 모양의 폴더만 지운다 |
+| `fill-index.ts` | 공백이 든 테이블을 빠진 것으로 본다 | 적합 | 공백을 빼고 견준다. 굵게 적은 이름은 서버도 읽지 못하므로 다시 넣는 것이 맞다 |
+| `export-files.ts` | SQL 날짜가 UTC 글자가 된다 | 부적합 | 이 이슈 전의 Windows 앱과 같다. 문서의 이유만 고쳤다 |
+| gemini 의 `generate-schema.ts` | 답에 파일이 빠지면 `ENOENT` 로 끝난다 | 적합 | 파일이 없으면 넘어간다 |
+| 시험 | 지운 테이블, 열린 폴더 옆의 정리, 채운 이름을 보지 않는다 | 적합 | 시험을 더했다 |
+
+실패를 본 방법: 옛 `export-files.ts` 로 되돌리면 긴 칸과 사용자 폴더의 시험이, 정리를 한 덩어리로 바꾸면 "10초 안에 되지 않았다"가, 문서 폴더로 채우면 `dropped` 시험이 실패했다(claude-mysql). 되돌린 뒤 `cmp` 로 같은 것을 봤다. 채운 이름을 보는 줄과 파일이 없을 때 넘어가는 줄은 따로 실패를 보지 않았다.
+다시 돌린 것: `windows-history` 30, `windows-env-block` 89, `line-endings` · `compose-template` · `windows-readme`, `scripts/check.sh`, `scripts/check.sh templates` 통과.

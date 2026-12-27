@@ -11,6 +11,7 @@ import { COMBOS, assertBlocked, callsOf, createProject, setUp, startServer, tear
 
 const SKIP = process.platform !== 'win32' && 'Windows 의 CLI 실행 방법으로 시험한다';
 const ROW = { name: '행에만-있는-값', note: '=1+1', detail: { tags: ['가', '나'] } };
+const LONG = ['나'.repeat(40_000)]; // 엑셀의 한 칸 한도(32,767자)를 넘는다
 const SECRETS = ['fake-secret', '127.0.0.1', 'probe'];
 const DEFINITIONS = '# 비즈니스 정의\n\n### 매출\n취소를 뺀 합계\n';
 
@@ -63,7 +64,7 @@ describe('대화 기록, 엑셀, 비즈니스 정의', { skip: SKIP, concurrency
       const project = await createProject(combo, 'history');
       const rowsFile = path.join(project, 'rows.json');
       const entities = database === 'mongodb' ? 'collections' : 'tables';
-      fs.writeFileSync(rowsFile, JSON.stringify([ROW]));
+      fs.writeFileSync(rowsFile, JSON.stringify([ROW, { name: '긴 칸', detail: LONG }]));
       fs.writeFileSync(path.join(project, entities, 'users.md'), '# 사용자\n');
       fs.writeFileSync(path.join(project, entities, 'SalesLT.Product.md'), '# 제품\n');
       let server = await startServer(combo, project);
@@ -85,7 +86,7 @@ describe('대화 기록, 엑셀, 비즈니스 정의', { skip: SKIP, concurrency
         const second = await chat(queryOf(database, { applied: ['매출', '지어낸 정의'] }), { message: `방금 결과에서 이름만 ${'a'.repeat(40_000)}`, requestId: 'r2', sessionId });
         assert.deepEqual(eventOf(second, 'query').requestBody.applied, ['매출']);
         const prompt = promptsOf(project).at(-1);
-        for (const text of ['[최근 대화 기록]', 'User: 사용자 보여줘', 'Query: {', 'Result: 1 rows', '취소를 뺀 합계', '방금 결과에서 이름만']) assert.ok(prompt.includes(text), text);
+        for (const text of ['[최근 대화 기록]', 'User: 사용자 보여줘', 'Query: {', `Result: ${database === 'mongodb' ? 1 : 2} rows`, '취소를 뺀 합계', '방금 결과에서 이름만']) assert.ok(prompt.includes(text), text);
 
         // 되묻기: 쿼리도 결과도 없이 글만 저장한다
         const clarify = await chat('{"kind":"clarify","message":"날씨는 없습니다"}', { message: '날씨', sessionId });
@@ -112,7 +113,9 @@ describe('대화 기록, 엑셀, 비즈니스 정의', { skip: SKIP, concurrency
         const { read, utils } = createRequire(path.join(project, 'server.ts'))('xlsx');
         const book = read(downloaded);
         assert.deepEqual(book.SheetNames, ['조회결과']);
-        assert.deepEqual(utils.sheet_to_json(book.Sheets['조회결과']), [{ name: ROW.name, note: "'=1+1", detail: '{"tags":["가","나"]}' }]);
+        const [row, long] = utils.sheet_to_json(book.Sheets['조회결과']);
+        assert.ok(long.detail.startsWith('["나나') && long.detail.endsWith('…(잘림)'), long.detail.slice(-20));
+        assert.deepEqual([row], [{ name: ROW.name, note: "'=1+1", detail: '{"tags":["가","나"]}' }]);
         fs.rmSync(file);
         assert.equal((await call('GET', exported.downloadUrl)).status, 404);
         assert.deepEqual((await call('GET', `/sessions/${sessionId}/exports`)).body, []);
@@ -158,12 +161,19 @@ describe('대화 기록, 엑셀, 비즈니스 정의', { skip: SKIP, concurrency
         const { body: { fileName } } = await call('POST', '/db-export', { requestId: 'r1', sessionId: id });
         const file = path.join(project, 'data/exports', id, fileName);
         close = await openFile(file);
+        const [other, own] = ['ffffffff-ffff-4fff-8fff-ffffffffffff', '내 보고서'].map((name) => path.join(project, 'data/exports', name, 'a.txt'));
+        for (const name of [other, own]) {
+          fs.mkdirSync(path.dirname(name));
+          fs.writeFileSync(name, 'x');
+        }
         assert.equal((await call('DELETE', `/sessions/${id}`)).status, 204);
         for (const left of [true, false]) { // 열린 채 다시 켜고, 닫은 뒤 다시 켠다
           await server.stop();
           server = await startServer(combo, project);
           assert.deepEqual((await clientOf(server, project).call('GET', '/sessions')).body, []);
           await waitFor(() => fs.existsSync(path.dirname(file)) === left); // 폴더에는 Session 제목이 든 파일도 있다
+          await waitFor(() => !fs.existsSync(path.dirname(other))); // 열린 파일이 다른 폴더의 정리를 막지 않는다
+          assert.equal(fs.existsSync(own), true); // 사용자가 둔 것은 지우지 않는다
           if (left) await close();
         }
       } finally {

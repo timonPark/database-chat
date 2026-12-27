@@ -3,9 +3,10 @@ import fs from 'fs';
 import path from 'path';
 
 export function fillMissingNames(file: string, names: string[]): void {
+  if (!fs.existsSync(file)) return; // LLM 의 답에 파일이 빠졌다
   const text = fs.readFileSync(file, 'utf-8');
-  const listed = new Set([...text.matchAll(/^\|\s*`([^`]+)`/gm)].map((row) => row[1]));
-  const missing = names.filter((name) => !listed.has(name));
+  const listed = new Set([...text.matchAll(/^\|\s*`([^`]+)`/gm)].map((row) => row[1].replace(/\s/g, ''))); // names 에는 공백이 없다
+  const missing = names.filter((name) => !listed.has(name.replace(/\s/g, '')));
   if (missing.length === 0) return;
   const [head, line, blank] = file.endsWith('index.md')
     ? ['| 이름 | 설명 |', '|---|---|', '']

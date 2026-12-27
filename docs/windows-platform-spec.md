@@ -56,7 +56,7 @@ diff templates/mac/<llm>-<db>/server.ts templates/windows/<llm>-<db>/server.ts
 diff 결과가 위 표의 7개 지점과 아래의 알려진 차이에 국한되면 정상. 그 외 차이가 나오면 Mac 로직이 이관 안 됐거나 Windows 대응이 누락된 것.
 
 알려진 차이 (OS 와 관계없지만 Windows 에만 있다):
-- 엑셀로 넘기기 전에 `toExcelRows` 로 객체와 날짜를 글자로 바꾼다. 바꾸지 않으면 객체가 빈 칸이 된다 (#245)
+- 엑셀로 넘기기 전에 `toExcelRows` 로 바꾼다. 객체는 그대로 두면 빈 칸이 되어 JSON 글자로, 날짜는 전부터 Windows 앱이 쓰던 UTC 글자(`2026-12-27T15:00:00.000Z`)로 바꾸고, 한 칸 한도(32,767자)를 넘는 글은 자르고 `…(잘림)` 을 붙인다 (#245)
 - `/meta/table/:name` 이 `SalesLT.Customer` 처럼 점이나 `$` 가 든 이름을 받는다 (#245)
 - MySQL claude · codex 의 `WITH` 허용, MySQL 의 연결 옵션, MongoDB 의 민감 필드 제외
 

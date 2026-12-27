@@ -58,6 +58,7 @@ describe('.env 를 막는 인자', { skip: SKIP }, () => {
 
     test(`${combo}: 스키마 생성은 막는 인자로 부르고, 부탁한 파일만 쓴다`, async () => {
       const project = await createProject(combo, 'schema');
+      if (database !== 'mongodb') fs.writeFileSync(path.join(project, 'tables/dropped.md'), '# dropped\n'); // DB 에서 지운 테이블의 문서
       const { code, output } = await runScript(combo, project, 'generate-schema.ts');
       assert.equal(code, 0, output);
       assertBlocked(provider, project);
@@ -66,6 +67,7 @@ describe('.env 를 막는 인자', { skip: SKIP }, () => {
         const text = fs.readFileSync(path.join(project, file), 'utf8');
         assert.ok(text.startsWith(`# ${file}\n`), text);
         assert.match(text, /^\| `users` \|/m);
+        assert.equal(text.includes('dropped'), false);
       }
       assert.equal(fs.readFileSync(path.join(project, '.env'), 'utf8'), envFileOf(database));
       assert.equal(fs.existsSync(path.join(project, '../outside.md')), false);
@@ -114,6 +116,7 @@ describe('.env 를 막는 인자', { skip: SKIP }, () => {
     assert.equal(fs.readFileSync(path.join(project, 'tables/fenced.md'), 'utf8'), '# fenced\n');
     assert.match(output, /생성되지 않은 테이블 3개: a\/b, unfinished, absent/);
     assert.match(fs.readFileSync(path.join(project, 'index.md'), 'utf8'), /^# index\n/);
+    assert.match(output, /index\.md 에서 빠진 이름 5개를 채웠습니다: fenced, a\/b, unfinished, orders, absent/);
     assert.match(output, /table-mapping\.md 가 갱신되지 않았습니다/);
     assert.equal(fs.readFileSync(path.join(project, 'table-mapping.md'), 'utf8'), mapping);
   });

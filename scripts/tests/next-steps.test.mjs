@@ -88,6 +88,12 @@ for (const database of DATABASES) {
   });
 }
 
+test('oracle: 비밀번호는 관리자의 ORACLE_PASSWORD 가 아니라 앱 계정의 것을 가리킨다', () => {
+  // 두 값이 docker-compose.yml 에서 같아 값만 견주면 잡지 못한다
+  assert.ok(steps({ database: 'oracle', dbMode: 'docker', withSeed: false })
+    .includes('#   DB_USER_PASSWORD: APP_USER_PASSWORD 의 값'));
+});
+
 test('의존성 설치가 실패했으면 설치가 맨 앞에 온다', () => {
   const failed = { failedInstallCommand: 'npm install', database: 'mysql' };
   assert.equal(order({ ...failed, dbMode: 'existing', withSeed: false })[0], '설치');

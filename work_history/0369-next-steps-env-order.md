@@ -109,3 +109,14 @@ Windows 11, Node v26.15.0 에서 돌렸다.
 반영 뒤 다시 돌린 결과: `next-steps` 테스트 41건(DB 마다 세 건을 두 건으로 합쳐 46 에서 줄었다) 통과. 관련 네 파일 84건 통과, 실패 0, 건너뜀 0. `scripts/check.sh` 통과(Windows 라서 첫 질문과 실행 권한은 확인하지 못했다), `scripts/check.sh templates` 통과(달라진 템플릿 없음).
 
 지우거나 이름을 바꾼 파일과 함수는 없다. 더한 결정 기록도 없다.
+
+### 2026-12-27 21:17 after 1. 테스트·검사와 검토
+
+**뒤에 바뀐 것의 확인.** Claude Code 서브에이전트(claude-opus-5-6) 하나가 ffe6020820f55e0f55259f40a495a5a442aeb230 뒤의 변경을 봤다. 약 1분 30초. 새 지적 1개(낮음).
+
+| 지적한 도구 | 곳 | 내용 | 판정 | 확인한 것 / 부적합 이유 |
+|---|---|---|---|---|
+| Claude Code | `scripts/tests/next-steps.test.mjs` | Oracle 의 `APP_USER_PASSWORD` 를 `ORACLE_PASSWORD` 로 잘못 적어도 통과한다. 두 값이 compose 에서 같다 | 적합, 반영 | 가리키는 이름을 보는 테스트 1건을 더했다. 안내를 그렇게 바꾸면 그 테스트가 실패하는 것을 보고 되돌렸다(`cmp`) |
+
+바로잡음: 앞 항목의 "Oracle 비밀번호 출처"는 `APP_USER` 로 바꿔 본 것이다. `ORACLE_PASSWORD` 로 바꾸는 실수는 그때의 테스트가 잡지 못했다.
+다시 돌린 결과: `next-steps` 42건, 관련 네 파일 85건 통과, 실패 0, 건너뜀 0. `scripts/check.sh`(Windows 라서 첫 질문과 실행 권한은 확인하지 못했다), `scripts/check.sh templates`(달라진 템플릿 없음) 통과.

@@ -29,7 +29,7 @@ $ npx create-database-chat my-app
   HTML 채팅 UI 에 결과 표시
 ```
 
-채팅에서 LLM은 쿼리만 쓰고, 실행은 서버가 합니다. LLM은 도구나 명령을 쓰지 않고 쿼리를 담은 JSON 텍스트 하나만 출력하며, 서버가 그 텍스트를 읽어 DB를 조회하고 결과를 화면에 바로 보냅니다. DB 자격증명과 조회한 데이터 행은 LLM에 전달되지 않으며(Claude 의 예외는 [보안](#보안)의 한계 참고), 커넥션 풀도 서버가 관리합니다.
+채팅에서 LLM은 쿼리만 쓰고, 실행은 서버가 합니다. LLM은 도구나 명령을 쓰지 않고 쿼리를 담은 JSON 텍스트 하나만 출력하며, 서버가 그 텍스트를 읽어 DB를 조회하고 결과를 화면에 바로 보냅니다. DB 자격증명(Claude 의 예외는 [보안](#보안)의 한계 참고)과 조회한 데이터 행은 LLM에 전달되지 않으며, 커넥션 풀도 서버가 관리합니다.
 
 ---
 
@@ -316,7 +316,8 @@ my-app/
 
 | LLM | 채팅 | `npm run schema`, MongoDB 의 `npm run erd` |
 |---|---|---|
-| **Claude** | 한 번만 답하게 해서, 도구로 파일을 읽어도 내용이 LLM 에 돌아가지 않습니다. `.claude/settings.local.json` 의 거부 규칙도 적용됩니다 | ⚠️ 거부 규칙만 있어 **다 막지 못합니다** (아래) |
+| **Claude** (Windows) | 도구를 모두 끄고, 사용자가 등록한 MCP 서버도 쓰지 않습니다. `.claude/settings.local.json` 의 거부 규칙도 적용됩니다 | 채팅처럼 도구를 끕니다. 파일은 LLM 이 아니라 스크립트가 저장합니다 |
+| **Claude** (macOS, Linux) | 한 번만 답하게 해서, 도구로 파일을 읽어도 내용이 LLM 에 돌아가지 않습니다. `.claude/settings.local.json` 의 거부 규칙도 적용됩니다 | ⚠️ 거부 규칙만 있어 **다 막지 못합니다** (아래) |
 | **Codex** | 셸을 비롯한 도구를 끄고, `.env` 가 없는 빈 폴더에서 실행합니다 | 채팅처럼 도구를 끕니다. 파일은 LLM 이 아니라 스크립트가 저장합니다 |
 | **Gemini** | 파일, 명령, 웹, MCP 도구를 모두 거부하고, `.env` 가 없는 빈 폴더에서 실행합니다 | 채팅처럼 도구를 거부합니다. 파일은 LLM 이 아니라 스크립트가 저장합니다 |
 
@@ -324,12 +325,12 @@ SQL DB 의 `npm run erd` 는 LLM 을 부르지 않습니다.
 
 ### 한계
 
-- **Claude 의 `npm run schema` 와 MongoDB 의 `npm run erd`**: Claude 가 셸로 파일을 저장하므로 셸이 켜져 있습니다. `cat .env` 같은 명령은 거부되지만, `grep -r` 처럼 `.env` 를 이름으로 적지 않는 명령이나 `node` 같은 프로그램으로는 읽힙니다. `node` 로는 고칠 수도 있습니다. 비밀번호가 있는 다른 파일(예: `docker/docker-compose.yml`, 샘플 데이터를 골랐을 때의 `scripts/seed.sh`, MySQL 의 `.credentials`)은 거부 규칙에 없습니다. 스크립트가 그렇게 시키지는 않지만 막는 장치는 없습니다.
+- **macOS, Linux 의 Claude 에서 `npm run schema` 와 MongoDB 의 `npm run erd`**: Claude 가 셸로 파일을 저장하므로 셸이 켜져 있습니다. `cat .env` 같은 명령은 거부되지만, `grep -r` 처럼 `.env` 를 이름으로 적지 않는 명령이나 `node` 같은 프로그램으로는 읽힙니다. `node` 로는 고칠 수도 있습니다. 비밀번호가 있는 다른 파일(예: `docker/docker-compose.yml`, PostgreSQL 이 아닌 DB 에서 샘플 데이터를 골랐을 때의 `scripts/seed.sh`, MySQL 의 `.credentials`)은 거부 규칙에 없습니다. 스크립트가 그렇게 시키지는 않지만 막는 장치는 없습니다.
 - **Claude 채팅의 `@파일`**: 질문에 `@docker/docker-compose.yml` 처럼 적으면 Claude Code 가 그 파일의 내용을 붙여 LLM 에 보냅니다. `@.env` 는 거부 규칙이 막지만, 비밀번호가 있는 위의 다른 파일은 막지 않습니다.
-- **Claude 의 사용자 설정**: `~/.claude/settings.json` 에서 `Bash` 를 허용해 두었으면 채팅에서도 LLM 이 `.env` 를 고치거나 다른 파일로 옮길 수 있습니다. 여기까지 Claude 의 세 가지는 2026-12-27 에 Windows 11, Claude Code 2.1.356 에서 확인했습니다. Mac 은 설정이 같지만 실행해 보지 않았습니다.
+- **macOS, Linux 의 Claude 사용자 설정**: `~/.claude/settings.json` 에서 `Bash` 를 허용해 두었으면 채팅에서도 LLM 이 `.env` 를 고치거나 다른 파일로 옮길 수 있습니다. 셸과 사용자 설정에 관한 두 가지는 2026-12-27 에 Windows 11, Claude Code 2.1.356 에서 macOS 와 같은 인자로 확인했습니다. macOS 와 Linux 에서는 실행해 보지 않았습니다.
 - **직접 실행한 CLI**: 위의 방법은 프로젝트가 LLM 을 부를 때의 것입니다. 프로젝트 폴더에서 `claude`, `codex`, `agy` 를 직접 실행하면 `.env` 를 읽을 수 있습니다. `claude` 에는 거부 규칙이 적용되지만 위와 같이 다 막지 못합니다.
-- **전에 만든 프로젝트**: Codex 와 Gemini 의 도구를 막는 것은 2026-12-26 에 들어갔습니다. 그 전에 만든 프로젝트는 새로 만들어야 막힙니다.
-- **CLI 버전**: Codex 는 0.178.0-alpha.5(Mac)와 0.180.0(Windows), Gemini 의 `agy` 는 1.6.4 에서 확인했습니다. 막는 옵션을 모르는 옛 버전은 실행되지 않습니다. `codex update` 나 `agy update` 로 업데이트하세요. `agy` 의 브라우저 도구가 막히는지는 확인하지 못했습니다.
+- **전에 만든 프로젝트**: Codex 와 Gemini 의 도구를 막는 것은 2026-12-26 에, Windows 의 Claude 는 2026-12-27 에 들어갔습니다. 그 전에 만든 프로젝트는 새로 만들어야 막힙니다.
+- **CLI 버전**: Codex 는 0.178.0-alpha.5(Mac)와 0.180.0(Windows), Gemini 의 `agy` 는 1.6.4, Claude Code 는 2.1.356(Windows)에서 확인했습니다. 막는 옵션을 모르는 옛 버전은 실행되지 않습니다. `claude update`, `codex update`, `agy update` 로 업데이트하세요. `agy` 의 브라우저 도구가 막히는지는 확인하지 못했습니다.
 - **Codex 의 사용자 설정**: `~/.codex/config.toml` 을 읽지 않으므로 거기에 둔 프록시와 모델 제공자 설정은 적용되지 않습니다. 로그인은 그대로 쓰입니다.
 
 DB 계정은 조회 권한만 있는 것을 쓰는 편이 안전합니다.
@@ -448,7 +449,7 @@ LLM 제공자와 데이터베이스 각각의 구현 방법을 분리해 정리�
 \`\`\`javascript
 spawn('claude', [
   '-p', userMessage,
-  '--allowedTools', '__none__',   // 미리 허용하는 도구 없음
+  '--allowedTools', '__none__',   // Mac: 미리 허용하는 도구 없음. Windows 는 '--tools', '', '--strict-mcp-config' (도구를 모두 끔)
   '--system-prompt', systemPrompt,
   '--output-format', 'stream-json',
   '--verbose',

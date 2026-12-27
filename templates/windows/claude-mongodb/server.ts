@@ -12,6 +12,7 @@ import { loadAllSchemas } from './scripts/load-schema-index.js';
 import { analyzePipeline } from './scripts/pipeline-analyze.js';
 import { buildColumnsFromQuery, buildColumnsFromPipeline, isSensitiveField, stripSensitiveFields } from './scripts/build-columns.js';
 import { chatErrorMessage, findCli } from './scripts/find-cli.js';
+import { CLAUDE_GUARD_ARGS, outdatedMessage } from './scripts/run-claude.js';
 
 // Windows: import.meta.dirname 미지원 → fileURLToPath 로 파생
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -869,10 +870,8 @@ app.post('/chat', (req: Request<object, object, ChatBody>, res: Response) => {
     [
       ...claude.prefixArgs,
       '-p', message.trim(),
-      // 도구 전면 차단 — allowlist 에 존재하지 않는 이름만 넣어 실질적으로 어떤 도구도 허용하지 않는다.
-      // denylist 방식은 미래에 새 도구가 추가되면 자동 허용될 위험이 있어 allowlist 로 잠근다.
-      // 목적: LLM 이 DB 응답/스키마/파일/네트워크 어떤 채널로도 결과를 볼 수 없게 한다.
-      '--allowedTools', '__none__',
+      // 도구를 모두 끈다. 목적: LLM 이 DB 응답/스키마/파일/네트워크 어떤 채널로도 결과를 볼 수 없게 한다.
+      ...CLAUDE_GUARD_ARGS,
       '--system-prompt-file', systemPromptFilePath,
       '--output-format', 'stream-json',
       '--verbose',
@@ -924,7 +923,7 @@ app.post('/chat', (req: Request<object, object, ChatBody>, res: Response) => {
     if (code !== 0 && !finalResult) {
       console.error('[오류] Claude 프로세스 실패 (exit code:', code, ')');
       console.error(stderr);
-      send('error', 'Claude 프로세스 실행 실패: ' + stderr.slice(0, 200));
+      send('error', outdatedMessage(stderr) ?? 'Claude 프로세스 실행 실패: ' + stderr.slice(0, 200));
       res.write('data: [DONE]\n\n');
       res.end();
       console.log(`${'─'.repeat(60)}\n`);

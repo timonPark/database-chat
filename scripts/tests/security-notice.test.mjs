@@ -5,7 +5,7 @@ import fs from 'node:fs';
 import { test } from 'node:test';
 import { securityNotice } from '../../src/security-notice.ts';
 
-const notice = (provider) => securityNotice(provider).join('\n');
+const notice = (provider, platform) => securityNotice(provider, platform).join('\n');
 
 for (const provider of ['claude', 'gemini', 'codex']) {
   test(`${provider}: .env 는 사용자가 관리한다고 알리고 README 의 보안 절을 가리킨다`, () => {
@@ -16,12 +16,18 @@ for (const provider of ['claude', 'gemini', 'codex']) {
   });
 }
 
-test('codex 와 gemini 는 읽거나 쓸 수 없다고, claude 는 schema 와 MongoDB 의 erd 에서 다 막지 못한다고 알린다', () => {
-  for (const provider of ['codex', 'gemini']) assert.match(notice(provider), /LLM 은 \.env 를 읽거나 쓸 수 없습니다/);
-  assert.match(notice('claude'), /schema.*MongoDB 의.*erd.*다 막지 못합니다/);
-  assert.match(notice('claude'), /@파일.*LLM 에 전달됩니다/);
-  // 사용자의 Claude 설정이 Bash 를 허용하면 채팅에서도 .env 를 고칠 수 있다
-  assert.doesNotMatch(notice('claude'), /쓸 수 없습니다/);
+test('codex, gemini, Windows 의 claude 는 읽거나 쓸 수 없다고 알린다', () => {
+  for (const text of [notice('codex'), notice('gemini'), notice('claude', 'win32')]) assert.match(text, /LLM 은 \.env 를 읽거나 쓸 수 없습니다/);
+  assert.doesNotMatch(notice('claude', 'win32'), /다 막지 못합니다/);
+});
+
+test('Mac 의 claude 는 schema, MongoDB 의 erd, Bash 를 허용한 채팅에서 다 막지 못한다고 알린다', () => {
+  assert.match(notice('claude', 'darwin'), /다 막지 못합니다.*schema.*MongoDB 의.*erd.*Bash 를 허용.*채팅/);
+  assert.doesNotMatch(notice('claude', 'darwin'), /쓸 수 없습니다|전달되지 않습니다/);
+});
+
+test('claude 는 두 OS 모두 질문의 @파일 이 전달된다고 알린다', () => {
+  for (const platform of ['win32', 'darwin']) assert.match(notice('claude', platform), /@파일.*LLM 에 전달됩니다/);
 });
 
 test('안내가 가리키는 절이 README 에 있다', () => {

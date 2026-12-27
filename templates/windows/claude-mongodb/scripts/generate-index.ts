@@ -21,8 +21,7 @@
 import 'dotenv/config';
 import fs from 'fs';
 import path from 'path';
-import { spawnSync } from 'child_process';
-import { findCli, scriptErrorMessage } from './find-cli.js';
+import { writeFilesWithClaude } from './run-claude.js';
 
 const COLLECTIONS_DIR: string = path.resolve('collections');
 const INDEX_FILE: string = path.resolve('index.md');
@@ -231,60 +230,25 @@ ${collectionsBlock}
 - **모든 ${collections.length}개 컬렉션이 두 파일에 빠짐없이 포함되어야 함**
 - 두 파일의 카테고리 그룹핑은 동일하게 유지
 - 카테고리 순서는 중요도/사용 빈도 순 권장
-
-## 저장
-
-bash heredoc 으로 아래 **절대 경로** 두 파일을 순서대로 저장하세요.
-상대 경로나 다른 경로를 쓰지 마세요 (다른 위치에 쓰면 서버가 못 읽음).
-
-\`\`\`bash
-cat > '${INDEX_FILE}' <<'INDEX_EOF'
-... 여기에 index.md 내용 ...
-INDEX_EOF
-
-cat > '${MAPPING_FILE}' <<'MAPPING_EOF'
-... 여기에 collection-mapping.md 내용 ...
-MAPPING_EOF
-\`\`\`
-
-파일 저장 외의 응답(설명, 요약)은 최소화하세요.
 `;
 
 const promptSize: number = prompt.length;
 console.error(`LLM enrichment 호출 (모델: ${MODEL}, 프롬프트 ${(promptSize / 1024).toFixed(1)}KB)...`);
 
-const claude = findCli('claude');
-const result = spawnSync(claude.cmd, [
-  ...claude.prefixArgs,
-  '-p',
-  '--model', MODEL,
-  '--allowedTools', 'Bash',
-], {
-  // 프롬프트는 stdin 으로 전달 — 수십 KB 프롬프트를 인자로 넘기면 Windows 커맨드라인
-  // 길이 제한(ENAMETOOLONG)에 걸린다 (windows-platform-spec §2)
-  input: prompt,
-  encoding: 'utf-8',
-  stdio: ['pipe', 'inherit', 'inherit'],
-  env: CLAUDE_CHILD_ENV,
-  shell: false, // 인자 이스케이프 문제 방지 (windows-platform-spec §1)
-  maxBuffer: 256 * 1024 * 1024,
-});
-
-if (result.error) {
-  console.error(`Claude CLI 실행 오류: ${scriptErrorMessage('claude', result.error)}`);
+// Claude 의 답을 이 프로세스가 파일로 쓴다 (run-claude.ts). 답에서 빠진 파일은 skeleton 이 남는다.
+const targets: string[] = ['index.md', 'collection-mapping.md'];
+let written: string[];
+try {
+  ({ written } = await writeFilesWithClaude(MODEL, prompt, targets, CLAUDE_CHILD_ENV));
+} catch (err) {
+  console.error((err as Error).message);
   console.error('Skeleton 파일은 남아있습니다. 나중에 다시 실행하면 enrichment 재시도.');
   process.exit(0);
 }
-if (result.status !== 0) {
-  console.error(`Claude CLI 종료 코드 ${result.status}. Skeleton 유지.`);
-  process.exit(0);
-}
 
-// 검증: enrichment 후 파일이 여전히 존재하고 skeleton 마커가 사라졌는지 확인
-if (!fs.existsSync(INDEX_FILE) || !fs.existsSync(MAPPING_FILE)) {
-  console.error('경고: enrichment 후 파일이 사라졌습니다. Skeleton 재생성.');
-  writeSkeleton();
-  process.exit(1);
+const stillSkeleton: string[] = targets.filter((file) => !written.includes(file));
+if (stillSkeleton.length > 0) {
+  console.error(`경고: ${stillSkeleton.join(', ')} 가 갱신되지 않아 skeleton 상태입니다. schema.bat 를 다시 실행하세요.`);
 }
 
 const indexSize: number = fs.statSync(INDEX_FILE).size;

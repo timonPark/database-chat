@@ -115,7 +115,7 @@ Run `npm.cmd` instead ([section 2](#2-powershell-execution-policy)).
 Make sure you logged in with the Windows account that runs the server, then run the login command in section 3 again.
 
 ### An error says the CLI does not know the options that keep it from reading `.env`
-The message is in Korean: "`.env` 를 읽지 못하게 막는 옵션을 모릅니다". Your Codex or Antigravity CLI is too old, so the project did not run it. Update it with `codex update` or `agy update`. See ["Security" in the README](./README.md#security) for why it is blocked.
+The message is in Korean: "`.env` 를 읽지 못하게 막는 옵션을 모릅니다". Your Claude Code, Codex, or Antigravity CLI is too old, so the project did not run it. Update the one you use with `claude update`, `codex update`, or `agy update`. See ["Security" in the README](./README.md#security) for why it is blocked.
 
 ### Keeping other accounts from reading `.env`
 Other accounts on the same PC can read and change the `.env` of a project created outside your user folder, such as in `C:\Project`. If you share the PC, create the project inside your user folder, or leave only yourself by running this in PowerShell in the project folder.

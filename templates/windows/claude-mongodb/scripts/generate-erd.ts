@@ -17,8 +17,7 @@
 import 'dotenv/config';
 import fs from 'fs';
 import path from 'path';
-import { spawnSync } from 'child_process';
-import { findCli, scriptErrorMessage } from './find-cli.js';
+import { writeFilesWithClaude } from './run-claude.js';
 
 const INDEX_FILE: string = path.resolve('index.md');
 const MAPPING_FILE: string = path.resolve('collection-mapping.md');
@@ -61,8 +60,7 @@ for (const f of collectionFiles) {
 }
 
 const prompt: string = `아래는 MongoDB 데이터베이스의 컬렉션 인덱스, 자연어 매핑, 그리고 각 컬렉션의 상세 필드 문서입니다.
-이 문서들을 근거로 Mermaid ER 다이어그램을 만들어 현재 디렉토리의 \`erd.mmd\` 파일로 저장하세요.
-저장은 반드시 bash heredoc 을 사용하세요 (설명이나 다른 도구 사용 금지).
+이 문서들을 근거로 Mermaid ER 다이어그램 파일 \`erd.mmd\` 를 작성하세요.
 
 ## index.md
 \`\`\`markdown
@@ -117,54 +115,20 @@ ${collectionsBlock}
 
 **도메인적 근접**(같은 카테고리이지만 조인 키 없음)은 절대 관계로 그리지 마세요.
 확실하지 않으면 관계선을 생략하세요 — false positive 방지가 우선.
-
-## 작성 방식
-
-bash heredoc 으로 아래 **절대 경로** 에 저장하세요. 상대 경로나 다른 경로 금지.
-
-\`\`\`bash
-cat > '${OUTPUT_FILE}' <<'ERD_EOF'
-erDiagram
-  ...
-ERD_EOF
-\`\`\`
-
-파일 저장 외의 응답(요약, 설명, 관계 목록 등)은 최소화하세요.
 `;
 
 console.error(`Claude CLI 호출 (모델: ${MODEL})... 인덱스 ${(indexContent.length / 1024).toFixed(1)}KB + 매핑 ${(mappingContent.length / 1024).toFixed(1)}KB + 컬렉션 상세 ${(collectionsBlock.length / 1024).toFixed(1)}KB`);
 
-// generate-schema.sh 와 동일한 패턴: Bash 툴만 허용해 Claude 가 heredoc 으로
-// 직접 파일을 쓴다. stdout 은 요약 텍스트가 나오지만 무시한다 — 우리는
-// 파일 존재 여부와 첫 줄이 erDiagram 인지만 확인한다.
-const claude = findCli('claude');
-const result = spawnSync(claude.cmd, [
-  ...claude.prefixArgs,
-  '-p',
-  '--model', MODEL,
-  '--allowedTools', 'Bash',
-], {
-  // 프롬프트는 stdin 으로 전달 — 수십 KB 프롬프트를 인자로 넘기면 Windows 커맨드라인
-  // 길이 제한(ENAMETOOLONG)에 걸린다 (windows-platform-spec §2)
-  input: prompt,
-  encoding: 'utf-8',
-  stdio: ['pipe', 'inherit', 'inherit'],
-  env: CLAUDE_CHILD_ENV,
-  shell: false, // 인자 이스케이프 문제 방지 (windows-platform-spec §1)
-  maxBuffer: 256 * 1024 * 1024,
-});
-
-if (result.error) {
-  console.error(`Claude CLI 실행 오류: ${scriptErrorMessage('claude', result.error)}`);
+// Claude 의 답을 이 프로세스가 erd.mmd 로 쓴다 (run-claude.ts).
+let written: string[];
+try {
+  ({ written } = await writeFilesWithClaude(MODEL, prompt, ['erd.mmd'], CLAUDE_CHILD_ENV));
+} catch (err) {
+  console.error((err as Error).message);
   process.exit(1);
 }
-if (result.status !== 0) {
-  console.error(`Claude CLI 종료 코드 ${result.status}`);
-  process.exit(1);
-}
-
-if (!fs.existsSync(OUTPUT_FILE)) {
-  console.error(`erd.mmd 파일이 생성되지 않았습니다. Claude 응답을 확인하세요.`);
+if (written.length === 0) {
+  console.error('Claude 응답에 erd.mmd 내용이 없거나 파일에 쓰지 못했습니다. erd.mmd 는 변경하지 않았습니다.');
   process.exit(1);
 }
 

@@ -8,14 +8,14 @@
  *
  * 1) AI 모델 선택 · 업데이트 범위 선택 (대화형)
  * 2) scripts/extract-schema.ts 로 DB 스키마 추출 (자격증명은 이 프로세스·LLM 에 노출되지 않음)
- * 3) 10개 배치로 나눠 Claude CLI 가 collections/<이름>.md 작성
+ * 3) 10개 배치로 나눠 Claude CLI 의 답을 이 스크립트가 collections/<이름>.md 로 저장
  * 4) scripts/generate-index.ts 로 index.md · collection-mapping.md 생성
  */
 import fs from 'fs';
 import path from 'path';
 import readline from 'readline';
-import { spawn, spawnSync } from 'child_process';
-import { findCli, scriptErrorMessage, type CliCommand } from './find-cli.js';
+import { spawnSync } from 'child_process';
+import { writeFilesWithClaude } from './run-claude.js';
 
 const DEFAULT_MODEL = 'claude-haiku-4-5-20251001';
 const DOCS_URL = 'https://docs.anthropic.com/en/docs/about-claude/models';
@@ -107,7 +107,7 @@ function buildBatchPrompt(dbName: string, batchSchema: string, names: string[]):
 ${batchSchema}
 \`\`\`
 
-위 컬렉션들 각각에 대해 \`collections/<이름>.md\` 파일을 bash heredoc으로 현재 디렉토리에 작성하세요.
+위 컬렉션들 각각에 대해 \`collections/<이름>.md\` 파일을 작성하세요.
 index.md 와 collection-mapping.md 는 생성하지 마세요 (이후 별도 단계에서 처리합니다).
 
 ## 작성할 파일 (경로 그대로 — 이름을 줄이거나 바꾸지 마세요)
@@ -135,65 +135,22 @@ ${names.map((n) => `- ${ENTITY_DIR}/${n}.md`).join('\n')}
 
 ## 작성 지침
 - 각 필드의 한글 설명은 이름과 타입을 참고해 자연스럽게 작성하세요
-- 반드시 mkdir -p collections 후 각 컬렉션마다 heredoc으로 파일 생성
-- 파일은 Bash 의 cat heredoc 으로만 작성하세요 (Write · Edit 도구는 사용할 수 없습니다)
 `;
 }
 
-// 배치 하나를 Claude CLI 로 처리하면서 collections/*.md 생성 진행 상황을 출력
-// LLM 이 파일 이름에서 점(.) 앞부분을 빼고 쓴 경우 (db.coll → coll.md) 추출된 이름으로 되돌린다.
-// 같은 배치에 짧은 이름이 겹치는 컬렉션이 있으면 어느 쪽인지 알 수 없으므로 건드리지 않는다.
-function restoreShortNames(names: string[]): void {
-  const shortOf = (n: string) => n.slice(n.lastIndexOf('.') + 1);
-  for (const name of names) {
-    const short = shortOf(name);
-    if (short === name || fs.existsSync(path.join(ENTITY_DIR, `${name}.md`))) continue;
-    const shortFile = path.join(ENTITY_DIR, `${short}.md`);
-    if (!fs.existsSync(shortFile) || names.filter((n) => shortOf(n) === short).length > 1) continue;
-    const body = fs.readFileSync(shortFile, 'utf-8').replace(/^# .*$/m, (h) => (h === `# ${short}` ? `# ${name}` : h));
-    fs.writeFileSync(path.join(ENTITY_DIR, `${name}.md`), body);
-    fs.rmSync(shortFile);
-  }
-}
-
-function runBatch(
-  claude: CliCommand, model: string, prompt: string, names: string[],
-  progress: { done: number; total: number },
+// 배치 하나를 Claude CLI 로 처리하고 collections/*.md 생성 결과를 출력
+async function runBatch(
+  model: string, prompt: string, names: string[], progress: { done: number; total: number },
 ): Promise<void> {
-  return new Promise((resolve, reject) => {
-    // 프롬프트는 stdin 으로 전달 (Windows 커맨드라인 길이 제한 · 여러 줄 인자 문제 회피)
-    const child = spawn(claude.cmd, [...claude.prefixArgs, '-p', '--allowedTools', 'Bash', '--model', model], {
-      stdio: ['pipe', 'pipe', 'pipe'],
-      env: CLAUDE_CHILD_ENV,
-    });
-    let log = '';
-    child.stdout.on('data', (d) => { log += d; });
-    child.stderr.on('data', (d) => { log += d; });
-    child.stdin.end(prompt);
-
-    const seen = new Set<string>();
-    const poll = () => {
-      for (const name of names) {
-        if (seen.has(name) || !fs.existsSync(path.join(ENTITY_DIR, `${name}.md`))) continue;
-        seen.add(name);
-        progress.done += 1;
-        console.log(`      [${progress.done}/${progress.total}] ${name} 완료`);
-      }
-    };
-    const timer = setInterval(poll, 300);
-
-    child.on('error', (err) => { clearInterval(timer); reject(new Error(`${scriptErrorMessage('claude', err)}\n${log}`)); });
-    child.on('close', (code) => {
-      clearInterval(timer);
-      restoreShortNames(names);
-      poll();
-      for (const name of names) {
-        if (!seen.has(name)) console.log(`      ⚠ ${ENTITY_DIR}/${name}.md 가 생성되지 않았습니다`);
-      }
-      if (code === 0) resolve();
-      else reject(new Error(log));
-    });
-  });
+  const fileOf = (name: string): string => `${ENTITY_DIR}/${name}.md`;
+  const { written } = await writeFilesWithClaude(model, prompt, names.map(fileOf), CLAUDE_CHILD_ENV);
+  for (const name of names.filter((n) => written.includes(fileOf(n)))) {
+    progress.done += 1;
+    console.log(`      [${progress.done}/${progress.total}] ${name} 완료`);
+  }
+  for (const name of names) {
+    if (!written.includes(fileOf(name))) console.log(`      ⚠ ${fileOf(name)} 가 생성되지 않았습니다`);
+  }
 }
 
 async function main(): Promise<void> {
@@ -290,14 +247,13 @@ async function main(): Promise<void> {
 
   // ── [3/3] 배치별 LLM 호출 ──────────────────────────────────────────────────
   console.log(`[3/3] LLM 호출 시작 (모델: ${model})`);
-  const claude = findCli('claude');
   const progress = { done: 0, total: blocks.length };
   for (let i = 0; i < batches.length; i++) {
     const batch = batches[i];
     console.log(`  ── 배치 ${i + 1}/${batches.length} (${batch.length}개 컬렉션) ──`);
     const prompt = buildBatchPrompt(dbName, batch.map((b) => b.join('\n')).join('\n'), batch.map(nameOf));
     try {
-      await runBatch(claude, model, prompt, batch.map(nameOf), progress);
+      await runBatch(model, prompt, batch.map(nameOf), progress);
     } catch (err) {
       console.log(`\n배치 ${i + 1} 오류:`);
       console.log((err as Error).message);

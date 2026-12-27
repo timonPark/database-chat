@@ -8,6 +8,7 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 import { composeTemplate, TEMPLATES_DIR, type Platform } from './compose-template.js';
 import { toCrlf, toLf, writeTemplateBatFiles } from './line-endings.js';
+import { nextSteps } from './next-steps.js';
 import { securityNotice } from './security-notice.js';
 import { buildWindowsReadme } from './windows-readme.js';
 
@@ -2359,21 +2360,14 @@ async function main(): Promise<void> {
 
   // cd 명령은 LLM이 이미 targetDir에서 실행하므로 자동 실행 프롬프트에선 제외
   const cdCmd = path.resolve('.') !== targetDir ? `cd ${projectName}` : null;
-  const setupSteps: string[] = [
-    ...(installOk ? [] : [`${installCmd[pm]}   # 의존성 설치 실패 — 원인 해결 후 먼저 실행`]),
-    ...(dbMode === 'docker'
-      ? ['docker compose -f docker/docker-compose.yml up -d']
-      : []),
-    ...(withSeed
-      ? [`${pm} run seed   # 샘플 데이터 마이그레이션 (DB 기동 후 실행)`]
-      : []),
-    ENV_COPY_CMD,
-    `${pm} run schema   # DB 스키마 자동 추출 → index.md / ${database === 'mongodb' ? 'collection' : 'table'}-mapping.md 생성`,
-    ...(dbMode === 'existing' ? ['# .env에 DB 접속 정보를 입력하세요'] : []),
-    ...(withSeed ? ['# seed 완료 후 .env의 DB_DATABASE를 안내에 따라 변경하세요'] : []),
-    `${pm} start`,
-  ];
-
+  const setupSteps = nextSteps({
+    failedInstallCommand: installOk ? null : installCmd[pm],
+    envCopyCommand: ENV_COPY_CMD,
+    packageManager: pm,
+    dbMode,
+    database,
+    withSeed,
+  });
 
   // 화면 표시용 (cd 포함)
   const displaySteps = [...(cdCmd ? [cdCmd] : []), ...setupSteps];

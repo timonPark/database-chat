@@ -7,13 +7,14 @@
 | 이슈 카테고리 | DOCS |
 | 시작 시간 | 2026-12-27 15:11 |
 | 완료 시간 | |
-| PR | |
+| PR | https://github.com/timonPark/database-chat/pull/366 |
 
 ## 중단
 
 | 중단 시간 | 중단 사유 | 재개 시간 |
 |---|---|---|
 | 2026-12-27 15:17 | 브레인스토밍: Claude 스크립트가 .env 를 다 막지 못하는 것을 문서에 한계로 적고 새 이슈로 막을지 사용자의 답을 기다림 | 2026-12-27 15:33 |
+| 2026-12-27 15:50 | after 3. PR 확인 대기 (https://github.com/timonPark/database-chat/pull/366) | |
 
 ## 이력
 
@@ -189,3 +190,7 @@ README 의 한계와 완료 안내에 더했다. 이 단언의 테스트는 고�
 모른다고 남긴 것도 돌렸다: 채팅 인자로 `@.ENV` 는 0/3(막힘). 둘 다 가짜 값, claude 2.1.356, claude-haiku-4-5-20251001.
 
 내놓는 것 확인: 만들 것 1~4 가 모두 있다. 더한 결정 기록과 지우거나 이름을 바꾼 파일은 없다. `git fetch origin` 뒤 `origin/main` 에 새 커밋이 없다.
+
+### 2026-12-27 15:50 after 2. 커밋 · 푸시 · PR
+
+PR https://github.com/timonPark/database-chat/pull/366 (라벨 `risk:low`: 자격증명을 다루는 문서라 민감도 하나).

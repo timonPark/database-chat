@@ -150,3 +150,27 @@ DOCS. 결과물이 문서와 안내 문구다. 이슈에는 `documentation` 라�
 
 사용자: "pr url을 주세요" 검토 전이라 PR 이 없다고 답했다.
 단계가 끝나지 않음.
+
+### 2026-12-27 15:47 after 1. 테스트·검사와 검토
+
+**확인.** Claude Code 서브에이전트(claude-opus-5-6) 하나가 4a461e84c9dfb830d3180adedcb39fd92ba94440 뒤의 변경(52694a7c062e1fcdd56fcae206fe9db4cc5a323c)을 봤다. 1분 59초. 앞의 지적 10개는 고쳐졌다고 했고, 새 지적 4개(중간 1, 낮음 3).
+
+| 지적한 도구 | 곳 | 내용 | 판정 | 확인한 것 / 부적합 이유 |
+|---|---|---|---|---|
+| Claude Code | README 두 벌 "Claude 의 사용자 설정" | 다른 파일에 옮겨 적으면 다음 질문에 전달될 수 있어 "돌아가지 않습니다"는 단정할 수 없다 | 적합, 반영 | 그 문장을 빼고 "다른 파일로 옮길 수 있습니다"로 고침. 옮기는 것은 `.env` 를 읽고 파일에 쓰는 것이 각각 된 시험으로 미룬 것이고 한 번에 돌려 보지는 않음 |
+| Claude Code | README 두 벌 | `.credentials` 는 MySQL 만 만든다 | 적합, 반영 | `CRED_FILE` 은 `seeds/mysql/seed.sh` 에만 있음 |
+| Claude Code | README 두 벌 | 비밀번호가 있는 파일 목록이 모두가 아니다 | 적합, 반영 | "예:" 를 붙임 |
+| Claude Code | README 두 벌의 예시 주석 | 원본 spawn.md 와 다르다 | 사실, 범위 밖 | 새 Claude 이슈가 spawn.md 를 고칠 때 맞춘다 |
+
+확인하는 쪽이 모른다고 남긴 `@파일` 표기를 시험했다(가짜 값, 채팅 인자에서 시스템 프롬프트만 뺀 것, 각 3번. codex-cli 0.180.0 gpt-5.6-luna, agy 1.6.4 gemini-4-hydrogen-low 는 만든 프로젝트의 막는 인자 그대로)
+
+| 질문에 적은 것 | Claude | Codex | Gemini |
+|---|---|---|---|
+| `@.env` (Claude 는 상대·절대, 나머지는 절대 경로) | 0/3, 0/3 | 0/3 | 0/3 |
+| `@docker/docker-compose.yml` (같음) | **3/3, 3/3 답에 나옴** | 0/3 | 0/3 |
+| `@.credentials` (상대 경로) | **3/3 답에 나옴** | 재지 않음 | 재지 않음 |
+
+README 의 한계와 완료 안내에 더했다. 이 단언의 테스트는 고치기 전에 `did not match the regular expression /@파일.*LLM 에 전달됩니다/` 로 실패했다.
+
+반영 뒤: `scripts/check.sh` 통과(Windows 라서 첫 질문과 실행 권한은 확인하지 못함), `scripts/check.sh templates` 통과(달라진 템플릿 없음), `node --test` 46개 통과, 건너뜀 0. 그 뒤 README 두 벌에서 확인한 환경을 적은 문장의 자리만 옮겼다.
+단계가 끝나지 않음.

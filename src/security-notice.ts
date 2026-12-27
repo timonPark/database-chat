@@ -2,7 +2,7 @@
 
 const BLOCKING: Record<string, string[]> = {
   claude: [
-    '채팅에서는 .env 의 내용이 LLM 에 전달되지 않습니다.',
+    '채팅에서는 .env 의 내용이 LLM 에 전달되지 않습니다. 질문에 @파일 로 적은 다른 파일은 LLM 에 전달됩니다.',
     'npm run schema 와 MongoDB 의 npm run erd 에서는 LLM 이 .env 를 읽거나 쓰는 것을 다 막지 못합니다.',
   ],
   gemini: ['도구를 모두 거부하므로 LLM 은 .env 를 읽거나 쓸 수 없습니다.'],

@@ -19,6 +19,7 @@ for (const provider of ['claude', 'gemini', 'codex']) {
 test('codex 와 gemini 는 읽거나 쓸 수 없다고, claude 는 schema 와 MongoDB 의 erd 에서 다 막지 못한다고 알린다', () => {
   for (const provider of ['codex', 'gemini']) assert.match(notice(provider), /LLM 은 \.env 를 읽거나 쓸 수 없습니다/);
   assert.match(notice('claude'), /schema.*MongoDB 의.*erd.*다 막지 못합니다/);
+  assert.match(notice('claude'), /@파일.*LLM 에 전달됩니다/);
   // 사용자의 Claude 설정이 Bash 를 허용하면 채팅에서도 .env 를 고칠 수 있다
   assert.doesNotMatch(notice('claude'), /쓸 수 없습니다/);
 });

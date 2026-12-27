@@ -29,7 +29,7 @@ User natural-language input
   Results shown in the HTML chat UI
 ```
 
-In chat, the LLM only writes the query; the server runs it. The LLM uses no tools or commands and outputs a single piece of JSON text containing the query. The server reads that text, queries the database, and sends the results straight to the browser. DB credentials and the returned rows are never passed to the LLM, and the connection pool is server-managed.
+In chat, the LLM only writes the query; the server runs it. The LLM uses no tools or commands and outputs a single piece of JSON text containing the query. The server reads that text, queries the database, and sends the results straight to the browser. DB credentials and the returned rows are never passed to the LLM (for the exceptions with Claude, see the limits in [Security](#security)), and the connection pool is server-managed.
 
 ---
 
@@ -310,7 +310,7 @@ my-app/
 
 `.env` holds your DB connection details. **You create and edit `.env` yourself.** Do not ask an LLM to read or change it.
 
-The generated project never sends the DB host, user, or password to the LLM. It does send the database name and schema, which the LLM needs to write queries. When it calls the LLM, it does not pass the connection details read from `.env` as environment variables either.
+The generated project does not put the DB host, user, or password in the text it sends to the LLM. It does include the database name and schema, which the LLM needs to write queries. When it calls the LLM, it does not pass the connection details read from `.env` as environment variables either.
 
 ### How the LLM is kept from reading or writing `.env`
 
@@ -324,8 +324,9 @@ The generated project never sends the DB host, user, or password to the LLM. It 
 
 ### Limits
 
-- **`npm run schema`, and `npm run erd` for MongoDB, with Claude**: Claude saves the files through the shell, so the shell stays on. Commands such as `cat .env` are denied, but commands that do not name `.env`, such as `grep -r`, and programs such as `node` can still read it. `node` can also change it. The deny rules do not cover the other files that hold passwords (`docker/docker-compose.yml`, and `scripts/seed.sh` and `.credentials` if you chose sample data). The scripts never ask for this, but nothing prevents it. Confirmed on 2026-12-27 with Windows 11 and Claude Code 2.1.356. The Mac settings are the same but were not run.
-- **Claude user settings**: if you allow `Bash` in `~/.claude/settings.json`, the LLM can change `.env` from chat too. What it reads still does not go back to the LLM.
+- **`npm run schema`, and `npm run erd` for MongoDB, with Claude**: Claude saves the files through the shell, so the shell stays on. Commands such as `cat .env` are denied, but commands that do not name `.env`, such as `grep -r`, and programs such as `node` can still read it. `node` can also change it. The deny rules do not cover the other files that hold passwords (for example `docker/docker-compose.yml`, `scripts/seed.sh` if you chose sample data, and `.credentials` for MySQL). The scripts never ask for this, but nothing prevents it.
+- **`@file` in Claude chat**: if a question contains something like `@docker/docker-compose.yml`, Claude Code attaches the content of that file and sends it to the LLM. The deny rules block `@.env`, but not the other files above that hold passwords.
+- **Claude user settings**: if you allow `Bash` in `~/.claude/settings.json`, the LLM can change `.env` or copy it to another file from chat too. These three points about Claude were confirmed on 2026-12-27 with Windows 11 and Claude Code 2.1.356. The Mac settings are the same but were not run.
 - **CLIs you run yourself**: the measures above are for when the project calls the LLM. If you run `claude`, `codex`, or `agy` yourself in the project folder, it can read `.env`. The deny rules apply to `claude`, but as described above they do not block everything.
 - **Projects created earlier**: blocking the Codex and Gemini tools was added on 2026-12-26. Projects created before that must be created again to be protected.
 - **CLI versions**: confirmed with Codex 0.178.0-alpha.5 (Mac) and 0.180.0 (Windows), and with Gemini's `agy` 1.6.4. Older versions that do not know the blocking options refuse to run. Update them with `codex update` or `agy update`. Whether the browser tools of `agy` are blocked was not confirmed.
@@ -340,7 +341,7 @@ File permissions only keep **other accounts** on the same PC from reading `.env`
 - **macOS, Linux**: if you choose automatic setup when creating the project, `.env` is readable and writable only by you (`0600`). If you did not choose automatic setup, run `chmod 600 .env` after creating the file.
 - **Windows**: permissions are not changed. Depending on the folder, other accounts can read and change the `.env` of a project created outside your user folder (`C:\Users\<user>`). See the [Windows setup guide](./WINDOWS_SETUP.md#keeping-other-accounts-from-reading-env).
 
-`docker/docker-compose.yml` and `.credentials` also hold passwords, and their permissions are not changed.
+The permissions of other files that hold passwords, such as `docker/docker-compose.yml`, are not changed.
 
 ---
 

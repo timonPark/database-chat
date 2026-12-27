@@ -11,6 +11,7 @@ import { loadAllSchemas, getSchema } from './scripts/load-schema-index.js';
 import { analyzeSql } from './scripts/sql-analyze.js';
 import { buildColumnsFromSql, isSensitiveColumn } from './scripts/build-columns.js';
 import { openHistoryDb, HistoryDbValidationError, PROMOTED_REASON_SIZE_CAP, type PromotedAttachmentRef } from './scripts/history-db.js';
+import { cleanupExports, isFileInUse, toExcelRows } from './scripts/export-files.js';
 import { chatErrorMessage, findCli } from './scripts/find-cli.js';
 import { AGY_GUARD_ARGS, AGY_STDIN_ARGS, agyStdinMessage, outdatedMessage } from './scripts/run-agy.js';
 
@@ -173,24 +174,14 @@ function loadTableIndex(): string {
   }
 }
 
-// index.md 와 매핑 파일은 LLM 이 만들어 테이블이 빠질 때가 있다. 그러면 있는 테이블을 없다고 되물으므로 tables/ 의 문서로 채운다.
-function missingTables(listed: string[]): string[] {
-  if (!fs.existsSync(TABLES_DIR)) return [];
-  return fs.readdirSync(TABLES_DIR).map((file: string) => file.replace(/\.md$/, ''))
-    .filter((name: string) => !listed.includes(name) && getSchema(name));
-}
-
 function buildTableSummary(): string {
   const lines: string[] = loadTableIndex().split('\n');
   const result: string[] = [];
-  const names: string[] = [];
   for (const line of lines) {
     const match: RegExpMatchArray | null = line.match(/\|\s*`([^`]+)`\s*\|\s*([^|]+)\|/);
-    if (!match) continue;
-    names.push(match[1].trim());
-    result.push(`${match[1].trim()} — ${match[2].trim()}`);
+    if (match) result.push(`${match[1].trim()} — ${match[2].trim()}`);
   }
-  return [...result, ...missingTables(names)].join('\n');
+  return result.join('\n');
 }
 
 function buildTableGuide(): string {
@@ -209,10 +200,9 @@ function buildTableGuide(): string {
 // 빠진 컬럼 (예: film.rating) 을 LLM 이 없다고 보고 되묻는 일이 생긴다. 민감 컬럼 이름은 넣지 않는다.
 function buildColumnList(): string {
   try {
-    const names: string[] = fs.readFileSync(path.resolve(TABLE_MAPPING_FILE), 'utf-8').split('\n')
+    return fs.readFileSync(path.resolve(TABLE_MAPPING_FILE), 'utf-8').split('\n')
       .map((line: string) => line.match(/^\|\s*`([^`]+)`/)?.[1])
-      .filter((name): name is string => Boolean(name));
-    return [...names, ...missingTables(names)]
+      .filter((name): name is string => Boolean(name))
       .map((name: string) => {
         const cols: string[] = (getSchema(name)?.fields ?? []).map((f) => f.key).filter((k: string) => !isSensitiveColumn(k));
         return cols.length > 0 ? `${name} | ${cols.join(', ')}` : '';
@@ -566,7 +556,7 @@ app.post('/db-export', async (req: Request<object, object, DbExportBody>, res: R
         const gen = historyDb.generateAndSaveXlsx(
           sessionId,
           messageId ?? null,
-          data,
+          toExcelRows(data),
           JSON.stringify({ sql: stored.sql, table: stored.table }),
         );
         return res.json({
@@ -958,7 +948,7 @@ app.post('/chat', (req: Request<object, object, ChatBody>, res: Response) => {
               const gen = historyDb.generateAndSaveXlsx(
                 sessionId,
                 assistantMessageId,
-                dataForPromotion,
+                toExcelRows(dataForPromotion),
                 JSON.stringify(parsed),
               );
               const promoted: PromotedAttachmentRef = {
@@ -1067,11 +1057,6 @@ app.patch('/sessions/:id', (req: Request<{ id: string }, object, SessionRenameBo
   }
 });
 
-// Windows 는 다른 프로그램(Excel)이 열어 둔 파일을 지우지 못한다. 기록은 이미 지워졌고, 남은 파일은 다음 시작 때 cleanupOrphans 가 지운다.
-function isFileInUse(e: unknown): boolean {
-  return ['EBUSY', 'EPERM'].includes((e as NodeJS.ErrnoException).code ?? '');
-}
-
 app.delete('/sessions/:id', (req: Request<{ id: string }>, res: Response) => {
   try {
     historyDb.deleteSession(req.params.id);
@@ -1167,17 +1152,7 @@ async function startServer(): Promise<void> {
   const server: Server = app.listen(Number(PORT), (): void => {
     console.log(`서버 실행 중: http://localhost:${PORT}`);
     setImmediate((): void => {
-      try {
-        const orphans = historyDb.cleanupOrphans();
-        if (orphans.orphanFiles > 0 || orphans.orphanRecords > 0) {
-          console.log(
-            `[history-db] 고아 정리: files=${orphans.orphanFiles} records=${orphans.orphanRecords}`,
-          );
-        }
-      } catch (e) {
-        if (!isFileInUse(e)) throw e;
-        console.log(`[history-db] 열려 있는 엑셀 파일은 다음 시작 때 지웁니다: ${(e as Error).message}`);
-      }
+      cleanupExports(historyDb, __dirname);
     });
   });
 

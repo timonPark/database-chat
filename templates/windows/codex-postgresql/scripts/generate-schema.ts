@@ -4,6 +4,7 @@ import path from 'path';
 import readline from 'readline';
 import { spawnSync } from 'child_process';
 import { writeFilesWithCodex } from './run-codex.js';
+import { fillMissingNames } from './fill-index.js';
 
 const DB_DISPLAY_NAME = 'PostgreSQL';
 const DB_ENV_KEY = 'DB_DATABASE';
@@ -281,8 +282,10 @@ async function main(): Promise<void> {
 
   console.log('');
   for (const file of finalFiles) {
-    if (updated.includes(file)) console.log(`  ✔ ${file} 생성 완료`);
-    else console.log(`  ⚠  ${file} 가 갱신되지 않았습니다. schema.bat 를 다시 실행하세요.`);
+    if (updated.includes(file)) {
+      fillMissingNames(file, blocks.map(nameOf));
+      console.log(`  ✔ ${file} 생성 완료`);
+    } else console.log(`  ⚠  ${file} 가 갱신되지 않았습니다. schema.bat 를 다시 실행하세요.`);
   }
   console.log(`  ✔ ${ENTITY_DIR}/ 생성 완료 (${done}개)`);
 }

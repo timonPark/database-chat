@@ -12,8 +12,8 @@
 3. 출력 형식       — 쿼리 JSON, 되묻기 JSON
 4. 스키마 요약     — 테이블/컬렉션 목록 + 한 줄 설명
 5. 선택 가이드     — 이름 | 자연어 키워드 | 주요 필드 | 설명
-6. 전체 컬럼/필드  — Mac 템플릿만. 민감 컬럼 이름은 제외
-7. 비즈니스 정의   — Mac 템플릿만. definitions.md 원문 (파일이 있을 때)
+6. 전체 컬럼/필드  — 민감 컬럼 이름은 제외
+7. 비즈니스 정의   — definitions.md 원문 (파일이 있을 때)
 8. 규칙            — 민감 컬럼 제외, 건수 제한, DB 방언 규칙
 ```
 
@@ -34,7 +34,7 @@ MongoDB:
 {"kind":"aggregate","collection":"<이름>","pipeline":[{"$match":{}},{"$limit":20}]}
 ```
 
-스키마에 없는 개념을 물었을 때 (Mac 템플릿만):
+스키마에 없는 개념을 물었을 때:
 
 ```json
 {"kind":"clarify","message":"무엇이 없는지와 대신 조회할 수 있는 것"}
@@ -63,7 +63,7 @@ LLM은 파일을 열지 않습니다. 서버가 읽어 프롬프트에 넣습니
 - `collections/<name>.md` / `tables/<name>.md` — 전체 컬럼/필드, 결과 표의 컬럼 이름
 - `definitions.md` — 비즈니스 정의 ([ADR 0004](../../docs/adr/0004-user-owned-business-definitions.md))
 
-Mac 템플릿은 같은 Session의 최근 대화를 사용자 메시지 앞에 붙입니다. 질문, 쿼리, 컬럼, 건수, 되묻기 같은 답변 문장만 넣고 데이터 행은 넣지 않습니다 ([ADR 0002](../../docs/adr/0002-llm-session-memory-scope.md)).
+같은 Session의 최근 대화를 사용자 메시지 앞에 붙입니다. 질문, 쿼리, 컬럼, 건수, 되묻기 같은 답변 문장만 넣고 데이터 행은 넣지 않습니다 ([ADR 0002](../../docs/adr/0002-llm-session-memory-scope.md)).
 
 ## 커스터마이즈 지점
 

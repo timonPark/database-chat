@@ -22,6 +22,7 @@ import 'dotenv/config';
 import fs from 'fs';
 import path from 'path';
 import { runAgy } from './run-agy.js';
+import { fillMissingNames } from './fill-index.js';
 
 const COLLECTIONS_DIR: string = path.resolve('collections');
 const INDEX_FILE: string = path.resolve('index.md');
@@ -293,6 +294,8 @@ const missing: string[] = collections
 if (missing.length > 0) {
   console.error(`경고: 응답에서 빠진 컬렉션 ${missing.length}개: ${missing.join(', ')}`);
 }
+
+for (const file of [INDEX_FILE, MAPPING_FILE]) fillMissingNames(file, collections.map((c) => c.name));
 
 const indexSize: number = fs.statSync(INDEX_FILE).size;
 const mappingSize: number = fs.statSync(MAPPING_FILE).size;

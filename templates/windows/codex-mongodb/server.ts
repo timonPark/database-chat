@@ -12,6 +12,7 @@ import { loadAllSchemas, getSchema } from './scripts/load-schema-index.js';
 import { analyzePipeline } from './scripts/pipeline-analyze.js';
 import { buildColumnsFromQuery, buildColumnsFromPipeline, isSensitiveField, stripSensitiveFields } from './scripts/build-columns.js';
 import { openHistoryDb, HistoryDbValidationError, PROMOTED_REASON_SIZE_CAP, type PromotedAttachmentRef } from './scripts/history-db.js';
+import { cleanupExports, isFileInUse, toExcelRows } from './scripts/export-files.js';
 import { chatErrorMessage, findCli } from './scripts/find-cli.js';
 import { CODEX_GUARD_ARGS, outdatedMessage } from './scripts/run-codex.js';
 
@@ -169,24 +170,14 @@ function loadCollectionIndex(): string {
   }
 }
 
-// index.md 와 매핑 파일은 LLM 이 만들어 컬렉션이 빠질 때가 있다. 그러면 있는 컬렉션을 없다고 되물으므로 collections/ 의 문서로 채운다.
-function missingCollections(listed: string[]): string[] {
-  if (!fs.existsSync(COLLECTIONS_DIR)) return [];
-  return fs.readdirSync(COLLECTIONS_DIR).map((file: string) => file.replace(/\.md$/, ''))
-    .filter((name: string) => !listed.includes(name) && getSchema(name));
-}
-
 function buildCollectionSummary(): string {
   const lines: string[] = loadCollectionIndex().split('\n');
   const result: string[] = [];
-  const names: string[] = [];
   for (const line of lines) {
     const match: RegExpMatchArray | null = line.match(/\|\s*`([^`]+)`\s*\|\s*([^|]+)\|/);
-    if (!match) continue;
-    names.push(match[1].trim());
-    result.push(`${match[1].trim()} — ${match[2].trim()}`);
+    if (match) result.push(`${match[1].trim()} — ${match[2].trim()}`);
   }
-  return [...result, ...missingCollections(names)].join('\n');
+  return result.join('\n');
 }
 
 function buildCollectionGuide(): string {
@@ -205,10 +196,9 @@ function buildCollectionGuide(): string {
 // 빠진 필드를 LLM 이 없다고 보고 되묻는 일이 생긴다. 민감 필드 이름은 넣지 않는다.
 function buildFieldList(): string {
   try {
-    const names: string[] = fs.readFileSync(path.resolve(COLLECTION_MAPPING_FILE), 'utf-8').split('\n')
+    return fs.readFileSync(path.resolve(COLLECTION_MAPPING_FILE), 'utf-8').split('\n')
       .map((line: string) => line.match(/^\|\s*`([^`]+)`/)?.[1])
-      .filter((name): name is string => Boolean(name));
-    return [...names, ...missingCollections(names)]
+      .filter((name): name is string => Boolean(name))
       .map((name: string) => {
         const fields: string[] = (getSchema(name)?.fields ?? []).map((f) => f.key)
           .filter((k: string) => !isSensitiveField(k));
@@ -838,7 +828,7 @@ app.post('/db-export', async (req: Request<object, object, DbExportBody>, res: R
         const gen = historyDb.generateAndSaveXlsx(
           sessionId,
           messageId ?? null,
-          docs as Record<string, unknown>[],
+          toExcelRows(docs as Record<string, unknown>[]),
           JSON.stringify({ collection, filter, projection, sort, pipeline }),
         );
         return res.json({
@@ -1206,7 +1196,7 @@ app.post('/chat', (req: Request<object, object, ChatBody>, res: Response) => {
               const gen = historyDb.generateAndSaveXlsx(
                 sessionId,
                 assistantMessageId,
-                dataForPromotion as Record<string, unknown>[],
+                toExcelRows(dataForPromotion as Record<string, unknown>[]),
                 JSON.stringify(parsed),
               );
               const promoted: PromotedAttachmentRef = {
@@ -1315,11 +1305,6 @@ app.patch('/sessions/:id', (req: Request<{ id: string }, object, SessionRenameBo
   }
 });
 
-// Windows 는 다른 프로그램(Excel)이 열어 둔 파일을 지우지 못한다. 기록은 이미 지워졌고, 남은 파일은 다음 시작 때 cleanupOrphans 가 지운다.
-function isFileInUse(e: unknown): boolean {
-  return ['EBUSY', 'EPERM'].includes((e as NodeJS.ErrnoException).code ?? '');
-}
-
 app.delete('/sessions/:id', (req: Request<{ id: string }>, res: Response) => {
   try {
     historyDb.deleteSession(req.params.id);
@@ -1414,17 +1399,7 @@ mongoClient
     const server: Server = app.listen(Number(PORT), (): void => {
       console.log(`서버 실행 중: http://localhost:${PORT}`);
       setImmediate((): void => {
-        try {
-          const orphans = historyDb.cleanupOrphans();
-          if (orphans.orphanFiles > 0 || orphans.orphanRecords > 0) {
-            console.log(
-              `[history-db] 고아 정리: files=${orphans.orphanFiles} records=${orphans.orphanRecords}`,
-            );
-          }
-        } catch (e) {
-          if (!isFileInUse(e)) throw e;
-          console.log(`[history-db] 열려 있는 엑셀 파일은 다음 시작 때 지웁니다: ${(e as Error).message}`);
-        }
+        cleanupExports(historyDb, __dirname);
       });
     });
     server.on('error', (err: NodeJS.ErrnoException): void => {

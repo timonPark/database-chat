@@ -62,8 +62,11 @@ describe('.env 를 막는 인자', { skip: SKIP }, () => {
       assert.equal(code, 0, output);
       assertBlocked(provider, project);
       assert.match(fs.readFileSync(path.join(project, entityOf(database), 'users.md'), 'utf8'), /^# .*users/);
-      assert.equal(fs.readFileSync(path.join(project, 'index.md'), 'utf8').trim(), '# index.md');
-      assert.equal(fs.readFileSync(path.join(project, mappingOf(database)), 'utf8').trim(), `# ${mappingOf(database)}`);
+      for (const file of ['index.md', mappingOf(database)]) { // 가짜 LLM 이 빠뜨린 테이블은 스크립트가 채운다
+        const text = fs.readFileSync(path.join(project, file), 'utf8');
+        assert.ok(text.startsWith(`# ${file}\n`), text);
+        assert.match(text, /^\| `users` \|/m);
+      }
       assert.equal(fs.readFileSync(path.join(project, '.env'), 'utf8'), envFileOf(database));
       assert.equal(fs.existsSync(path.join(project, '../outside.md')), false);
     });
@@ -110,7 +113,7 @@ describe('.env 를 막는 인자', { skip: SKIP }, () => {
     assert.deepEqual(fs.readdirSync(path.join(project, 'tables')).filter((name) => name.endsWith('.md')), ['fenced.md', 'orders.md']);
     assert.equal(fs.readFileSync(path.join(project, 'tables/fenced.md'), 'utf8'), '# fenced\n');
     assert.match(output, /생성되지 않은 테이블 3개: a\/b, unfinished, absent/);
-    assert.equal(fs.readFileSync(path.join(project, 'index.md'), 'utf8'), '# index\n');
+    assert.match(fs.readFileSync(path.join(project, 'index.md'), 'utf8'), /^# index\n/);
     assert.match(output, /table-mapping\.md 가 갱신되지 않았습니다/);
     assert.equal(fs.readFileSync(path.join(project, 'table-mapping.md'), 'utf8'), mapping);
   });
@@ -157,7 +160,7 @@ describe('.env 를 막는 인자', { skip: SKIP }, () => {
     fs.writeFileSync(path.join(project, 'collections/users.md'), '# users\n');
     const { code, output } = await runScript('claude-mongodb', project, 'generate-index.ts', { answer: '<<<FILE index.md>>>\n# index\n<<<END_FILE>>>' });
     assert.equal(code, 0, output);
-    assert.equal(fs.readFileSync(path.join(project, 'index.md'), 'utf8'), '# index\n');
+    assert.match(fs.readFileSync(path.join(project, 'index.md'), 'utf8'), /^# index\n/);
     assert.match(output, /경고: collection-mapping\.md 가 갱신되지 않아 skeleton 상태입니다/);
     assert.match(fs.readFileSync(path.join(project, 'collection-mapping.md'), 'utf8'), /users/);
   });

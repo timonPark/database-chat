@@ -93,3 +93,21 @@ GitHub 프로젝트가 `없음` 이라 진행 표시는 건너뛰었다.
 - 새 창: `start.bat` 으로 띄운 claude-postgresql, gemini-mongodb, codex-mysql 에서 Session 의 질문과 이름 짓기가 도는 동안 보이는 창을 100ms 마다 셌다. 새로 보인 창이 셋 모두 0개다.
 - 자동 시험(이 커밋의 코드로): `windows-history` 30, `windows-env-block` 89, `windows-mongo-sensitive-fields` 27, `windows-readme` 17 통과, `check.test.sh` 통과, `scripts/check.sh` 와 `scripts/check.sh templates`(30개) 통과. `windows-bat` 105, `compose-template` 10, 나머지 여섯 파일 378 통과는 `missingTables` 를 넣기 전에 돌린 결과다.
 - Mac 앱 15개를 고치기 전후 스캐폴드로 만들어 `diff -r` 로 견줬다. 파일 232개가 같다. 그 뒤로 Mac 이 쓰는 파일은 바꾸지 않았다.
+
+### 2026-12-28 00:07 after 1. 독립 검토
+
+검토한 커밋 `8b35727`. 도구: Claude Code 서브에이전트(Claude Opus 5.6), 159초. 지적 6건.
+
+### 2026-12-28 00:07 after 1. 리뷰 검증과 반영
+
+| 지적한 도구 | 곳 | 내용 | 판정 | 확인한 것 |
+|---|---|---|---|---|
+| 서브에이전트 | `history-db.ts` 의 `sanitizeCell` | 엑셀에서 객체 값이 빈 칸이 된다 | 적합 | 고침: `export-files.ts` 의 `toExcelRows`. 시험의 행에 객체를 넣어 고치기 전 15개 실패를 봤다. 진짜 MongoDB 의 두 컬렉션(각 5행)에서 셀 118개(객체 47개)가 조회한 값과 같다. Mac 은 공유 파일이라 고치지 않고 알린다 |
+| 서브에이전트 | `missingTables` | DB 에서 지운 테이블이 되살아난다 | 적합 | 서버에서 빼고, 스키마를 만들 때 채우게 옮겼다(`fill-index.ts`). 고치기 전 15개 실패. 빠졌던 `inventory` 를 채운 앱에서 `TC-04` 10번 모두 맞음 |
+| 서브에이전트 | `isFileInUse` | 열린 엑셀이 있던 Session 의 폴더와 제목이 남는다 | 적합 | `cleanupExports` 가 다음 시작 때 폴더째 지운다. 시험이 폴더를 보게 바꿔 고치기 전 15개 실패를 봤다 |
+| 서브에이전트 | `windows-platform-spec.md` 0절 | 차이가 7개뿐이라는 말이 사실이 아니다 | 적합 | "알려진 차이"를 더했다 |
+| 서브에이전트 | `1. llm_provider/claude/`, README 두 개 | "Mac 템플릿만"이라는 옛 말 | 적합 | 고쳤다 |
+| 서브에이전트 | 시작 때의 정리 | 잠긴 파일 하나가 나머지를 막는다 | 적합 | 폴더마다 따로 지운다. 남은 Session 안에 열린 고아 파일이 있을 때는 그 시작의 나머지 정리를 여전히 건너뛴다 |
+
+- 반영하며 알게 된 것: 한 칸이 32,767자를 넘으면 엑셀 만들기가 오류로 끝난다(`airbnb_listingsAndReviews`). 엑셀의 한도다. 고치지 않고 알린다.
+- 다시 돌린 결과(2026-12-28): `windows-history` 30, `windows-env-block` 89, `windows-readme` 17, `windows-bat` 105, `compose-template` 10, `windows-mongo-sensitive-fields` 27, 나머지 여섯 파일 378 통과. `scripts/check.sh`, `scripts/check.sh templates`(30개) 통과. Mac 앱 15개는 고치기 전과 같다.

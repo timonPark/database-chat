@@ -390,7 +390,7 @@ Edit `index.md` and `collection-mapping.md` in the generated project to tell the
 | `orders` | order, purchase, payment | `userId`, `amount`, `status` | Order history |
 ```
 
-If you need per-field detail, add `collections/<collection-name>.md`. The LLM does not open the file: the server reads it for the column names in the result table, and the Mac templates also put the field names into the prompt.
+If you need per-field detail, add `collections/<collection-name>.md`. The LLM does not open the file: the server reads it for the column names in the result table and also puts the field names into the prompt.
 
 ---
 

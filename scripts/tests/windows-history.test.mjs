@@ -10,7 +10,7 @@ import { after, before, describe, test } from 'node:test';
 import { COMBOS, assertBlocked, callsOf, createProject, setUp, startServer, tearDown } from './windows-app.mjs';
 
 const SKIP = process.platform !== 'win32' && 'Windows 의 CLI 실행 방법으로 시험한다';
-const ROW = { name: '행에만-있는-값', note: '=1+1' };
+const ROW = { name: '행에만-있는-값', note: '=1+1', detail: { tags: ['가', '나'] } };
 const SECRETS = ['fake-secret', '127.0.0.1', 'probe'];
 const DEFINITIONS = '# 비즈니스 정의\n\n### 매출\n취소를 뺀 합계\n';
 
@@ -66,8 +66,6 @@ describe('대화 기록, 엑셀, 비즈니스 정의', { skip: SKIP, concurrency
       fs.writeFileSync(rowsFile, JSON.stringify([ROW]));
       fs.writeFileSync(path.join(project, entities, 'users.md'), '# 사용자\n');
       fs.writeFileSync(path.join(project, entities, 'SalesLT.Product.md'), '# 제품\n');
-      // LLM 이 만든 index.md 와 매핑 파일에서 빠진 테이블
-      fs.writeFileSync(path.join(project, entities, 'lost_orders.md'), `# lost_orders\n\n## ${database === 'mongodb' ? '필드' : '컬럼'} 목록\n\n| 이름 | 타입 | 설명 |\n|---|---|---|\n| \`lost_id\` | int | 번호 |\n| \`password\` | text | 암호 |\n`);
       let server = await startServer(combo, project);
       try {
         let { call, chat } = clientOf(server, project);
@@ -81,8 +79,6 @@ describe('대화 기록, 엑셀, 비즈니스 정의', { skip: SKIP, concurrency
         assert.ok(eventOf(first, 'assistant-saved').messageId);
         await waitFor(async () => (await call('GET', '/sessions')).body[0].title === '가짜가 지은 이름');
         assert.ok(promptsOf(project).every((prompt) => !prompt.includes('[비즈니스 정의: ')));
-
-        for (const line of ['\nlost_orders\n', '\nlost_orders | lost_id\n']) assert.ok(promptsOf(project)[0].includes(line), line);
 
         // 이어지는 질문: 메타만 보내고 행은 보내지 않는다. 정의는 재시작 없이 읽고, 지어낸 이름은 버린다
         fs.writeFileSync(path.join(project, 'definitions.md'), DEFINITIONS);
@@ -116,7 +112,7 @@ describe('대화 기록, 엑셀, 비즈니스 정의', { skip: SKIP, concurrency
         const { read, utils } = createRequire(path.join(project, 'server.ts'))('xlsx');
         const book = read(downloaded);
         assert.deepEqual(book.SheetNames, ['조회결과']);
-        assert.deepEqual(utils.sheet_to_json(book.Sheets['조회결과']), [{ name: ROW.name, note: "'=1+1" }]);
+        assert.deepEqual(utils.sheet_to_json(book.Sheets['조회결과']), [{ name: ROW.name, note: "'=1+1", detail: '{"tags":["가","나"]}' }]);
         fs.rmSync(file);
         assert.equal((await call('GET', exported.downloadUrl)).status, 404);
         assert.deepEqual((await call('GET', `/sessions/${sessionId}/exports`)).body, []);
@@ -163,12 +159,11 @@ describe('대화 기록, 엑셀, 비즈니스 정의', { skip: SKIP, concurrency
         const file = path.join(project, 'data/exports', id, fileName);
         close = await openFile(file);
         assert.equal((await call('DELETE', `/sessions/${id}`)).status, 204);
-        assert.equal(fs.existsSync(file), true);
         for (const left of [true, false]) { // 열린 채 다시 켜고, 닫은 뒤 다시 켠다
           await server.stop();
           server = await startServer(combo, project);
           assert.deepEqual((await clientOf(server, project).call('GET', '/sessions')).body, []);
-          await waitFor(() => fs.existsSync(file) === left);
+          await waitFor(() => fs.existsSync(path.dirname(file)) === left); // 폴더에는 Session 제목이 든 파일도 있다
           if (left) await close();
         }
       } finally {

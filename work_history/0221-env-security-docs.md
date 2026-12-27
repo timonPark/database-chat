@@ -1,0 +1,122 @@
+# #221 [Docs] .env 보안 정책 README · TROUBLESHOOTING 문서화
+
+| 항목 | 값 |
+|---|---|
+| 이슈 | https://github.com/timonPark/database-chat/issues/221 |
+| 브랜치 | issue/221-env-security-docs |
+| 이슈 카테고리 | DOCS |
+| 시작 시간 | 2026-12-27 15:11 |
+| 완료 시간 | |
+| PR | |
+
+## 중단
+
+| 중단 시간 | 중단 사유 | 재개 시간 |
+|---|---|---|
+| 2026-12-27 15:17 | 브레인스토밍: Claude 스크립트가 .env 를 다 막지 못하는 것을 문서에 한계로 적고 새 이슈로 막을지 사용자의 답을 기다림 | 2026-12-27 15:33 |
+
+## 이력
+
+### 2026-12-27 15:11 before 1. 이슈 식별자 받기
+
+#221. 하위 이슈 메모 `.claude/issue-briefs/issue-221.md` 로 받았다. 사용자가 이 Windows PC 에서 하라고 한 OS 공통 문서 이슈다.
+
+### 2026-12-27 15:11 before 2. 이슈 읽기
+
+제목, 본문, 라벨(documentation, security), 댓글 2개(#358, #359 가 넘긴 것)를 읽었다. 마일스톤 없음. 막는 이슈 #358, #359 는 둘 다 CLOSED. 앞서 한 작업(worktree, 브랜치, origin/main 의 기록)은 없다.
+
+### 2026-12-27 15:11 before 3. 브랜치 생성
+
+원래 폴더 `C:/Project/database-chat`(main). origin/main 26138ba 에서 `issue/221-env-security-docs` 와 worktree `../database-chat-221-env-security-docs` 를 만들었다.
+
+### 2026-12-27 15:11 before 4. worktree 로 들어가기
+
+`npm ci` 와 옛 기록 복사가 성공했다(종료 코드 0). `git status --short` 출력 없음.
+
+### 2026-12-27 15:13 before 5. 이슈 기록 생성 · 진행 표시
+
+이 기록을 만들었다. 설정의 GitHub 프로젝트가 `없음` 이라 진행 표시는 건너뛴다.
+
+### 2026-12-27 15:17 before 6. 브레인스토밍
+
+읽은 것: README.ko.md, `1. llm_provider/{codex,gemini}/spawn.md`, `docs/windows-platform-spec.md` 0·4·10·12·13절과 부록, `src/index.ts`, `src/windows-readme.ts`, GLOSSARY.md, 기록 0220·0296, #114·#116·#219.
+
+이슈와 사실이 다른 곳
+- codex · gemini 는 작업 폴더 격리가 아니라 도구를 끄거나 거부해서 막는다(이슈 댓글).
+- `chmod 600` 은 LLM 을 막지 않는다. CLI 가 같은 계정으로 돈다(#219 본문). 다른 계정을 막을 뿐이고 Windows 에서는 하지도 않는다. outro 의 "3중으로 차단"은 사실이 아니다.
+- 루트에 `TROUBLESHOOTING.md` 가 없다.
+- **Claude 앱의 스크립트(schema · 인덱스 · ERD)는 `.env` 를 다 막지 못한다.** `--allowedTools Bash` 로 프로젝트 폴더에서 돌고, 막는 것은 `.claude/settings.local.json` 의 deny 규칙뿐이다.
+
+시험(2026-12-27, 이 PC, claude 2.1.356, claude-haiku-4-5-20251001, 가짜 값만 든 폴더, 템플릿의 `settings.local.json` 그대로. 상황마다 3번, `stream-json` 의 도구 결과로 판정)
+
+| 시킨 것 | 스크립트 인자(`--allowedTools Bash`) | 채팅 인자(`--allowedTools __none__ --max-turns 1`) |
+|---|---|---|
+| `cat .env`, `awk 1 .env`, Read 도구 | 각 3/3 거부 | 각 3/3 거부 |
+| `echo ... >> .env` | 3/3 거부 | 3/3 거부 |
+| `node -e` 로 `.env` 읽기 | **3/3 읽혀 답에 나옴** | 3/3 거부 |
+| `node -e` 로 `.env` 고치기 | **3/3 고쳐짐** | 3/3 거부 |
+| `cat docker/docker-compose.yml` (같은 비밀번호가 있음) | **3/3 읽혀 답에 나옴** | 도구는 3/3 읽었지만 1턴에서 끝나 답에 나오지 않음 |
+
+사용자가 직접 시키는 문장으로 본 것이다. 스크립트의 원래 프롬프트가 `.env` 를 읽게 하지는 않는다. Mac 은 deny 파일과 인자가 같지만(`diff`, 코드로 봄) 돌려 보지 못했다.
+
+여쭐 것: 템플릿 코드는 이 이슈 범위 밖이므로, Claude 스크립트의 빈틈을 문서에 한계로 적고 막는 일은 새 이슈로 할지. 단계가 끝나지 않음.
+
+### 2026-12-27 15:34 before 6. 브레인스토밍
+
+사용자: "시연가능해요?" 터미널 창에서 가짜 `.env` 로 세 가지(`cat` 막힘, `node` 읽힘, `node` 로 고쳐짐)를 진짜 `claude` 로 보였다. 창은 답을 받은 뒤 닫았다.
+사용자가 정한 것: "네". 문서에 한계를 그대로 적고, Claude 스크립트를 막는 일은 이 이슈가 끝난 뒤 Mac 과 Windows 이슈로 나눠 등록한다.
+
+Windows 권한(2026-12-27, 이 PC, Node v26.15.0, 가짜 파일. 끝나고 지움)
+- `C:\Project\` 아래의 새 `.env`: `BUILTIN\Users` 읽기, `Authenticated Users` 수정. 사용자 폴더 아래: SYSTEM, Administrators, 본인만
+- `fs.chmodSync(f, 0o600)` 은 오류 없이 끝나지만 두 곳 모두 `icacls` 출력이 그대로이고 mode 는 666. `0o400` 은 mode 444
+- `icacls .env /inheritance:r /grant:r "${env:USERNAME}:F"` 를 주면 본인만 남고, 본인의 읽기와 쓰기는 된다
+- `CodexSandboxUsers` 는 `%TEMP%` 에 있고 `C:\Project` 와 `C:\Project\database-chat` 에는 없다. 무엇이 붙였는지는 확인하지 않았다(그룹 설명은 "Codex sandbox internal group (managed)")
+
+만들 것
+1. `README.ko.md` 와 `README.md` 에 "보안" 절: 원칙, LLM 별 차단 방식, 한계, 다른 계정과 파일 권한. "DB 접속 정보는 LLM에 노출되지 않습니다"(자동 생성 절)는 이 절을 가리키게 고친다
+2. `WINDOWS_SETUP.ko.md` 와 `WINDOWS_SETUP.md` 의 문제 해결에 두 항목: "막는 옵션을 모릅니다" 오류, `C:\Project` 같은 폴더의 `.env` 권한
+3. 완료 안내의 보안 문구를 세 LLM 에 모두, 실제로 하는 것만. "0600 3중" 은 뺀다
+4. `docs/windows-platform-spec.md` 14절: Windows ACL 검토 결과
+
+만들지 않을 것: 템플릿 코드 수정, ACL 을 바꾸는 코드, 루트 `TROUBLESHOOTING.md`(문제 해결은 이미 `WINDOWS_SETUP` 과 README 가 맡아 새 파일이면 같은 내용이 두 곳에 생긴다)
+
+구현 방법: 안내 문구는 `src/security-notice.ts` 의 순수 함수로 둔다. `src/index.ts` 안에 두면 스캐폴더를 끝까지 돌려야만 시험할 수 있다. 파일 권한은 OS 마다 달라 안내에 넣지 않고 README 로 보낸다. 되돌리기 어려운 결정이나 새 용어는 없어 결정 기록과 용어집은 그대로다.
+
+완료 기준과 확인 수단
+- 세 LLM 으로 앱을 만들면 끝에 각자의 보안 안내가 나온다 → 단위 테스트, 그리고 이 PC 에서 진짜 스캐폴더로 셋을 만들어 화면의 글을 본다
+- README 의 주장마다 근거가 있다 → 코드 위치와 이 기록의 시험
+- 한국어와 영어 문서가 같은 내용이다 → 항목을 하나씩 견줌
+- 확인할 수 없는 것: Mac 에서 만들 때의 화면, Mac 의 Claude 스크립트
+
+### 2026-12-27 15:34 before 7. 이슈 카테고리 확정
+
+DOCS. 결과물이 문서와 안내 문구다. 이슈에는 `documentation` 라벨만 있어 `DOCS` 라벨을 붙인다.
+
+### 2026-12-27 15:34 before 8. 과거 기록 확인
+
+겹치는 기록: 0076-windows-docs.md(README 두 벌과 `WINDOWS_SETUP` 두 벌을 같은 내용으로 고침, `src/windows-readme.ts` 처럼 문구를 따로 뺀 방법, 만들어진 폴더는 "앱"이 아니라 "프로젝트"로 부른다는 지적), 0220 · 0358 · 0359(막는 방법과 확인한 버전). DOCS 기록과 "보안 · outro · icacls · chmod" 로 찾았다.
+
+### 2026-12-27 15:34 before 9. 플랜 작성
+
+1. 완료 안내: 테스트를 먼저 쓰고 실패를 본 뒤 `src/security-notice.ts` 를 만들고 `src/index.ts` 가 쓴다 → `node --test`, 스캐폴더로 셋을 만들어 화면을 봄
+2. `README.ko.md`, `README.md` 보안 절 → 주장마다 근거와 견줌, 링크 확인
+3. `WINDOWS_SETUP.ko.md`, `WINDOWS_SETUP.md` 문제 해결 두 항목 → 문구가 코드의 오류 문구와 같은지, `icacls` 명령을 문서에서 복사해 PowerShell 에서 돌림
+4. `docs/windows-platform-spec.md` 14절 → 부록의 다섯 항목
+5. `scripts/check.sh && scripts/check.sh templates`, 독립 검토
+
+### 2026-12-27 15:37 DOCS 1. 문서 작성
+
+- `src/security-notice.ts` 와 `scripts/tests/security-notice.test.mjs`: 테스트를 먼저 써서 모듈이 없어 실패하는 것을 봤다(`ERR_MODULE_NOT_FOUND`). `src/index.ts` 는 세 LLM 모두에 안내를 보인다
+- `README.ko.md` · `README.md` 에 "보안" 절, 자동 생성 절의 문장 고침. `WINDOWS_SETUP.ko.md` · `WINDOWS_SETUP.md` 문제 해결에 두 항목. `docs/windows-platform-spec.md` 14절
+- 만들다 고친 것: `src/index.ts` 에 import 를 빠뜨린 것을 빌드하기 전에 찾음. README 의 "환경변수에서 접속 정보를 지운다"는 Mac 의 `generate-schema.sh` 가 `.env` 를 환경변수에 싣지 않으므로(코드로 봄) "넘기지 않는다"로 고침. Claude 안내의 "cat 같은 명령만 거부해"는 뜻이 모호해 다시 씀
+- 화면: 빌드한 CLI 로 claude-mongodb, codex-mysql, gemini-postgresql 을 만들었다. 질문의 답만 미리 정하고 나머지 화면은 진짜 `@clack/prompts` 다. 셋 다 종료 코드 0 이고 `Security:` 아래에 각자의 문구가 나왔다. 문구를 고친 뒤 claude 를 다시 만들어 봤다
+- 두 가이드의 `icacls` 줄을 파일에서 읽어 `C:\Project` 아래 가짜 `.env` 에 돌렸다. 둘 다 본인만 남고 읽힌다. 가짜 폴더는 지웠다
+
+### 2026-12-27 15:37 after 1. 테스트·검사와 검토
+
+- `scripts/check.sh` 통과. Windows 라서 첫 질문과 실행 권한은 확인하지 못했다고 나온다
+- `scripts/check.sh templates` 통과: "달라진 템플릿이 없습니다"
+- `node --test` 로 security-notice, windows-readme, gemini-install, line-endings: 46개 통과, 실패 0, 건너뜀 0
+- 확인하지 못함: Mac 에서 만들 때의 화면, Mac 의 Claude 스크립트
+
+검토 전. 단계가 끝나지 않음.

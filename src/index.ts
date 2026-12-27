@@ -8,6 +8,7 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 import { composeTemplate, TEMPLATES_DIR, type Platform } from './compose-template.js';
 import { toCrlf, toLf, writeTemplateBatFiles } from './line-endings.js';
+import { securityNotice } from './security-notice.js';
 import { buildWindowsReadme } from './windows-readme.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -2382,14 +2383,9 @@ async function main(): Promise<void> {
   }
   console.log('');
 
-  // 보안 정책 안내 (Claude 계열은 .claude/settings.local.json 및 프로세스 env 필터로 .env 접근 차단됨)
-  if (provider === 'claude') {
-    console.log(pc.dim('  Security:'));
-    console.log(pc.dim('    .env 는 사용자가 직접 관리합니다. LLM 은 .env 를 읽거나 쓸 수 없도록'));
-    console.log(pc.dim('    .claude/settings.local.json (permissions.deny) · 자식 프로세스 env 필터'));
-    console.log(pc.dim('    · 파일 권한(0600) 3중으로 차단됩니다.'));
-    console.log('');
-  }
+  console.log(pc.dim('  Security:'));
+  for (const line of securityNotice(provider)) console.log(pc.dim(`    ${line}`));
+  console.log('');
 
   // 의존성 설치가 실패했으면 자동 실행(서버 기동까지 포함)을 제안하지 않고 여기서 끝낸다.
   if (!installOk) {

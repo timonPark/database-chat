@@ -306,6 +306,39 @@ my-app/
 
 ---
 
+## Security
+
+`.env` holds your DB connection details. **You create and edit `.env` yourself.** Do not ask an LLM to read or change it.
+
+The generated project never sends the DB host, user, or password to the LLM. It does send the database name and schema, which the LLM needs to write queries. Connection details read from `.env` are not passed to the LLM CLI as environment variables.
+
+### How the LLM is kept from reading or writing `.env`
+
+| LLM | Chat | `npm run schema`, `npm run erd` |
+|---|---|---|
+| **Claude** | No tools are allowed and the LLM gets a single turn. The deny rules in `.claude/settings.local.json` also block `.env` | ⚠️ Only the deny rules apply, and they **do not block everything** (see below) |
+| **Codex** | The shell and other tools are turned off, and it runs in an empty folder without `.env` | Tools are turned off as in chat. The script saves the files, not the LLM |
+| **Gemini** | File, command, web, and MCP tools are all denied, and it runs in an empty folder without `.env` | Tools are denied as in chat. The script saves the files, not the LLM |
+
+### Limits
+
+- **`npm run schema` and `npm run erd` with Claude**: Claude saves the files through the shell, so the shell stays on. Commands such as `cat .env` are denied, but a program such as `node` can still read and change `.env`. The password in `docker/docker-compose.yml` can be read too. The scripts never ask for this, but nothing prevents it. Confirmed on 2026-12-27 with Windows 11 and Claude Code 2.1.356. The Mac settings are the same but were not run.
+- **CLIs you run yourself**: the measures above apply only when the project calls the LLM. If you run `codex` or `agy` yourself in the project folder, it can read `.env`.
+- **Projects created earlier**: blocking the Codex and Gemini tools was added on 2026-12-26. Projects created before that must be created again to be protected.
+- **CLI versions**: confirmed with Codex 0.178.0-alpha.5 (Mac) and 0.180.0 (Windows), and with Gemini's `agy` 1.6.4. Older versions that do not know the blocking options refuse to run. Update them with `codex update` or `agy update`. Whether the browser tools of `agy` are blocked was not confirmed.
+- **Codex user settings**: `~/.codex/config.toml` is not read, so proxy and model provider settings in it do not apply. Your login still works.
+
+It is safer to use a DB account that only has read permission.
+
+### Other accounts on the same PC
+
+File permissions only keep **other accounts** on the same PC from reading `.env`. The LLM CLI runs under your own account, so file permissions do not block it.
+
+- **macOS, Linux**: if you choose automatic setup when creating the project, `.env` is readable and writable only by you (`0600`). If you created it yourself, run `chmod 600 .env`.
+- **Windows**: permissions are not changed. Depending on the folder, other accounts can read the `.env` of a project created outside your user folder (`C:\Users\<user>`). See the [Windows setup guide](./WINDOWS_SETUP.md#keeping-other-accounts-from-reading-env).
+
+---
+
 ## Collection info configuration
 
 These files tell the LLM which collections (tables) to look for and by what keywords.
@@ -316,7 +349,7 @@ These files tell the LLM which collections (tables) to look for and by what keyw
 npm run schema
 ```
 
-Connects to the DB, extracts the collection list, row counts, and fields, and lets the LLM produce `index.md` and `collection-mapping.md`. DB credentials are never exposed to the LLM.
+Connects to the DB, extracts the collection list, row counts, and fields, and lets the LLM produce `index.md` and `collection-mapping.md`. The script does not send DB credentials to the LLM. See [Security](#security) for how the LLM is kept from reading `.env` directly, and the limits.
 
 ### Manual editing
 

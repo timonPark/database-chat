@@ -128,3 +128,8 @@ GitHub 프로젝트가 `없음` 이라 진행 표시는 건너뛰었다.
 
 실패를 본 방법: 옛 `export-files.ts` 로 되돌리면 긴 칸과 사용자 폴더의 시험이, 정리를 한 덩어리로 바꾸면 "10초 안에 되지 않았다"가, 문서 폴더로 채우면 `dropped` 시험이 실패했다(claude-mysql). 되돌린 뒤 `cmp` 로 같은 것을 봤다. 채운 이름을 보는 줄과 파일이 없을 때 넘어가는 줄은 따로 실패를 보지 않았다.
 다시 돌린 것: `windows-history` 30, `windows-env-block` 89, `line-endings` · `compose-template` · `windows-readme`, `scripts/check.sh`, `scripts/check.sh templates` 통과.
+
+### 2026-12-28 01:58 after 1. 뒤에 바뀐 것의 확인
+
+두 번째 확인: `git diff c3fb7de`(커밋 `e833dba`), Claude Code 서브에이전트(Claude Opus 5.6). 지적 1건, 더 고치지 않고 PR 확인에서 알린다.
+- 사실: `cleanupExports` 가 부르는 `history-db.ts` 의 `cleanupOrphans` 는 `data\exports` 의 모든 하위 폴더에서 기록에 없는 `.xlsx` 를 지운다. 그래서 위 표의 "Session ID 모양의 폴더만 지운다"와 `export-files.ts` 의 주석 "사용자가 둔 것은 지우지 않는다"는 폴더와 다른 종류의 파일에만 맞다. 시험은 `.txt` 를 써서 놓쳤다. Mac 도 같은 코드다.

@@ -12,6 +12,7 @@ import { loadAllSchemas } from './scripts/load-schema-index.js';
 import { analyzeSql } from './scripts/sql-analyze.js';
 import { buildColumnsFromSql, isSensitiveColumn } from './scripts/build-columns.js';
 import { chatErrorMessage, findCli } from './scripts/find-cli.js';
+import { CLAUDE_GUARD_ARGS, outdatedMessage } from './scripts/run-claude.js';
 
 // Windows: import.meta.dirname 미지원 → fileURLToPath 로 파생
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -483,7 +484,7 @@ app.post('/chat', (req: Request<object, object, ChatBody>, res: Response) => {
     [
       ...claude.prefixArgs,
       '-p', message.trim(),
-      '--allowedTools', '__none__',
+      ...CLAUDE_GUARD_ARGS,
       '--system-prompt-file', systemPromptFilePath,
       '--output-format', 'stream-json',
       '--verbose',
@@ -532,7 +533,7 @@ app.post('/chat', (req: Request<object, object, ChatBody>, res: Response) => {
     if (code !== 0 && !finalResult) {
       console.error('[오류] Claude 프로세스 실패 (exit code:', code, ')');
       console.error(stderr);
-      send('error', 'Claude 프로세스 실행 실패: ' + stderr.slice(0, 200));
+      send('error', outdatedMessage(stderr) ?? 'Claude 프로세스 실행 실패: ' + stderr.slice(0, 200));
       res.write('data: [DONE]\n\n');
       res.end();
       console.log(`${'─'.repeat(60)}\n`);

@@ -16,7 +16,7 @@ const child = spawn(
   'claude',
   [
     '-p', promptText,                          // (최근 대화 메타 +) 사용자 메시지
-    '--allowedTools', '__none__',              // 없는 이름만 허용 = 도구 전면 차단
+    '--allowedTools', '__none__',              // 미리 허용하는 도구 없음 (Windows 는 아래의 CLAUDE_GUARD_ARGS)
     '--system-prompt', buildSystemPrompt(limit),
     '--output-format', 'stream-json',
     '--verbose',                               // stream-json 필수
@@ -30,7 +30,8 @@ const child = spawn(
 | 인자 | 목적 |
 | --- | --- |
 | `-p <message>` | 원샷 프롬프트 실행 (대화형 REPL 미사용) |
-| `--allowedTools __none__` | 도구를 하나도 허용하지 않음. 차단 목록 방식은 새 도구가 생기면 뚫리므로 쓰지 않습니다 |
+| `--allowedTools __none__` | (Mac) 미리 허용하는 도구가 없음. 도구를 끄는 것은 아닙니다 ([막는 방법](#도구를-막는-방법)) |
+| `--tools "" --strict-mcp-config` | (Windows) `CLAUDE_GUARD_ARGS`. 내장 도구를 모두 끄고 사용자의 MCP 서버를 쓰지 않음 |
 | `--system-prompt` | 스키마와 출력 형식 주입 ([system-prompt.md](./system-prompt.md)) |
 | `--output-format stream-json` | 이벤트 단위 JSON 라인 출력 (`--verbose`와 함께 써야 함) |
 | `--max-turns 1` | 한 번만 응답 |
@@ -41,6 +42,18 @@ const child = spawn(
 Windows 템플릿은 `claude.exe` 절대경로로 실행하고 시스템 프롬프트를 `--system-prompt-file`로 넘깁니다 ([Windows 플랫폼 스펙](../../docs/windows-platform-spec.md)).
 
 `stdio: ['ignore', 'pipe', 'pipe']` — stdin은 사용하지 않고 stdout/stderr만 캡처합니다.
+
+### 도구를 막는 방법
+
+2026-12-27에 Windows 11, Claude Code 2.1.356, `claude-haiku-4-5-20251001`에서 확인했습니다(#221, #367). Mac에서는 실행해 보지 않았습니다.
+
+- `--allowedTools`는 묻지 않고 허용할 도구를 더하는 인자입니다. 없는 이름만 적어도 도구는 켜져 있고, 사용자가 `~/.claude/settings.json`에서 `Bash`를 허용했으면 채팅에서도 실행됩니다. `node`로 `.env`를 고치거나 옮길 수 있었습니다.
+- `.claude/settings.local.json`의 거부 규칙은 `cat .env`처럼 적어 둔 모양만 막습니다. `--allowedTools Bash`로 돌면 `node`나 `grep -r`로 `.env`가 읽힙니다.
+- **Windows**: `--tools ""`로 내장 도구를 모두 끄고 `--strict-mcp-config`로 사용자의 MCP 서버를 쓰지 않습니다. 원본은 `templates/shared/windows/claude/scripts/run-claude.ts`의 `CLAUDE_GUARD_ARGS`이고, 서버와 스크립트가 함께 씁니다. 사용자 설정이 `Bash`를 허용해도 도구가 없습니다. 스크립트는 LLM의 답을 받아 부탁한 파일만 씁니다.
+- **Mac**: 채팅은 `--allowedTools __none__ --max-turns 1`, 스크립트는 `--allowedTools Bash`입니다. 위의 두 빈틈이 남아 있습니다.
+- 거부 규칙 파일은 두 OS 모두 필요합니다. 질문에 적은 `@.env`는 도구가 아니라 Claude Code가 붙이는 것이라, 도구를 꺼도 이 규칙이 막습니다. 그래서 프로젝트 폴더에서 실행합니다. `@docker/docker-compose.yml`처럼 규칙에 없는 파일은 붙습니다.
+- 이 옵션을 모르는 옛 CLI는 `unknown option` 오류로 끝납니다. 옵션을 빼고 다시 실행하지 않고 `claude update`를 안내합니다.
+- 답이 출력 한도를 넘으면 Claude Code가 이어서 답하고, `result` 이벤트에는 마지막 조각만 남습니다. 긴 답을 받는 스크립트는 `assistant` 이벤트의 글을 모두 이어 씁니다.
 
 ## 이벤트 스트림 파싱
 
@@ -122,6 +135,6 @@ child.on('close', (code, signal) => {
 
 ## 새 DB 조합 템플릿 만들 때 체크리스트
 
-1. `spawn('claude', [...])` 호출부 재사용 — 인자·플래그를 임의로 바꾸지 않습니다.
+1. `spawn('claude', [...])` 호출부 재사용 — 인자·플래그를 임의로 바꾸지 않습니다. Windows는 `CLAUDE_GUARD_ARGS`를 씁니다.
 2. `buildSystemPrompt`만 해당 DB(SQL/NoSQL)에 맞춰 재작성 ([system-prompt.md](./system-prompt.md)).
 3. `activeJobs` 취소 로직과 SSE 프로토콜은 그대로 유지 — 프런트엔드가 이 형식을 전제로 합니다.

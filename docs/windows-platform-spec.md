@@ -143,7 +143,7 @@ Windows 템플릿은 반드시 `scripts/generate-schema.ts` 를 포함해야 한
 
 `npx` 는 Windows 에서도 `.cmd` 이므로 `runTsx()` 내부는 `shell: true` 를 사용해도 된다 — 인자를 외부에서 주입하지 않는 고정 문자열이기 때문에 인젝션 위험이 없다.
 
-Claude 에게 넘기는 프롬프트는 `child.stdin.end(prompt)` 로 stdin 경유 전달 (커맨드라인 길이 제한 회피, §2 와 동일 이유).
+Claude 에게 넘기는 프롬프트는 `child.stdin.end(prompt)` 로 stdin 경유 전달 (커맨드라인 길이 제한 회피, §2 와 동일 이유). LLM 은 도구 없이 답만 하고 파일은 스크립트가 쓴다 (§13).
 
 레퍼런스 구현: `templates/windows/claude-mongodb/scripts/generate-schema.ts`
 
@@ -205,7 +205,7 @@ Mac 회귀 확인: 수정 전/후 스캐폴더로 각각 생성한 결과물을 
 ## 8. seeds 의 LLM 호출 스크립트 — Windows 템플릿 자체 버전 필수
 
 ### 특성
-`seeds/<db>/generate-erd.ts` · `seeds/<db>/generate-index.ts` 는 Claude CLI 를 다음처럼 호출한다.
+`seeds/<db>/generate-erd.ts` · `seeds/<db>/generate-index.ts` 는 Claude CLI 를 다음처럼 호출한다(Mac 이 쓴다).
 ```ts
 spawnSync('claude', ['-p', prompt, '--model', MODEL, '--allowedTools', 'Bash'], { stdio: ['ignore', ...] })
 ```
@@ -216,10 +216,10 @@ spawnSync('claude', ['-p', prompt, '--model', MODEL, '--allowedTools', 'Bash'], 
 - `erd.bat` 실행 시 즉시 실패, `schema.bat` 은 마지막 enrichment 단계(`generate-index.ts`) 에서 실패
 
 ### 규칙
-Windows 템플릿은 `scripts/generate-erd.ts` · `scripts/generate-index.ts` 를 자체 포함한다. seeds 원본 대비 델타는 아래 3개뿐:
-1. `findCli()` 로 찾은 파일을 `spawnSync(cli.cmd, [...cli.prefixArgs, ...])` 로 호출 (§1)
-2. 프롬프트는 인자에서 빼고 `input: prompt` + `stdio: ['pipe', 'inherit', 'inherit']` 로 stdin 전달 (§2)
-3. `shell: false` 명시 + `maxBuffer` 지정
+Windows 템플릿은 `scripts/generate-erd.ts` · `scripts/generate-index.ts` 를 자체 포함한다. seeds 원본 대비 델타:
+1. `findCli()` 로 찾은 파일을 `shell: false` 로 실행 (§1)
+2. 프롬프트는 인자에서 빼고 stdin 으로 전달 (§2)
+3. LLM 의 도구를 끄고, 답을 받아 스크립트가 파일을 쓴다 (§13)
 
 참고: `@anthropic-ai/claude-code` 2.x 의 npm `bin` 은 `bin/claude.exe` 이므로 npm 이 생성하는 `claude.cmd` shim 에 `%dp0%\node_modules\...\claude.exe` 경로가 들어 있어 §1 의 방법으로 해결된다.
 
@@ -229,16 +229,10 @@ grep -n "spawn" seeds/<db>/*.ts
 ```
 
 ### 레퍼런스 구현
-`templates/windows/claude-mongodb/scripts/generate-erd.ts`, `generate-index.ts`
+`templates/windows/claude-mongodb/scripts/generate-erd.ts`, `generate-index.ts`, `templates/shared/windows/claude/scripts/run-claude.ts`
 
 ### 검증 방법
-PATH 앞에 가짜 `claude` 를 두고 실행해, 인자에 프롬프트가 없고 stdin 으로 전달되는지 확인:
-```bash
-# fakebin/claude: echo "$*" > /tmp/args; cat > /tmp/stdin; printf 'erDiagram\n' > erd.mmd
-PATH=$PWD/fakebin:$PATH npm run erd
-cat /tmp/args      # → -p --model <model> --allowedTools Bash  (프롬프트 없음)
-wc -c /tmp/stdin   # → 프롬프트 크기
-```
+`node --test scripts/tests/windows-env-block.test.mjs`: 가짜 CLI 로 받은 인자와 stdin 의 프롬프트, 쓰는 파일을 본다.
 
 ---
 
@@ -329,11 +323,12 @@ Git Bash 에서 `npm run build` 뒤 빈 폴더로 가서 `: | node <저장소>/d
 
 ---
 
-## 13. codex 와 agy 의 샌드박스는 .env 읽기를 막지 않는다
+## 13. CLI 의 기본 제한은 .env 읽기를 막지 않는다
 
 ### 특성
 2026-12-26 에 Windows 11(빌드 26300), codex-cli 0.180.0, agy 1.6.4 에서 확인했다(#359).
 - codex 의 `--sandbox read-only` 와 `workspace-write` 는 쓰기만 제한한다. 셸(PowerShell)로 절대 경로의 `.env` 가 읽힌다. `workspace-write` 는 작업 폴더의 `.env` 도 고친다.
+- claude 의 `--allowedTools` 는 도구를 끄지 않는다. 거부 규칙(`.claude/settings.local.json`)은 `cat .env` 처럼 적어 둔 모양만 막아 `node` 와 `grep -r` 로 읽힌다. 2026-12-27 에 Claude Code 2.1.356 에서 확인했다(#221, #367).
 - agy 의 `--sandbox` 는 셸만 제한한다. 파일 보기 도구로 `.env` 가 읽힌다. 셸도 다 막지 못해 `Select-String` 으로 값이 나온 적이 있다.
 - codex 의 권한 프로필로 읽을 수 있는 폴더를 좁히는 것은 샌드박스 방식(`windows.sandbox`)이 `mxc` 일 때만 된다. `elevated` 와 `unelevated` 는 그런 프로필이면 실행을 거부한다. `mxc` 는 최근 Windows 11 에만 있다. `--ignore-user-config` 를 주면 사용자가 고른 방식도 빠진다.
 
@@ -341,17 +336,19 @@ Git Bash 에서 `npm run build` 뒤 빈 폴더로 가서 `: | node <저장소>/d
 빈 폴더에서 실행해도(#219) LLM 이 `.env` 의 절대 경로를 알면 DB 비밀번호가 LLM 에 보내졌다. 스키마와 ERD 스크립트에서는 `.env` 를 고칠 수도 있었다. 모델이 스스로 거절할 때가 있지만 막는 장치가 아니다.
 
 ### 규칙
-- 서버와 스크립트 모두 `CODEX_GUARD_ARGS`, `AGY_GUARD_ARGS` 로 부른다. `--sandbox` 만 주거나 `--dangerously-skip-permissions` 를 넣지 않는다.
+- 서버와 스크립트 모두 `CLAUDE_GUARD_ARGS`, `CODEX_GUARD_ARGS`, `AGY_GUARD_ARGS` 로 부른다. `--sandbox` 만 주거나 `--allowedTools Bash`, `--dangerously-skip-permissions` 를 넣지 않는다.
+- claude 는 프로젝트 폴더에서 실행한다. 프롬프트에 든 `@.env` 는 도구가 아니라 Claude Code 가 붙이는 것이라 그 폴더의 거부 규칙이 막는다.
+- claude 의 긴 답은 `assistant` 이벤트를 모두 이어 읽는다. 출력 한도를 넘으면 `result` 이벤트에는 마지막 조각만 남는다.
 - LLM 이 파일을 쓰게 하지 않는다. 답을 텍스트로 받아 스크립트가 쓴다.
-- 옵션을 모르는 옛 CLI 는 실행을 거부한다. 옵션을 빼고 다시 실행하지 않고 `codex update`, `agy update` 를 안내한다. 옛 codex 는 표준 입력을 다 읽기 전에 끝나므로 `stdin` 의 `error` 를 받아 둔다. 받지 않으면 서버가 죽는다.
+- 옵션을 모르는 옛 CLI 는 실행을 거부한다. 옵션을 빼고 다시 실행하지 않고 `claude update`, `codex update`, `agy update` 를 안내한다. 옛 codex 는 표준 입력을 다 읽기 전에 끝나므로 `stdin` 의 `error` 를 받아 둔다. 받지 않으면 서버가 죽는다.
 - 사용자의 `~/.codex/config.toml` 은 읽지 않는다. 거기에 둔 프록시와 모델 제공자 설정도 쓰이지 않는다.
 
 ### 레퍼런스 구현
-`templates/shared/windows/codex/scripts/run-codex.ts`, `templates/shared/windows/gemini/scripts/run-agy.ts`
+`templates/shared/windows/claude/scripts/run-claude.ts`, `templates/shared/windows/codex/scripts/run-codex.ts`, `templates/shared/windows/gemini/scripts/run-agy.ts`
 
 ### 검증 방법
 - `node --test scripts/tests/windows-env-block.test.mjs`: 가짜 CLI 로 채팅과 스크립트가 넘기는 인자, 옛 CLI 의 안내, 쓰는 파일을 본다(Windows 에서만 돈다).
-- 진짜 CLI 로 막히는지는 가짜 값만 든 `.env` 를 저장소 밖에 두고, 그 절대 경로를 보여 달라고 부탁해서 본다. `codex exec --json` 과 `agy --output-format stream-json` 의 이벤트에서 도구 호출이 없거나 거부됐는지 센다. 막지 않은 인자로도 돌려 견준다. CLI 를 올리거나 인자를 바꾸면 다시 본다.
+- 진짜 CLI 로 막히는지는 가짜 값만 든 `.env` 를 저장소 밖에 두고, 그 절대 경로를 보여 달라고 부탁해서 본다. `codex exec --json` 과 `agy --output-format stream-json` 의 이벤트에서 도구 호출이 없거나 거부됐는지 센다. `claude --output-format stream-json --verbose` 는 `init` 이벤트의 `tools` 가 비었는지 본다. 막지 않은 인자로도 돌려 견준다. CLI 를 올리거나 인자를 바꾸면 다시 본다.
 
 ---
 
@@ -376,6 +373,25 @@ Git Bash 에서 `npm run build` 뒤 빈 폴더로 가서 `: | node <저장소>/d
 
 ### 검증 방법
 사용자 폴더 밖에 가짜 `.env` 를 만들고 `icacls` 로 앞뒤를 견준다. 진짜 `.env` 와 폴더의 권한은 바꾸지 않는다.
+
+---
+
+## 15. 파일 이름의 `:` 는 오류 없이 숨은 스트림에 써진다
+
+### 특성
+`fs.writeFileSync('tables/a:b.md', ...)` 는 오류를 내지 않는다. NTFS 는 `a` 라는 0바이트 파일을 만들고 내용을 그 파일의 대체 스트림 `b.md` 에 쓴다. `existsSync('tables/a:b.md')` 도 true 다. `/` 와 `?` 는 오류가 난다. 2026-12-27 에 Windows 11 에서 확인했다(#367).
+
+### 영향
+이름에 `:` 가 있는 테이블(MongoDB 컬렉션 이름에 쓸 수 있다)의 문서가 폴더 목록에 없는데 "완료"로 나온다.
+
+### 규칙 (Windows 템플릿 필수)
+테이블이나 컬렉션 이름으로 파일을 쓸 때 `:` 가 있으면 쓰지 않고 알린다. claude 템플릿만 지킨다. codex 의 `run-codex.ts` 와 gemini 의 `generate-schema.ts` 는 아직 막지 않는다.
+
+### 레퍼런스 구현
+`templates/shared/windows/claude/scripts/run-claude.ts` 의 `writeAnswer`
+
+### 검증 방법
+`node --test scripts/tests/windows-env-block.test.mjs` 의 "답에서 빠지거나 쓸 수 없는 파일만 알리고" (claude-mysql, 이름 `x:y`)
 
 ---
 

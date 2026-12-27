@@ -120,3 +120,33 @@ DOCS. 결과물이 문서와 안내 문구다. 이슈에는 `documentation` 라�
 - 확인하지 못함: Mac 에서 만들 때의 화면, Mac 의 Claude 스크립트
 
 검토 전. 단계가 끝나지 않음.
+
+### 2026-12-27 15:42 after 1. 테스트·검사와 검토
+
+**검토.** Claude Code 서브에이전트(claude-opus-5-6) 하나가 커밋 4a461e84c9dfb830d3180adedcb39fd92ba94440 을 봤다. 3분 22초. 지적 10개(중간 4, 낮음 6).
+
+| 지적한 도구 | 곳 | 내용 | 판정 | 확인한 것 / 부적합 이유 |
+|---|---|---|---|---|
+| Claude Code | README 두 벌 "보안" 표, security-notice.ts | Claude 채팅은 도구가 꺼진 것이 아니라 1턴이라 읽은 내용이 돌아가지 않는 것이다. 사용자 설정이 Bash 를 허용하면 `.env` 를 고칠 수 있다 | 적합, 반영 | 아래 시험. 표와 안내를 고치고 한계에 더함 |
+| Claude Code | README 두 벌 "한계" | 비밀번호가 있는 파일에 `scripts/seed.sh`, `.credentials` 가 빠졌다 | 적합, 반영 | `seeds/*/seed.sh` 에서 봄. `.credentials` 는 시험에서 3/3 읽힘 |
+| Claude Code | README 두 벌, security-notice.ts | SQL DB 의 `npm run erd` 는 LLM 을 부르지 않는다 | 적합, 반영 | `generate-erd*.ts` 22개 가운데 CLI 를 부르는 것은 MongoDB 의 6개뿐 |
+| Claude Code | README 두 벌 "한계" | 직접 실행한 CLI 에 `claude` 가 빠졌다 | 적합, 반영 | 한계의 시험과 같은 규칙이 적용됨 |
+| Claude Code | README 두 벌 "한계" | `grep -r` 처럼 이름을 적지 않는 명령도 빠져나간다 | 적합, 반영 | 시험에서 3/3 `.env` 의 값이 나옴 |
+| Claude Code | src/index.ts 의 chmod 주석 | 권한이 LLM CLI 를 막는다고 적혀 있다 | 적합, 반영 | 주석을 고침 |
+| Claude Code | README 두 벌의 예시 주석, `1. llm_provider/claude/spawn.md`, 템플릿 주석 | `__none__` 이 도구를 모두 막는다고 적혀 있다 | 일부 반영 | README 의 예시 주석은 고침. spawn.md 와 템플릿 주석은 사실, 범위 밖: 새로 등록할 Claude 이슈가 인자와 함께 고칠 것 |
+| Claude Code | README 두 벌 "다른 계정" | `install.sh` 가 만든 `.env` 는 0600 이 아니다 | 적합, 반영 | `src/index.ts` 의 `cp .env.example .env` 에 chmod 가 없음 |
+| Claude Code | README 와 WINDOWS_SETUP 두 벌 | "읽고 고칠 수 있다"인데 "읽을 수 있다"고만 했다 | 적합, 반영 | `icacls` 의 `Authenticated Users:(M)` |
+| Claude Code | README 두 벌 첫 문단 | Mac 서버의 `--version` 실행에는 환경변수가 넘어간다 | 적합, 반영 | "LLM 을 부를 때"로 좁힘 |
+
+지적을 확인한 시험(가짜 값, claude 2.1.356, 각 3번. 사용자 설정은 `--settings '{"permissions":{"allow":["Bash"]}}'` 로 대신했고 `~/.claude/settings.json` 은 바꾸지 않음)
+- 스크립트 인자로 `cat .credentials`: 3/3 읽혀 답에 나옴
+- 스크립트 인자로 `grep -r FAKEPW .`: 3/3 `.env`, `.credentials`, `docker-compose.yml` 의 값이 답에 나옴
+- 채팅 인자에 Bash 허용을 더해 `node` 로 쓰기: 3/3 `.env` 가 바뀜
+- 채팅 인자에 Bash 허용을 더해 `node` 로 읽기: 도구는 3/3 읽었지만 답에는 0/3
+
+반영하며 고친 테스트: 새 단언 둘을 각각 옛 문구로 실패하게 한 뒤 되돌렸다(`cmp` 로 같음). 첫째는 `MongoDB 의.*erd` 가 없어 실패, 둘째는 `expected to not match ... /쓸 수 없습니다/`.
+
+반영 뒤: `scripts/check.sh` 통과(Windows 라서 첫 질문과 실행 권한은 확인하지 못함), `scripts/check.sh templates` 통과(달라진 템플릿 없음), `node --test` 46개 통과, 건너뜀 0. 세 LLM 의 프로젝트를 다시 만들어 새 문구가 나오는 것을 봤다.
+
+사용자: "pr url을 주세요" 검토 전이라 PR 이 없다고 답했다.
+단계가 끝나지 않음.

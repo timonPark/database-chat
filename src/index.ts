@@ -1925,7 +1925,7 @@ async function runAutoSetup(
         }
       }
       // .env 는 소유자만 읽기/쓰기 가능하도록 제한 (Unix)
-      // Why: LLM CLI 를 포함한 다른 사용자의 파일 접근을 파일시스템 레벨에서도 차단
+      // Why: 같은 PC 의 다른 계정이 읽지 못하게 한다. 같은 계정으로 도는 LLM CLI 는 막지 못한다
       if (process.platform !== 'win32') {
         try { chmodSync(envPath, 0o600); } catch { /* 권한 부여 실패해도 스캐폴딩은 계속 */ }
       }

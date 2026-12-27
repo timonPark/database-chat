@@ -310,20 +310,23 @@ my-app/
 
 `.env` 에는 DB 접속 정보가 있습니다. **`.env` 는 사용자가 직접 만들고 고칩니다.** LLM 에게 읽거나 고쳐 달라고 하지 마세요.
 
-만들어진 프로젝트는 DB 호스트, 계정, 비밀번호를 LLM 에 보내지 않습니다. DB 이름과 스키마는 쿼리를 쓰는 데 필요해 보냅니다. `.env` 에서 읽은 접속 정보는 LLM CLI 의 환경변수로 넘기지 않습니다.
+만들어진 프로젝트는 DB 호스트, 계정, 비밀번호를 LLM 에 보내지 않습니다. DB 이름과 스키마는 쿼리를 쓰는 데 필요해 보냅니다. LLM 을 부를 때 `.env` 에서 읽은 접속 정보를 환경변수로 넘기지도 않습니다.
 
 ### LLM 이 `.env` 를 읽거나 쓰지 못하게 막는 방법
 
-| LLM | 채팅 | `npm run schema`, `npm run erd` |
+| LLM | 채팅 | `npm run schema`, MongoDB 의 `npm run erd` |
 |---|---|---|
-| **Claude** | 도구를 허용하지 않고 한 번만 답하게 합니다. `.claude/settings.local.json` 의 거부 규칙도 `.env` 를 막습니다 | ⚠️ 거부 규칙만 있어 **다 막지 못합니다** (아래) |
+| **Claude** | 한 번만 답하게 해서, 도구로 파일을 읽어도 내용이 LLM 에 돌아가지 않습니다. `.claude/settings.local.json` 의 거부 규칙도 적용됩니다 | ⚠️ 거부 규칙만 있어 **다 막지 못합니다** (아래) |
 | **Codex** | 셸을 비롯한 도구를 끄고, `.env` 가 없는 빈 폴더에서 실행합니다 | 채팅처럼 도구를 끕니다. 파일은 LLM 이 아니라 스크립트가 저장합니다 |
 | **Gemini** | 파일, 명령, 웹, MCP 도구를 모두 거부하고, `.env` 가 없는 빈 폴더에서 실행합니다 | 채팅처럼 도구를 거부합니다. 파일은 LLM 이 아니라 스크립트가 저장합니다 |
 
+SQL DB 의 `npm run erd` 는 LLM 을 부르지 않습니다.
+
 ### 한계
 
-- **Claude 의 `npm run schema` 와 `npm run erd`**: Claude 가 셸로 파일을 저장하므로 셸이 켜져 있습니다. `cat .env` 같은 명령은 거부되지만, `node` 같은 프로그램으로는 `.env` 를 읽고 고칠 수 있습니다. `docker/docker-compose.yml` 의 비밀번호도 읽힙니다. 스크립트가 그렇게 시키지는 않지만 막는 장치는 없습니다. 2026-12-27 에 Windows 11, Claude Code 2.1.356 에서 확인했습니다. Mac 은 설정이 같지만 실행해 보지 않았습니다.
-- **직접 실행한 CLI**: 위의 방법은 프로젝트가 LLM 을 부를 때만 적용됩니다. 프로젝트 폴더에서 `codex` 나 `agy` 를 직접 실행하면 `.env` 를 읽을 수 있습니다.
+- **Claude 의 `npm run schema` 와 MongoDB 의 `npm run erd`**: Claude 가 셸로 파일을 저장하므로 셸이 켜져 있습니다. `cat .env` 같은 명령은 거부되지만, `grep -r` 처럼 `.env` 를 이름으로 적지 않는 명령이나 `node` 같은 프로그램으로는 읽힙니다. `node` 로는 고칠 수도 있습니다. 비밀번호가 있는 다른 파일(`docker/docker-compose.yml`, 샘플 데이터를 골랐을 때의 `scripts/seed.sh` 와 `.credentials`)은 거부 규칙에 없습니다. 스크립트가 그렇게 시키지는 않지만 막는 장치는 없습니다. 2026-12-27 에 Windows 11, Claude Code 2.1.356 에서 확인했습니다. Mac 은 설정이 같지만 실행해 보지 않았습니다.
+- **Claude 의 사용자 설정**: `~/.claude/settings.json` 에서 `Bash` 를 허용해 두었으면 채팅에서도 LLM 이 `.env` 를 고칠 수 있습니다. 이때도 읽은 내용은 LLM 에 돌아가지 않습니다.
+- **직접 실행한 CLI**: 위의 방법은 프로젝트가 LLM 을 부를 때의 것입니다. 프로젝트 폴더에서 `claude`, `codex`, `agy` 를 직접 실행하면 `.env` 를 읽을 수 있습니다. `claude` 에는 거부 규칙이 적용되지만 위와 같이 다 막지 못합니다.
 - **전에 만든 프로젝트**: Codex 와 Gemini 의 도구를 막는 것은 2026-12-26 에 들어갔습니다. 그 전에 만든 프로젝트는 새로 만들어야 막힙니다.
 - **CLI 버전**: Codex 는 0.178.0-alpha.5(Mac)와 0.180.0(Windows), Gemini 의 `agy` 는 1.6.4 에서 확인했습니다. 막는 옵션을 모르는 옛 버전은 실행되지 않습니다. `codex update` 나 `agy update` 로 업데이트하세요. `agy` 의 브라우저 도구가 막히는지는 확인하지 못했습니다.
 - **Codex 의 사용자 설정**: `~/.codex/config.toml` 을 읽지 않으므로 거기에 둔 프록시와 모델 제공자 설정은 적용되지 않습니다. 로그인은 그대로 쓰입니다.
@@ -334,8 +337,10 @@ DB 계정은 조회 권한만 있는 것을 쓰는 편이 안전합니다.
 
 파일 권한은 같은 PC 의 **다른 계정**이 `.env` 를 읽지 못하게 할 뿐입니다. LLM CLI 는 사용자와 같은 계정으로 실행되므로 파일 권한으로는 막히지 않습니다.
 
-- **macOS, Linux**: 프로젝트를 만들 때 자동 실행을 고르면 `.env` 를 본인만 읽고 쓰게(`0600`) 만듭니다. 직접 만들었으면 `chmod 600 .env` 를 실행하세요.
-- **Windows**: 권한을 바꾸지 않습니다. 사용자 폴더(`C:\Users\<사용자>`) 밖에 만든 프로젝트의 `.env` 는 폴더에 따라 다른 계정이 읽을 수 있습니다. [Windows 환경설정 가이드](./WINDOWS_SETUP.ko.md#다른-계정이-env-를-읽지-못하게-하기)를 보세요.
+- **macOS, Linux**: 프로젝트를 만들 때 자동 실행을 고르면 `.env` 를 본인만 읽고 쓰게(`0600`) 만듭니다. 자동 실행을 고르지 않았으면 `.env` 를 만든 뒤 `chmod 600 .env` 를 실행하세요.
+- **Windows**: 권한을 바꾸지 않습니다. 사용자 폴더(`C:\Users\<사용자>`) 밖에 만든 프로젝트의 `.env` 는 폴더에 따라 다른 계정이 읽고 고칠 수 있습니다. [Windows 환경설정 가이드](./WINDOWS_SETUP.ko.md#다른-계정이-env-를-읽지-못하게-하기)를 보세요.
+
+`docker/docker-compose.yml` 과 `.credentials` 에도 비밀번호가 있지만 권한을 바꾸지 않습니다.
 
 ---
 
@@ -442,7 +447,7 @@ LLM 제공자와 데이터베이스 각각의 구현 방법을 분리해 정리�
 \`\`\`javascript
 spawn('claude', [
   '-p', userMessage,
-  '--allowedTools', '__none__',   // 없는 도구 이름만 허용 = 도구 전부 차단
+  '--allowedTools', '__none__',   // 미리 허용하는 도구 없음
   '--system-prompt', systemPrompt,
   '--output-format', 'stream-json',
   '--verbose',

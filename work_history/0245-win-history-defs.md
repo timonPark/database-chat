@@ -1,0 +1,88 @@
+# #245 Windows 앱 15개에 대화 기록 · 엑셀 보관과 비즈니스 정의를 Mac 과 같게 넣기
+
+| 항목 | 값 |
+|---|---|
+| 이슈 | https://github.com/timonPark/create-database-chat/issues/245 |
+| 브랜치 | issue/245-win-history-defs |
+| 이슈 카테고리 | FEAT |
+| 시작 시간 | 2026-12-27 22:04 |
+| 완료 시간 | |
+| PR | |
+
+## 중단
+
+| 중단 시간 | 중단 사유 | 재개 시간 |
+|---|---|---|
+| 2026-12-27 22:07 | before 6. 되풀이 시험의 횟수 답 대기 | 2026-12-27 22:22 |
+
+## 이력
+
+### 2026-12-27 22:07 before 5. 이슈 기록 생성 · 진행 표시
+
+1~4 단계: 245번(#279 를 합침). OPEN, 라벨 `FEAT`. 에픽은 #232 와 #273. `origin/main`(b3f28f5)에서 브랜치와 worktree 를 만들었다. 원래 폴더는 `C:/Project/database-chat`(main). 준비 명령(`npm ci`, 옛 기록 복사)이 성공했고 `git status --short` 에 나온 것이 없다.
+GitHub 프로젝트가 `없음` 이라 진행 표시는 건너뛰었다.
+
+### 2026-12-27 22:07 before 6. 브레인스토밍
+
+- 읽은 것: 이슈, `docs/adr/0001`~`0004`, `docs/test-cases/README.md`, Mac 과 Windows 의 claude-postgresql `server.ts`, `history-db.ts`, 화면 세 벌의 차이, Windows 에만 있는 줄(15개 조합 모두).
+- 화면: Mac 화면을 `shared/all/common` 으로 옮겨 함께 쓸 수 없다. Mac 화면의 `renderCell` 은 MongoDB 타입(`date`, `decimal128`, `boolean`)만 알아, Windows 의 SQL 화면이 지금 하는 날짜(`datetime`, `timestamp`), 소수(`decimal`, `numeric`), `tinyint(1)` 표시를 잃는다. Mac 화면을 고치면 Mac 으로 만든 프로젝트가 바뀌어 완료 기준과 어긋난다. 그래서 이슈의 대안대로 Windows 화면 두 벌(SQL, MongoDB)에 기능을 넣는다. Mac SQL 앱의 화면이 이 값을 그대로 보여 주는 것은 PR 확인에서 알린다.
+- 시험 DB: 2026-12-27 에 다섯 DB 모두 저장소의 시험용 값으로 접속해 행 수나 컬렉션 수를 조회했다(모두 성공).
+- 여쭌 것: 시스템 프롬프트 되풀이 시험의 횟수. 문서대로면 15개 앱 × 5번이고 자연어 케이스가 DB 다섯의 합 62개라 930번, 틀린 케이스마다 120번이 더 든다.
+
+단계가 끝나지 않음.
+
+### 2026-12-27 22:58 before 6. 브레인스토밍
+
+- 답(2026-12-27 22:22): "다섯 앱, 약 310번". 완료 기준의 다섯 앱에서 자연어 케이스를 5번씩 돌리고, 틀린 케이스만 고치기 전후에 10번씩 견준다. 문서의 "15개 앱"과 "60번"보다 적게 하기로 사용자가 정했다.
+- 화면은 Windows 에 두 벌(SQL, MongoDB)을 그대로 둔다. MongoDB 화면은 Mac 화면과 같고, SQL 화면은 Mac 화면에 날짜 · 소수 · `tinyint(1)` 표시와 "테이블" 문구만 더했다. 이슈가 허용한 대안이다.
+- `history-db.ts` 는 `templates/shared/all/common/` 으로 내용 그대로 옮긴다.
+- 질문에 최근 대화가 붙으면 Windows 의 명령줄 한계(32,767자)를 넘을 수 있어 세 CLI 모두 표준 입력으로 준다.
+
+단계가 끝남. 아래 before 7~9 와 FEAT 1~3 의 항목은 제때 남기지 못하고 2026-12-27 23시쯤 함께 적었다.
+
+### 2026-12-27 22:58 before 7. 이슈 카테고리 확정
+
+`FEAT`. 라벨과 같다.
+
+### 2026-12-27 22:58 before 8. 과거 기록 확인
+
+읽은 기록: 0299(MySQL 인증), 0308(MongoDB 민감 필드), 0311 · 0312(공유 파일), 0359 · 0367(`.env` 차단).
+- 공유 폴더와 템플릿에 같은 경로가 있으면 만들지 않는다(0311, 0312) → 옮긴 `history-db.ts` 를 Mac 쪽에서 지운다.
+- 이름 짓기 호출도 채팅과 같은 막는 인자와 거른 환경변수로 부른다(0359, 0367).
+- MongoDB 의 민감 필드 제외는 Windows 쪽 코드를 남긴다(0308).
+
+### 2026-12-27 22:58 before 9. 플랜 작성
+
+1. 옛 Mac(전파의 기준), Windows, 지금 Mac 의 `server.ts` 를 세 방향으로 합친다 → Mac 에만 있는 줄을 15개 조합에서 훑는다
+2. `history-db.ts` 옮기기, 화면 두 벌, `package.json` · `tsconfig.json` · `install.bat` · `.gitignore` → Mac 앱 15개의 전후 `diff -r`
+3. `windows-history.test.mjs`: 흉내 CLI 와 흉내 DB 로 15개 조합 → 고치기 전에 실패
+4. README, 설치 안내, `windows-platform-spec.md`
+5. 진짜 LLM 과 화면으로 다섯 앱(claude-postgresql, codex-mysql, gemini-mongodb, codex-oracle, claude-mssql) → 완료 기준
+6. `run-cases.mjs` 다섯 앱 × 5번
+
+### 2026-12-27 22:58 FEAT 1. 테스트 먼저
+
+- `scripts/tests/windows-app.mjs`(흉내 CLI 와 DB, `windows-env-block.test.mjs` 에서 꺼냄)와 `scripts/tests/windows-history.test.mjs` 를 썼다.
+- `origin/main`(b3f28f5)의 템플릿에서 돌려 15개 모두 실패를 봤다: `/sessions` 가 없어 `Unexpected token '<', "<!DOCTYPE "`.
+- 순서가 바뀐 것: 템플릿을 먼저 고치고 테스트를 나중에 썼다. 고치기 전 코드의 실패는 따로 꺼낸 worktree 에서 봤다.
+- 뒤에 더한 두 가지는 고치기 전에 실패를 봤다: 점이 든 테이블 이름의 상세(15개 실패), 열려 있는 엑셀 파일(15개 실패, `500 !== 204`).
+
+### 2026-12-27 22:58 FEAT 2. 구현
+
+- 서버 15개, 화면 두 벌, `history-db.ts` 옮기기, 설정 파일과 문서. 플랜 1, 2, 4.
+- 진짜 앱에서 찾아 고친 것: MSSQL 의 테이블 이름(`SalesLT.Customer`)에 점이 있어 상세가 400 이었다. Windows 의 `server.ts` 만 고쳤다. Mac 의 같은 줄은 고치지 않았고 PR 확인에서 알린다.
+- Excel 처럼 다른 프로그램이 `data\exports` 의 파일을 열어 둔 채 Session 을 지우면 500 이 나고, 그대로 다시 켜면 서버가 꺼졌다(`EPERM`). `isFileInUse` 로 받아 넘긴다. `docs/windows-platform-spec.md` 16절.
+
+### 2026-12-27 23:40 FEAT 3. 실제 확인
+
+2026-12-27 에 진짜 스캐폴더로 만든 앱 다섯 개(claude-postgresql, codex-mysql, gemini-mongodb, codex-oracle, claude-mssql)에서 진짜 DB(조회만)와 진짜 LLM 으로 봤다. 화면은 창을 숨긴 Chrome 으로 조작했다.
+- gemini 앱의 `GEMINI_MODEL` 은 `gemini-4-hydrogen-low` 로 바꿨다. 템플릿의 기본값 `gemini-3.8-flash-medium` 은 이 PC 의 `agy models` 에 없어 스키마 생성이 실패했다. 이 변경 전에도 같다.
+- MSSQL 은 `mssql` 11 이 IP 주소로 접속하지 못해(`ERR_INVALID_ARG_VALUE`, Node 26) `localhost` 의 중계로 접속했다. 이 변경 전에도 같다.
+- 다섯 앱 모두 성공: 질문, 이름 짓기, 후속 질문, 새로고침 뒤 복원, 엑셀 받기와 다시 받기, 없는 개념 되묻기, 지난 Session 에서 입력하면 새 Session 과 토스트, 정의를 따른 값(DB 에서 따로 센 값과 같음)과 배지, 테이블 상세, Session 과 폴더 삭제.
+- 복원에서 다른 것 하나: 질문할 때의 첫 줄 "준비 중..."은 새로고침 뒤에 없다. 화면이 스스로 그리는 줄이라 저장되지 않으며 Mac 도 같은 코드다.
+- LLM 에 간 글(인자, 시스템 프롬프트 파일, 표준 입력)을 앱마다 7번 모두 받아 봤다. DB 주소, 비밀번호, 결과 행의 8자 이상인 글자 값이 없었다. codex-mysql 에서 실패로 나온 한 줄은 환경변수 이름 `DB_ALLOW_PUBLIC_KEY_RETRIEVAL`(값은 true) 때문이었고 이 변경 전에도 넘어갔다.
+- 가짜 `.env` 로 본 차단: agy 는 파일 읽기 2번과 `@경로` 1번, claude 는 `@.env` 와 `@절대 경로` 각 1번 모두 값이 나오지 않았다. 막지 않은 대조에서는 모두 값이 나왔다. codex 는 전에도 표준 입력을 썼으므로 다시 보지 않았다.
+- `run-cases.mjs` 를 다섯 앱에서 돌렸다. 직접 쿼리는 모두 통과. 자연어는 5번씩 310번 가운데 claude-postgresql 의 `TC-04` 만 5번 모두 틀렸다.
+- `TC-04` 를 10번씩 견줬다: 고치기 전 앱 1번 틀림, 고친 앱 8번 틀림. 나빠졌다. LLM 이 만든 `index.md` 와 `table-mapping.md` 에 `inventory` 가 빠졌고(`tables/inventory.md` 는 있음), 목록에 없으면 되물으라는 새 안내 때문에 있는 테이블을 없다고 되물었다.
+- 고침: 서버가 `tables/`(`collections/`)에 문서가 있는데 목록에서 빠진 이름을 채운다(`missingTables`, `missingCollections`). 테스트는 고치기 전에 15개 실패를 봤다. 고친 뒤 `TC-04` 는 10번 모두 맞았다. 다른 네 앱은 빠진 이름이 없어 LLM 이 받는 글이 그대로다.
+- 약속을 어긴 것: 되풀이 시험을 처음 띄웠을 때 프로세스가 14개(그중 `conhost` 4개)였다. 멈추고 7개로 줄여 다시 돌렸다.

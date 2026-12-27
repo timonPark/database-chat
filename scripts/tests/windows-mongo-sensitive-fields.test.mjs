@@ -56,7 +56,7 @@ exports.DBRef = DBRef;
 exports.Code = Code;
 exports.MongoClient = class { async connect() { return this; } async close() {} db() { return { collection }; } };
 `;
-// 세 CLI 의 답하는 방법을 모두 흉내 낸다. 프롬프트는 claude 는 파일로, codex 는 표준 입력으로, agy 는 인자로 받는다.
+// 세 CLI 의 답하는 방법을 모두 흉내 낸다. 시스템 프롬프트는 claude 는 파일로, codex 와 agy 는 표준 입력으로 받는다.
 const FAKE_CLI = `const fs = require('node:fs');
 const args = process.argv.slice(2);
 const valueOf = (option) => args[args.indexOf(option) + 1];
@@ -69,6 +69,7 @@ if (args.includes('--system-prompt-file')) {
   prompt = fs.readFileSync(0, 'utf8');
   fs.writeFileSync(valueOf('--output-last-message'), answer);
 } else {
+  prompt = fs.readFileSync(0, 'utf8');
   console.log(JSON.stringify({ event: 'result', result: { status: 'SUCCESS', response: answer } }));
 }
 fs.writeFileSync(process.env.FAKE_CLI_LOG, prompt);

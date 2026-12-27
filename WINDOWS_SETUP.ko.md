@@ -9,7 +9,7 @@
 | 항목 | 조건 |
 |------|------|
 | Windows | Windows 11. Windows 10 에서는 확인하지 않았습니다 |
-| Node.js | 20.19 이상. 18 에서는 MongoDB 프로젝트의 서버가 뜨지 않습니다 |
+| Node.js | 22.13 이상. 채팅 기록을 Node 에 들어 있는 SQLite 로 저장합니다 |
 | 터미널 | PowerShell 또는 명령 프롬프트(cmd) |
 | LLM CLI | Claude, Codex, Antigravity(`agy`) 중 하나 |
 | Docker Desktop | DB 를 Docker 로 띄울 때만. 이 방식은 Windows 에서 확인하지 않았습니다 |
@@ -126,8 +126,8 @@ icacls .env /inheritance:r /grant:r "${env:USERNAME}:F"
 
 `icacls .env` 로 본인만 나오는지 봅니다. `chmod` 는 Windows 에서 이 권한을 바꾸지 않습니다.
 
-### 서버가 뜨다가 `webidl-conversions` 의 TypeError 로 끝남
-MongoDB 프로젝트를 Node.js 18 로 실행하면 생깁니다. Node.js 를 20.19 이상으로 올리세요.
+### 서버가 `No such built-in module: node:sqlite` 로 끝남
+Node.js 가 22.13 보다 낮으면 생깁니다. Node.js 를 22.13 이상으로 올리세요.
 
 ### `npm run seed` 가 실패함
 Windows 에서는 아직 동작하지 않습니다([#70](https://github.com/timonPark/database-chat/issues/70)).

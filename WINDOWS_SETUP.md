@@ -9,7 +9,7 @@ If this is your first time, start with ["Getting started on Windows" in the READ
 | Item | Requirement |
 |------|------|
 | Windows | Windows 11. Windows 10 has not been checked |
-| Node.js | 20.19 or later. On 18, the server of a MongoDB project does not start |
+| Node.js | 22.13 or later. Chat history is stored with the SQLite built into Node |
 | Terminal | PowerShell or Command Prompt (cmd) |
 | LLM CLI | One of Claude, Codex, or Antigravity (`agy`) |
 | Docker Desktop | Only if you run the DB in Docker. That mode has not been checked on Windows |
@@ -126,8 +126,8 @@ icacls .env /inheritance:r /grant:r "${env:USERNAME}:F"
 
 Run `icacls .env` to check that only your account is listed. `chmod` does not change these permissions on Windows.
 
-### The server stops at startup with a TypeError from `webidl-conversions`
-This happens when a MongoDB project runs on Node.js 18. Upgrade Node.js to 20.19 or later.
+### The server stops with `No such built-in module: node:sqlite`
+This happens when Node.js is older than 22.13. Upgrade Node.js to 22.13 or later.
 
 ### `npm run seed` fails
 It does not work on Windows yet ([#70](https://github.com/timonPark/database-chat/issues/70)).

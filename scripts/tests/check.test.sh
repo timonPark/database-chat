@@ -147,7 +147,7 @@ test_overlapping_file_fails() {
   mkdir -p templates/mac/claude-mysql/scripts
   echo 'export {};' >templates/mac/claude-mysql/scripts/history-db.ts
   # Windows 에서는 경로가 scripts\history-db.ts 로 나온다
-  expect fail "history-db.ts (templates/shared/mac/common, templates/mac/claude-mysql)" templates
+  expect fail "history-db.ts (templates/shared/all/common, templates/mac/claude-mysql)" templates
 }
 
 test_error_outside_tsconfig_fails() {

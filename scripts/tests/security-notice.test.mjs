@@ -1,0 +1,29 @@
+// 프로젝트를 만든 뒤 보이는 보안 안내가 LLM 마다 실제로 하는 것만 말하는지 본다.
+// 돌리기 (저장소 루트에서, npm ci 뒤): node --import tsx --test scripts/tests/security-notice.test.mjs
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import { test } from 'node:test';
+import { securityNotice } from '../../src/security-notice.ts';
+
+const notice = (provider) => securityNotice(provider).join('\n');
+
+for (const provider of ['claude', 'gemini', 'codex']) {
+  test(`${provider}: .env 는 사용자가 관리한다고 알리고 README 의 보안 절을 가리킨다`, () => {
+    assert.match(notice(provider), /\.env 는 사용자가 직접 관리합니다/);
+    assert.match(notice(provider), /README\.ko\.md#보안/);
+    // 파일 권한은 LLM 을 막지 못하고, Windows 와 직접 만든 .env 에는 적용하지도 않는다
+    assert.doesNotMatch(notice(provider), /0600|3중/);
+  });
+}
+
+test('codex 와 gemini 는 읽거나 쓸 수 없다고, claude 는 schema 와 MongoDB 의 erd 에서 다 막지 못한다고 알린다', () => {
+  for (const provider of ['codex', 'gemini']) assert.match(notice(provider), /LLM 은 \.env 를 읽거나 쓸 수 없습니다/);
+  assert.match(notice('claude'), /schema.*MongoDB 의.*erd.*다 막지 못합니다/);
+  assert.match(notice('claude'), /@파일.*LLM 에 전달됩니다/);
+  // 사용자의 Claude 설정이 Bash 를 허용하면 채팅에서도 .env 를 고칠 수 있다
+  assert.doesNotMatch(notice('claude'), /쓸 수 없습니다/);
+});
+
+test('안내가 가리키는 절이 README 에 있다', () => {
+  assert.match(fs.readFileSync(new URL('../../README.ko.md', import.meta.url), 'utf8'), /^## 보안$/m);
+});

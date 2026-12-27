@@ -29,7 +29,7 @@ User natural-language input
   Results shown in the HTML chat UI
 ```
 
-In chat, the LLM only writes the query; the server runs it. The LLM uses no tools or commands and outputs a single piece of JSON text containing the query. The server reads that text, queries the database, and sends the results straight to the browser. DB credentials and the returned rows are never passed to the LLM, and the connection pool is server-managed.
+In chat, the LLM only writes the query; the server runs it. The LLM uses no tools or commands and outputs a single piece of JSON text containing the query. The server reads that text, queries the database, and sends the results straight to the browser. DB credentials and the returned rows are never passed to the LLM (for the exceptions with Claude, see the limits in [Security](#security)), and the connection pool is server-managed.
 
 ---
 
@@ -306,6 +306,45 @@ my-app/
 
 ---
 
+## Security
+
+`.env` holds your DB connection details. **You create and edit `.env` yourself.** Do not ask an LLM to read or change it.
+
+The generated project does not put the DB host, user, or password in the text it sends to the LLM. It does include the database name and schema, which the LLM needs to write queries. When it calls the LLM, it does not pass the connection details read from `.env` as environment variables either.
+
+### How the LLM is kept from reading or writing `.env`
+
+| LLM | Chat | `npm run schema`, and `npm run erd` for MongoDB |
+|---|---|---|
+| **Claude** | The LLM gets a single turn, so even if a tool reads a file, the content never goes back to the LLM. The deny rules in `.claude/settings.local.json` also apply | ⚠️ Only the deny rules apply, and they **do not block everything** (see below) |
+| **Codex** | The shell and other tools are turned off, and it runs in an empty folder without `.env` | Tools are turned off as in chat. The script saves the files, not the LLM |
+| **Gemini** | File, command, web, and MCP tools are all denied, and it runs in an empty folder without `.env` | Tools are denied as in chat. The script saves the files, not the LLM |
+
+`npm run erd` for SQL databases does not call the LLM.
+
+### Limits
+
+- **`npm run schema`, and `npm run erd` for MongoDB, with Claude**: Claude saves the files through the shell, so the shell stays on. Commands such as `cat .env` are denied, but commands that do not name `.env`, such as `grep -r`, and programs such as `node` can still read it. `node` can also change it. The deny rules do not cover the other files that hold passwords (for example `docker/docker-compose.yml`, `scripts/seed.sh` if you chose sample data, and `.credentials` for MySQL). The scripts never ask for this, but nothing prevents it.
+- **`@file` in Claude chat**: if a question contains something like `@docker/docker-compose.yml`, Claude Code attaches the content of that file and sends it to the LLM. The deny rules block `@.env`, but not the other files above that hold passwords.
+- **Claude user settings**: if you allow `Bash` in `~/.claude/settings.json`, the LLM can change `.env` or copy it to another file from chat too. These three points about Claude were confirmed on 2026-12-27 with Windows 11 and Claude Code 2.1.356. The Mac settings are the same but were not run.
+- **CLIs you run yourself**: the measures above are for when the project calls the LLM. If you run `claude`, `codex`, or `agy` yourself in the project folder, it can read `.env`. The deny rules apply to `claude`, but as described above they do not block everything.
+- **Projects created earlier**: blocking the Codex and Gemini tools was added on 2026-12-26. Projects created before that must be created again to be protected.
+- **CLI versions**: confirmed with Codex 0.178.0-alpha.5 (Mac) and 0.180.0 (Windows), and with Gemini's `agy` 1.6.4. Older versions that do not know the blocking options refuse to run. Update them with `codex update` or `agy update`. Whether the browser tools of `agy` are blocked was not confirmed.
+- **Codex user settings**: `~/.codex/config.toml` is not read, so proxy and model provider settings in it do not apply. Your login still works.
+
+It is safer to use a DB account that only has read permission.
+
+### Other accounts on the same PC
+
+File permissions only keep **other accounts** on the same PC from reading `.env`. The LLM CLI runs under your own account, so file permissions do not block it.
+
+- **macOS, Linux**: if you choose automatic setup when creating the project, `.env` is readable and writable only by you (`0600`). If you did not choose automatic setup, run `chmod 600 .env` after creating the file.
+- **Windows**: permissions are not changed. Depending on the folder, other accounts can read and change the `.env` of a project created outside your user folder (`C:\Users\<user>`). See the [Windows setup guide](./WINDOWS_SETUP.md#keeping-other-accounts-from-reading-env).
+
+The permissions of other files that hold passwords, such as `docker/docker-compose.yml`, are not changed.
+
+---
+
 ## Collection info configuration
 
 These files tell the LLM which collections (tables) to look for and by what keywords.
@@ -316,7 +355,7 @@ These files tell the LLM which collections (tables) to look for and by what keyw
 npm run schema
 ```
 
-Connects to the DB, extracts the collection list, row counts, and fields, and lets the LLM produce `index.md` and `collection-mapping.md`. DB credentials are never exposed to the LLM.
+Connects to the DB, extracts the collection list, row counts, and fields, and lets the LLM produce `index.md` and `collection-mapping.md`. The script does not send DB credentials to the LLM. See [Security](#security) for how the LLM is kept from reading `.env` directly, and the limits.
 
 ### Manual editing
 
@@ -409,7 +448,7 @@ Run the claude CLI as a subprocess from the server.
 \`\`\`javascript
 spawn('claude', [
   '-p', userMessage,
-  '--allowedTools', '__none__',   // allow only a non-existent tool name = block all tools
+  '--allowedTools', '__none__',   // no tool is pre-approved
   '--system-prompt', systemPrompt,
   '--output-format', 'stream-json',
   '--verbose',

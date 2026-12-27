@@ -355,6 +355,30 @@ Git Bash 에서 `npm run build` 뒤 빈 폴더로 가서 `: | node <저장소>/d
 
 ---
 
+## 14. chmod 600 은 Windows 의 파일 권한(ACL)을 바꾸지 않는다
+
+### 특성
+2026-12-27 에 Windows 11(빌드 26300), Node.js 26.15.0 에서 가짜 `.env` 로 확인했다(#221).
+- Node 의 `chmodSync(파일, 0o600)` 은 오류 없이 끝나지만 `icacls` 의 출력이 그대로이고, `statSync` 의 mode 는 666 이다. `0o400` 을 주면 444 가 된다. 쓰기 가능 여부만 바뀌고, 누가 읽는지는 바뀌지 않는다.
+- 새 파일의 권한은 폴더에서 물려받는다. 사용자 폴더(`C:\Users\<사용자>`) 아래에서는 SYSTEM, Administrators, 본인만 접근한다. `C:\Project` 아래에서는 `BUILTIN\Users` 가 읽고 `Authenticated Users` 가 고칠 수 있다.
+- `icacls .env /inheritance:r /grant:r "${env:USERNAME}:F"` 를 주면 본인만 남고, 본인은 그대로 읽고 쓴다.
+
+### 영향
+사용자 폴더 밖에 만든 프로젝트의 `.env` 는 같은 PC 의 다른 계정이 읽고 고칠 수 있다. LLM 차단과는 관계가 없다. LLM CLI 는 사용자와 같은 계정으로 돌아 `chmod 600` 도 ACL 도 막지 못한다. LLM 을 막는 것은 §4 와 §13 이다.
+
+### 규칙
+- Windows 의 `.env` 를 `chmod` 로 보호했다고 문서나 화면에 적지 않는다.
+- 스캐폴더는 Windows 에서 권한을 바꾸지 않는다. 사용자에게는 프로젝트를 사용자 폴더 안에 만들거나 위 `icacls` 명령을 쓰라고 안내한다.
+- 스캐폴더가 ACL 을 직접 좁히게 할지는 정하지 않았다.
+
+### 레퍼런스 구현
+`WINDOWS_SETUP.ko.md` 6절의 "다른 계정이 `.env` 를 읽지 못하게 하기". `src/index.ts` 의 `chmodSync(envPath, 0o600)` 은 Windows 가 아닐 때만 돈다.
+
+### 검증 방법
+사용자 폴더 밖에 가짜 `.env` 를 만들고 `icacls` 로 앞뒤를 견준다. 진짜 `.env` 와 폴더의 권한은 바꾸지 않는다.
+
+---
+
 ## 부록: 추가 규칙 검토 시 체크리스트
 
 새 Windows 특성을 발견하면 아래 형식으로 이 문서에 추가:

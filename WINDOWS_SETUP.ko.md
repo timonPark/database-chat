@@ -114,6 +114,18 @@ npm.cmd uninstall -g create-database-chat
 ### LLM 이 로그인 오류를 냄
 서버를 실행하는 Windows 계정에서 로그인했는지 확인하고, 3절의 로그인 명령을 다시 실행합니다.
 
+### "`.env` 를 읽지 못하게 막는 옵션을 모릅니다" 오류
+Codex 나 Antigravity CLI 가 옛 버전이라 실행하지 않은 것입니다. `codex update` 나 `agy update` 로 업데이트하세요. 왜 막는지는 [README 의 "보안"](./README.ko.md#보안)에 있습니다.
+
+### 다른 계정이 `.env` 를 읽지 못하게 하기
+`C:\Project` 처럼 사용자 폴더 밖에 만든 프로젝트의 `.env` 는 같은 PC 의 다른 계정이 읽고 고칠 수 있습니다. 혼자 쓰는 PC 가 아니면 사용자 폴더 안에 프로젝트를 만들거나, 프로젝트 폴더의 PowerShell 에서 본인만 남깁니다.
+
+```powershell
+icacls .env /inheritance:r /grant:r "${env:USERNAME}:F"
+```
+
+`icacls .env` 로 본인만 나오는지 봅니다. `chmod` 는 Windows 에서 이 권한을 바꾸지 않습니다.
+
 ### 서버가 뜨다가 `webidl-conversions` 의 TypeError 로 끝남
 MongoDB 프로젝트를 Node.js 18 로 실행하면 생깁니다. Node.js 를 20.19 이상으로 올리세요.
 

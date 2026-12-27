@@ -249,10 +249,10 @@ describe('.env 를 막는 인자', { skip: SKIP }, () => {
 
   test('claude-mysql: 답에서 빠지거나 쓸 수 없는 파일만 알리고, 나뉘어 온 답은 이어서 쓴다', async () => {
     const project = await createProject('claude-mysql', 'partial');
-    const names = ['fenced', 'a/b', 'unfinished', 'orders', 'absent'];
+    const names = ['fenced', 'a/b', 'x:y', 'unfinished', 'orders', 'absent'];
     fs.writeFileSync(path.join(project, 'scripts/extract-schema.ts'), `console.log(${JSON.stringify(names.map((name) => `[TABLE] ${name} | 1건`).join('\n'))});\n`);
     // 이어지는 조각은 끊긴 줄을 처음부터 다시 쓰거나(- 1번) 끊긴 곳부터 쓴다(rders)
-    const answer = ['<<<FILE tables/fenced.md>>>', '```markdown', '# fenced', '- 1<<<CUT>>>- 1번', '```', '<<<END_FILE>>>', '<<<FILE tables/a/b.md>>>', '# a/b', '<<<END_FILE>>>',
+    const answer = ['<<<FILE tables/fenced.md>>>', '```markdown', '# fenced', '- 1<<<CUT>>>- 1번', '```', '<<<END_FILE>>>', '<<<FILE tables/a/b.md>>>', '# a/b', '<<<END_FILE>>>', '<<<FILE tables/x:y.md>>>', '# x:y', '<<<END_FILE>>>',
       '<<<FILE tables/unfinished.md>>>', '# unfinished', '<<<FILE tables/orders.md>>>', '# o<<<CUT>>>rders', '<<<END_FILE>>>', '<<<FILE index.md>>>', '# index', '<<<END_FILE>>>',
       '<<<FILE table-mapping.md>>>', '# mapping', '<<<END_FILE>>>'].join('\n');
     const { code, output } = await runScript('claude-mysql', project, 'generate-schema.ts', { answer });
@@ -260,8 +260,46 @@ describe('.env 를 막는 인자', { skip: SKIP }, () => {
     assert.deepEqual(fs.readdirSync(path.join(project, 'tables')).filter((name) => name.endsWith('.md')), ['fenced.md', 'orders.md']);
     assert.equal(fs.readFileSync(path.join(project, 'tables/fenced.md'), 'utf8'), '# fenced\n- 1번\n');
     assert.equal(fs.readFileSync(path.join(project, 'tables/orders.md'), 'utf8'), '# orders\n');
-    assert.match(output, /\[2\/5\] orders 완료/);
-    for (const name of ['a/b', 'unfinished', 'absent']) assert.ok(output.includes(`⚠ tables/${name}.md 가 생성되지 않았습니다`), output);
+    assert.match(output, /\[2\/6\] orders 완료/);
+    for (const name of ['a/b', 'x:y', 'unfinished', 'absent']) assert.ok(output.includes(`⚠ tables/${name}.md 가 생성되지 않았습니다`), output);
+  });
+
+  // 답이 끊긴 뒤 이어지는 조각의 모양. expected 가 없으면 앞부분을 잃은 문서를 쓰지 않고 알려야 한다
+  const head = '<<<FILE tables/users.md>>>\n# users\n| a | x |';
+  const whole = '# users\n| a | x |\n| b | y |\n';
+  for (const [shape, answer, expected] of [
+    ['그 파일을 처음부터 다시 쓴다', `${head}\n| b<<<CUT>>><<<FILE tables/users.md>>>\n# users\n| a | z |\n| b | y |`, whole.replace('x', 'z')],
+    ['앞 줄부터 다시 쓴다', `${head}\n| b<<<CUT>>>| a | x |\n| b | y |`, whole],
+    ['줄이 끝난 곳에서 다음 줄을 쓴다', `${head}<<<CUT>>>| b | y |`, whole],
+    ['시작 표시를 다시 쓰고 나머지만 쓴다', `${head}\n<<<CUT>>><<<FILE tables/users.md>>>\n| b | y |`, undefined],
+  ]) {
+    test(`claude-mysql: 끊긴 답의 뒤 조각이 ${shape}`, async () => {
+      const project = await createProject('claude-mysql', `cut-${shape}`);
+      const file = path.join(project, 'tables/users.md');
+      const { output } = await runScript('claude-mysql', project, 'generate-schema.ts', { answer: `${answer}\n<<<END_FILE>>>` });
+      assert.equal(fs.existsSync(file) ? fs.readFileSync(file, 'utf8') : undefined, expected);
+      assert.equal(output.includes('⚠ tables/users.md 가 생성되지 않았습니다'), !expected, output);
+    });
+  }
+
+  test('claude-mongodb: 답에 없는 인덱스 파일은 skeleton 으로 남기고 알린다', async () => {
+    const project = await createProject('claude-mongodb', 'index-partial');
+    fs.writeFileSync(path.join(project, 'collections/users.md'), '# users\n');
+    const { code, output } = await runScript('claude-mongodb', project, 'generate-index.ts', { answer: '<<<FILE index.md>>>\n# index\n<<<END_FILE>>>' });
+    assert.equal(code, 0, output);
+    assert.equal(fs.readFileSync(path.join(project, 'index.md'), 'utf8'), '# index\n');
+    assert.match(output, /경고: collection-mapping\.md 가 갱신되지 않아 skeleton 상태입니다/);
+    assert.match(fs.readFileSync(path.join(project, 'collection-mapping.md'), 'utf8'), /users/);
+  });
+
+  test('claude-mongodb: 답에 erd.mmd 가 없으면 있던 파일을 두고 실패로 끝난다', async () => {
+    const project = await createProject('claude-mongodb', 'erd-missing');
+    fs.writeFileSync(path.join(project, 'collections/users.md'), '# users\n');
+    fs.writeFileSync(path.join(project, 'erd.mmd'), 'erDiagram\n  OLD\n');
+    const { code, output } = await runScript('claude-mongodb', project, 'generate-erd.ts', { answer: '만들 수 없습니다.' });
+    assert.equal(code, 1, output);
+    assert.match(output, /erd\.mmd 는 변경하지 않았습니다/);
+    assert.equal(fs.readFileSync(path.join(project, 'erd.mmd'), 'utf8'), 'erDiagram\n  OLD\n');
   });
 
   test('claude-mysql: 마지막 단계의 답에 파일이 빠지면 한 번만 다시 하고 실패로 끝난다', async () => {

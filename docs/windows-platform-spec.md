@@ -376,6 +376,25 @@ Git Bash 에서 `npm run build` 뒤 빈 폴더로 가서 `: | node <저장소>/d
 
 ---
 
+## 15. 파일 이름의 `:` 는 오류 없이 숨은 스트림에 써진다
+
+### 특성
+`fs.writeFileSync('tables/a:b.md', ...)` 는 오류를 내지 않는다. NTFS 는 `a` 라는 0바이트 파일을 만들고 내용을 그 파일의 대체 스트림 `b.md` 에 쓴다. `existsSync('tables/a:b.md')` 도 true 다. `/` 와 `?` 는 오류가 난다. 2026-12-27 에 Windows 11 에서 확인했다(#367).
+
+### 영향
+이름에 `:` 가 있는 테이블(MongoDB 컬렉션 이름에 쓸 수 있다)의 문서가 폴더 목록에 없는데 "완료"로 나온다.
+
+### 규칙 (Windows 템플릿 필수)
+테이블이나 컬렉션 이름으로 파일을 쓸 때 `:` 가 있으면 쓰지 않고 알린다.
+
+### 레퍼런스 구현
+`templates/shared/windows/claude/scripts/run-claude.ts` 의 `writeAnswer`
+
+### 검증 방법
+`node --test scripts/tests/windows-env-block.test.mjs` 의 "답에서 빠지거나 쓸 수 없는 파일만 알리고" (claude-mysql, 이름 `x:y`)
+
+---
+
 ## 부록: 추가 규칙 검토 시 체크리스트
 
 새 Windows 특성을 발견하면 아래 형식으로 이 문서에 추가:

@@ -176,3 +176,30 @@ MongoDB 의 TC-03 "사용자 목록 보여줘"만 5번씩 더 돌렸다: 고치�
 | `windows-mysql-auth.test.mjs` | 돌지 않음. `MYSQL_HOME`(MySQL 의 zip 을 푼 폴더)이 없다. DB 접속 코드는 이번에 바꾸지 않았다 |
 
 `~/.claude/settings.json` 의 SHA-256 은 시작 전과 같다: 16b3a8b9b7c3a14f13af27eca32d1edd6fc115c4ac632b53f773cb1183b29658
+
+### 2026-12-27 21:51 after 1. 독립 검토
+
+커밋 0ec3adc5844697cdb055a38172e51d95254b016b 를 이 작업의 대화를 모르는 새 서브에이전트가 읽었다. 모델 Claude Opus 5.6, 6분 7초. 지적 5건: 높음 0, 중간 1, 낮음 4. LLM 이 도구로 `.env` 를 읽거나 고칠 길은 코드에서 찾지 못했다고 했다. 진짜 CLI 의 유출 시험, 진짜 DB, run-cases, 콘솔 창은 다시 하지 않았다고 적었다.
+
+### 2026-12-27 21:51 after 1. 리뷰 검증과 반영
+
+| 지적한 도구 | 곳 | 내용 | 판정 | 확인한 것 / 부적합 이유 |
+|---|---|---|---|---|
+| Claude | `run-claude.ts` `writeAnswer` | 이름에 `:` 가 있는 테이블이 오류 없이 숨은 스트림에 써지고 "완료"로 나온다 | 적합, 반영 | `tables/a:b.md` 에 쓰니 0바이트 `a` 만 생기고 `existsSync` 는 true. 이제 쓰지 않고 알린다. 테스트가 고치기 전 실패하는 것을 봤다. `docs/windows-platform-spec.md` 15절에 적었다 |
+| Claude | `run-claude.ts` `answerOf`, `contentOf` | 끊긴 답이 이어지는 모양 셋에서 내용이 빠지거나 깨지는데 "완료"로 나온다 | 적합, 반영 | 겹치는 줄은 버리고, 표의 줄이 끝난 곳이면 줄을 바꿔 잇는다. 시작 표시만 다시 쓰고 나머지를 이으면 쓰지 않고 알린다. 테스트 셋이 고치기 전 실패하는 것을 봤다 |
+| Claude | `windows-env-block.test.mjs` | 뒤 조각이 파일을 처음부터 다시 쓰는 모양의 테스트가 없다 | 적합, 반영 | 테스트를 더했다. `lastIndexOf` 를 `indexOf` 로 바꾸면 "그 파일을 처음부터 다시 쓴다"가 실패한다 |
+| Claude | `generate-index.ts`, `generate-erd.ts` | 답에 파일이 없을 때의 갈래에 테스트가 없다 | 적합, 반영 | 테스트 둘을 더했다. 조건을 `if (false)` 로 바꾸면 "답에 없는 인덱스 파일은…"과 "답에 erd.mmd 가 없으면…"이 각각 실패한다 |
+| Claude | `run-claude.ts` `writeAnswer` | 대소문자만 다른 테이블이 한 파일에 덮어쓰인다 | 사실, 범위 밖 | 고치기 전 LLM 이 쓰던 파일 이름도 같아 이번에 나빠진 것이 아니다. PR 확인에서 알린다 |
+
+`:` 는 codex 의 `run-codex.ts` 에도 같은 문제가 있다(코드로만 봤다). 범위 밖이라 고치지 않았다. PR 확인에서 알린다. gemini 는 이름의 특수한 글자를 바꿔 쓴다.
+
+반영한 뒤 다시 돌린 것
+
+- `windows-env-block.test.mjs`: claude 32, codex 와 gemini 55 통과. 실패 0, 건너뜀 0
+- `line-endings` 3, `compose-template` 10, `find-cli` 62, `security-notice` 7, `windows-readme` 17, `windows-bat` 105 통과. 실패 0, 건너뜀 0
+- `scripts/check.sh` 통과, `scripts/check.sh templates` exit 0 (Windows Claude 5개)
+- 진짜 CLI, 출력 한도 1800 으로 claude-postgresql `schema`: 답 셋이 모두 두 조각으로 끊겼고, 15개 파일의 컬럼 줄 수가 한도 없이 만든 것과 모두 같았다. 재시도 없이 끝났다
+- 진짜 CLI 로 claude-mongodb `erd`: exit 0, `erd.mmd` 저장
+- 유출 시험, run-cases, 콘솔 창은 다시 하지 않았다. 반영한 것은 답을 받은 뒤 파일로 쓰는 부분뿐이고 CLI 에 넘기는 인자와 채팅은 그대로다
+
+실수: 테스트가 실패할 수 있는지 보려고 `run-claude.ts` 를 잠시 망가뜨리는 동안, 동시에 돌린 다른 명령이 그 파일을 시험 앱에 복사했다. 진짜 CLI 의 첫 회차에서 멀쩡한 답을 버리고 재시도해서 알았다. 되돌린 파일로 다시 돌린 결과만 위에 적었다.

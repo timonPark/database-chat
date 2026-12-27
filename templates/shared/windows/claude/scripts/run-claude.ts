@@ -36,11 +36,13 @@ function textsOf(line: string): string[] {
 }
 
 // 답이 출력 한도를 넘으면 Claude Code 가 이어서 답하게 하고, result 이벤트에는 마지막 조각만 남긴다. 그래서 조각을 모두 잇는다.
-// 이어지는 조각이 끊긴 줄을 처음부터 다시 쓰면 앞 조각의 끊긴 줄은 버린다.
+// 이어지는 조각이 앞의 줄부터 다시 쓰면 겹치는 줄은 앞 조각에서 버린다. 표의 한 줄이 끝난 곳에서 끊겼으면 줄을 바꿔 잇는다.
 function answerOf(stream: string): string {
   return stream.split('\n').flatMap(textsOf).reduce((answer, text) => {
-    const cutLine = answer.slice(answer.lastIndexOf('\n') + 1);
-    return text.startsWith(cutLine) ? answer.slice(0, answer.length - cutLine.length) + text : answer + text;
+    const lineStarts = [0, ...[...answer.matchAll(/\n/g)].map((newline) => newline.index + 1)];
+    const repeated = lineStarts.find((start) => text.startsWith(answer.slice(start)));
+    if (repeated !== undefined) return answer.slice(0, repeated) + text;
+    return answer + (answer.endsWith('|') && text.startsWith('|') ? '\n' : '') + text;
   }, '');
 }
 
@@ -52,6 +54,8 @@ function contentOf(answer: string, file: string): string | undefined {
   if (start === -1 || end === -1) return undefined;
   const text = answer.slice(start + begin.length, end).trim();
   if (text.includes('<<<FILE ')) return undefined; // 끝 표시가 빠져 다음 파일까지 들어왔다
+  const firstLine = answer.slice(answer.indexOf(begin) + begin.length).trim().split(/\n|<<</)[0];
+  if (!text.startsWith(firstLine)) return undefined; // 시작 표시만 다시 쓰고 나머지를 이어 써서 앞부분이 없다
   return text.replace(/^```(?:markdown|md|mermaid)?\r?\n([\s\S]*)\n```$/, '$1').trim() || undefined;
 }
 
@@ -80,6 +84,7 @@ function writeAnswer(answer: string, file: string): boolean {
   const content = contentOf(answer, file);
   if (!content) return false;
   try {
+    if (file.includes(':')) throw new Error('Windows 의 파일 이름에는 : 를 쓸 수 없습니다'); // 오류 없이 다른 파일의 숨은 스트림에 써진다
     fs.writeFileSync(file, `${content}\n`, 'utf-8');
     return true;
   } catch (err) { // 이름에 / 나 ? 가 있어 Windows 의 파일 이름이 될 수 없는 테이블. 나머지는 계속 쓴다

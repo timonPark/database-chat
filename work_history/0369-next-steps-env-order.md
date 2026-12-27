@@ -7,7 +7,7 @@
 | 이슈 카테고리 | FIX |
 | 시작 시간 | 2026-12-27 21:09 |
 | 완료 시간 | |
-| PR | |
+| PR | https://github.com/timonPark/database-chat/pull/370 |
 
 ## 중단
 
@@ -125,3 +125,7 @@ Windows 11, Node v26.15.0 에서 돌렸다.
 
 **뒤에 바뀐 것의 두 번째 확인.** Claude Code 서브에이전트(claude-opus-5-6) 하나가 803fad7d409b2641728791726450a76320ce1935 뒤의 변경을 봤다. 지적 없음.
 문구를 바꾼 MySQL 의 Docker 만 고른 경우를 실제 CLI 로 다시 만들어(패키지 실제 설치) 화면에 "데이터베이스를 먼저 만들고 그 이름"이 schema 앞에 나오는 것을 봤다. 만든 프로젝트는 지웠다.
+
+### 2026-12-27 21:19 after 2. 커밋 · 푸시 · PR
+
+작업 브랜치를 푸시하고 PR 을 만들었다: https://github.com/timonPark/database-chat/pull/370 (라벨 `risk:low`. 근거: 위험 기준 가운데 파급 범위 하나, 15개 조합 모두의 완료 안내 문구).

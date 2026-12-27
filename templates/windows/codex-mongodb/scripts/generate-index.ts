@@ -22,6 +22,7 @@ import 'dotenv/config';
 import fs from 'fs';
 import path from 'path';
 import { writeFilesWithCodex } from './run-codex.js';
+import { fillMissingNames } from './fill-index.js';
 
 const COLLECTIONS_DIR: string = path.resolve('collections');
 const INDEX_FILE: string = path.resolve('index.md');
@@ -251,6 +252,8 @@ const stillSkeleton: string[] = [INDEX_FILE, MAPPING_FILE]
 if (stillSkeleton.length > 0) {
   console.error(`경고: ${stillSkeleton.join(', ')} 가 갱신되지 않아 skeleton 상태입니다. schema.bat 를 다시 실행하세요.`);
 }
+
+for (const file of [INDEX_FILE, MAPPING_FILE]) fillMissingNames(file, collections.map((c) => c.name));
 
 const indexSize: number = fs.statSync(INDEX_FILE).size;
 const mappingSize: number = fs.statSync(MAPPING_FILE).size;

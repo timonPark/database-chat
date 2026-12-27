@@ -16,18 +16,19 @@ Windows 에서만 나타나는 플랫폼 특성과 그에 맞춰 코드에 반�
 
 ## 0. Mac 템플릿 → Windows 템플릿 변환 델타 (요약)
 
-`templates/mac/claude-mongodb` 와 `templates/windows/claude-mongodb` 는 **같은 아키텍처** (LLM 은 쿼리 JSON 만 출력, 서버가 실행) 를 쓴다. OS 때문에 달라야 하는 것은 아래 6개 지점뿐. 단, Mac 에 먼저 들어간 기능 (채팅 세션 · Export #245, 비즈니스 정의 #279) 은 아직 Windows 에 전파되지 않아 실제 파일에는 그만큼의 차이가 더 있다. 다른 조합 (LLM · DB) 의 Windows 템플릿을 만들 때는 해당 Mac 템플릿에 이 6개 델타만 그대로 얹으면 된다. 두 OS 가 함께 쓰는 파일은 `templates/shared/all/`, Windows 만의 `find-cli.ts` 와 화면 두 벌 (`sql/public/index.html`, `mongodb/public/index.html`) 은 `templates/shared/windows/` 에 있어 만들 때 합쳐진다. 그래서 해당 Mac 템플릿 폴더 (`templates/mac/<llm>-<db>/`) 를 복사하고, 그 `server.ts` 가 쓰는 파일 가운데 `templates/shared/mac/` 에만 있는 것 (지금은 `common/scripts/history-db.ts`) 을 `scripts/` 에 더해 시작한다. 공유 폴더에 있는 파일을 템플릿에도 두면 프로젝트가 만들어지지 않는다.
+`templates/mac/claude-mongodb` 와 `templates/windows/claude-mongodb` 는 **같은 아키텍처** (LLM 은 쿼리 JSON 만 출력, 서버가 실행) 를 쓴다. OS 때문에 달라야 하는 것은 아래 7개 지점이다. 다른 조합 (LLM · DB) 의 Windows 템플릿을 만들 때는 해당 Mac 템플릿에 이 7개 델타만 그대로 얹으면 된다. 두 OS 가 함께 쓰는 파일은 `templates/shared/all/`, Windows 만의 `find-cli.ts` 와 화면 두 벌 (`sql/public/index.html`, `mongodb/public/index.html`) 은 `templates/shared/windows/` 에 있어 만들 때 합쳐진다. 그래서 해당 Mac 템플릿 폴더 (`templates/mac/<llm>-<db>/`) 를 복사해 시작한다. 공유 폴더에 있는 파일을 템플릿에도 두면 프로젝트가 만들어지지 않는다.
 
 | # | 항목 | Mac | Windows | 자세히 |
 |---|---|---|---|---|
 | 1 | 추가 import | — | `import os from 'os'` · `import { fileURLToPath } from 'url'` · `import crypto from 'crypto'` | §2 |
 | 2 | `__dirname` 파생 | `import.meta.dirname` 직접 사용 | `const __dirname = path.dirname(fileURLToPath(import.meta.url))` | §2 |
 | 3 | LLM CLI 실행 파일 해결 | `spawn('claude', ...)` 문자열 그대로 | `scripts/find-cli.ts` 의 `findCli()` 로 찾은 파일을 실행 | §1 |
-| 4 | 시스템 프롬프트 전달 | `--system-prompt <inline text>` | 임시파일 write + `--system-prompt-file <path>` + close 시 cleanup | §2 |
+| 4 | 프롬프트 전달 | 시스템 프롬프트와 질문 모두 인자 | 시스템 프롬프트는 임시파일 write + `--system-prompt-file <path>` + close 시 cleanup, 질문(최근 대화 포함)은 표준 입력 | §2 |
 | 5 | spawn 옵션 | 기본 (shell: false 가 default) | `{ shell: false, ... }` 명시 (인자 이스케이프 문제 방지 주석과 함께) | §1 |
 | 6 | 포트 점유 해제 | \`\`\`ts\nexecSync('lsof -ti :3111')\n  .split('\\n')\n  .forEach(pid => process.kill(Number(pid), 'SIGKILL'))\n\`\`\` | \`\`\`ts\nexecSync('netstat -ano -p tcp')\n  .split('\\n')\n  .filter(l => l.includes('LISTENING') && l.match(RegExp))\n  .forEach(pid => execSync('taskkill /PID pid /F'))\n\`\`\` | §3 |
+| 7 | 열려 있는 엑셀 파일 지우기 | — | `scripts/export-files.ts` 로 `EBUSY` · `EPERM` 을 받아 넘긴다 | §16 |
 
-> **추가 필수 파일**: 위 6개 델타 외에 Windows 템플릿은 아래 파일을 반드시 포함해야 한다.
+> **추가 필수 파일**: 위 7개 델타 외에 Windows 템플릿은 아래 파일을 반드시 포함해야 한다.
 >
 > | 파일 | 이유 | 자세히 |
 > |---|---|---|
@@ -44,7 +45,7 @@ Windows 에서만 나타나는 플랫폼 특성과 그에 맞춰 코드에 반�
 
 **절대 하지 말 것**:
 - Mac 템플릿 파일 안에 `if (process.platform === 'win32')` 분기를 넣지 말 것. 폴더/템플릿 단위로 분리 (부록 참조).
-- 위 6개 외의 로직 차이가 Windows 템플릿에서 발견되면, 그것은 Mac 이관이 누락됐거나 새로운 Windows 특성 발견을 의미. 확인 후 이 문서에 새 섹션 추가.
+- 위 7개와 아래 "검증 방법"에 적은 차이 외의 로직 차이가 Windows 템플릿에서 발견되면, 그것은 Mac 이관이 누락됐거나 새로운 Windows 특성 발견을 의미. 확인 후 이 문서에 새 섹션 추가.
 
 ### 검증 방법
 
@@ -52,7 +53,12 @@ Windows 에서만 나타나는 플랫폼 특성과 그에 맞춰 코드에 반�
 ```bash
 diff templates/mac/<llm>-<db>/server.ts templates/windows/<llm>-<db>/server.ts
 ```
-diff 결과가 위 표의 6개 지점과 아직 전파되지 않은 기능(#245, #279)에 국한되면 정상. 그 외 차이가 나오면 Mac 로직이 이관 안 됐거나 Windows 대응이 누락된 것.
+diff 결과가 위 표의 7개 지점과 아래의 알려진 차이에 국한되면 정상. 그 외 차이가 나오면 Mac 로직이 이관 안 됐거나 Windows 대응이 누락된 것.
+
+알려진 차이 (OS 와 관계없지만 Windows 에만 있다):
+- 엑셀로 넘기기 전에 `toExcelRows` 로 바꾼다. 객체는 그대로 두면 빈 칸이 되어 JSON 글자로, 날짜는 전부터 Windows 앱이 쓰던 UTC 글자(`2026-12-27T15:00:00.000Z`)로 바꾸고, 한 칸 한도(32,767자)를 넘는 글은 자르고 `…(잘림)` 을 붙인다 (#245)
+- `/meta/table/:name` 이 `SalesLT.Customer` 처럼 점이나 `$` 가 든 이름을 받는다 (#245)
+- MySQL claude · codex 의 `WITH` 허용, MySQL 의 연결 옵션, MongoDB 의 민감 필드 제외
 
 ---
 
@@ -95,13 +101,15 @@ CLI 를 띄우는 곳은 모두 `scripts/find-cli.ts` 의 `findCli('<이름>')` 
 
 ---
 
-## 2. 명령어 라인 길이 제한 — 시스템 프롬프트를 인자로 넘기지 말 것
+## 2. 명령어 라인 길이 제한 — 프롬프트를 인자로 넘기지 말 것
 
 ### 특성
 Windows 프로세스 커맨드라인은 `CreateProcessW` 기준 최대 32767 자, 셸을 거치면 훨씬 짧아진다 (`cmd.exe` 약 8191 자). 시스템 프롬프트에 DB 스키마 (수만 자) 를 담아 `-p` 인자로 넘기면 `ENAMETOOLONG` 발생.
 
 ### 규칙
 시스템 프롬프트는 임시 파일에 쓰고 `--system-prompt-file <path>` 로 넘긴다. 파일 경로는 `os.tmpdir() + crypto.randomUUID()` 로 충돌 방지, 자식 프로세스 종료 시 삭제.
+
+질문도 인자로 넘기지 않고 표준 입력으로 준다. 사용자가 붙여 넣은 긴 글과 최근 대화(#245)가 붙으면 질문만으로도 한계를 넘는다. claude 는 `-p` 뒤에 글을 비우고, codex 는 `-` 를 준다. agy 는 `-p ''` 와 `--input-format stream-json` 을 주고 JSON 한 줄(`agyStdinMessage`)로 넣는다. 2026-12-27 에 agy 1.6.4 에서 43,407 토큰의 입력이 받아들여졌다.
 
 레퍼런스 구현: `templates/windows/claude-mongodb/server.ts` 의 `cleanupSystemPromptFile` 처리.
 
@@ -392,6 +400,27 @@ Git Bash 에서 `npm run build` 뒤 빈 폴더로 가서 `: | node <저장소>/d
 
 ### 검증 방법
 `node --test scripts/tests/windows-env-block.test.mjs` 의 "답에서 빠지거나 쓸 수 없는 파일만 알리고" (claude-mysql, 이름 `x:y`)
+
+---
+
+## 16. 다른 프로그램이 열어 둔 파일은 지워지지 않는다
+
+### 특성
+Excel 처럼 파일을 열어 둔 프로그램이 있으면 `rmSync` 가 `EPERM` 이나 `EBUSY` 로 실패한다. `force: true` 를 줘도 같다. Mac 은 열린 파일도 지운다. 2026-12-27 에 Windows 11(빌드 26300), Node.js 26.15.0 에서 확인했다(#245).
+
+### 영향
+`data\exports` 의 엑셀 파일을 연 채 Session 을 지우면 기록은 지워졌는데 화면에는 "삭제 실패"가 나왔다. 그대로 서버를 다시 켜면 시작 때의 정리(`cleanupOrphans`)가 같은 오류를 내 서버가 꺼졌다.
+
+### 규칙 (Windows 템플릿 필수)
+- Session 과 엑셀 기록을 지우는 경로는 이 두 오류를 성공으로 답한다. 기록은 이미 지워졌고, 남은 파일과 폴더(Session 제목이 든 `_session.json` 포함)는 다음 시작 때 지운다.
+- 시작 때의 정리는 이 두 오류를 로그로 남기고 넘어간다.
+- 두 OS 가 함께 쓰는 `history-db.ts` 에는 넣지 않고 Windows 의 `export-files.ts` 에 둔다.
+
+### 레퍼런스 구현
+`templates/shared/windows/common/scripts/export-files.ts` 의 `isFileInUse`, `cleanupExports`
+
+### 검증 방법
+`node --test scripts/tests/windows-history.test.mjs` 의 "엑셀 파일이 열려 있어도 지우고 다시 시작한다"
 
 ---
 

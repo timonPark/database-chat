@@ -86,7 +86,7 @@ test('Finder 가 만든 .DS_Store 는 겹쳐도 막지 않고 가져오지 않�
 
 test('템플릿 옆의 .DS_Store 를 공유 파일을 쓰는 템플릿으로 세지 않는다', () => {
   write('templates/mac/.DS_Store', '');
-  const input = 'templates/shared/mac/common/scripts/history-db.ts\n';
+  const input = 'templates/shared/mac/common/public/index.html\n';
   const { stdout } = spawnSync(process.execPath, ['scripts/compose-template.mjs', '--users'], { cwd: repo, input, encoding: 'utf8' });
   const users = stdout.trim().split('\n');
   assert.equal(users.length, 15, stdout);
@@ -97,7 +97,7 @@ test('Windows 템플릿이 없으면 Mac 의 공유 파일까지 합쳐 만든�
   fs.rmSync(path.join(repo, 'templates/windows/claude-mysql'), { recursive: true });
   const { status, output } = scaffold('win32', 'claude', 'mysql');
   assert.equal(status, 0, output);
-  assert.equal(fs.existsSync(inApp('scripts/history-db.ts')), true);
+  assert.equal(fs.existsSync(inApp('public/index.html')), true);
 });
 
 test('템플릿 폴더에서 직접 설치한 node_modules 는 가져오지 않는다', () => {

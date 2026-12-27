@@ -39,7 +39,7 @@ In chat, the LLM only writes the query; the server runs it. The LLM uses no tool
 
 - **OS: macOS, Windows 11, Linux**
   - 🪟 **Windows users**: follow [Getting started on Windows](#getting-started-on-windows) instead of the commands below.
-- Node.js 22.13 or later on macOS / Linux (chat history uses Node's built-in `node:sqlite`, so there is no native module to compile and no upper Node version limit). Windows: Node.js 20.19 or later.
+- Node.js 22.13 or later (chat history uses Node's built-in `node:sqlite`, so there is no native module to compile and no upper Node version limit).
 - **Provider CLI pre-logged in with a subscription plan** — Claude Code (Claude), `codex` (ChatGPT), or `agy` (Antigravity). Run `claude auth login` / `codex login` / `agy login` **once** in the same shell/user account before starting the server. The Node.js server `spawn`s the CLI, which uses the login session of that account — no API key, no per-request token. Pay-per-use API keys are not used.
 - A database to connect to
 
@@ -124,7 +124,7 @@ Windows 11 is supported. Windows 10 has not been checked.
 
 | Tool | Install |
 |------|------|
-| Node.js 20.19 or later | <https://nodejs.org/> |
+| Node.js 22.13 or later | <https://nodejs.org/> |
 | Git | <https://git-scm.com/downloads/win> |
 | One LLM CLI | Run the command below in PowerShell |
 | A database to connect to | One you already have, or [Docker Desktop](https://docs.docker.com/desktop/setup/install/windows-install/) |
@@ -176,7 +176,6 @@ Instead of `npm.cmd run schema` and `npm.cmd start` you can double-click `schema
 - PowerShell's default execution policy blocks `npm` and `npx`. Running `npm.cmd` as above works without changing the policy.
 - Sample data (`npm run seed`) does not work yet ([#70](https://github.com/timonPark/database-chat/issues/70)).
 - Creating a new DB with Docker has not been checked on Windows. Without sample data, the new DB is empty.
-- Stored chat history and Excel files exist only in the Mac templates.
 
 If something goes wrong, see the [Windows Setup Guide](./WINDOWS_SETUP.md).
 
@@ -266,7 +265,7 @@ my-app/
 | `GET /meta` | Last-updated timestamp of the collection index |
 | `GET /meta/table-info` | Collection list markdown (for the UI modal) |
 | `GET /meta/erd` | ERD (for the UI modal) |
-| `/sessions`, `/exports` | Stored chat sessions and Excel files (Mac templates only) |
+| `/sessions`, `/exports` | Stored chat sessions and Excel files |
 
 ---
 
@@ -391,7 +390,7 @@ Edit `index.md` and `collection-mapping.md` in the generated project to tell the
 | `orders` | order, purchase, payment | `userId`, `amount`, `status` | Order history |
 ```
 
-If you need per-field detail, add `collections/<collection-name>.md`. The LLM does not open the file: the server reads it for the column names in the result table, and the Mac templates also put the field names into the prompt.
+If you need per-field detail, add `collections/<collection-name>.md`. The LLM does not open the file: the server reads it for the column names in the result table and also puts the field names into the prompt.
 
 ---
 

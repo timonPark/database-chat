@@ -5,6 +5,7 @@ import readline from 'readline';
 import { spawnSync } from 'child_process';
 import { findCli, type CliCommand } from './find-cli.js';
 import { runAgy } from './run-agy.js';
+import { fillMissingNames } from './fill-index.js';
 
 const DB_DISPLAY_NAME = 'PostgreSQL';
 const DB_ENV_KEY = 'DB_DATABASE';
@@ -313,6 +314,7 @@ async function main(): Promise<void> {
   if (finalParsed.mapping) fs.writeFileSync(MAPPING_FILE, String(finalParsed.mapping), 'utf-8');
 
   console.log('');
+  for (const file of ['index.md', MAPPING_FILE]) fillMissingNames(file, blocks.map(nameOf));
   if (fs.existsSync('index.md')) console.log('  ✔ index.md 생성 완료');
   if (fs.existsSync(MAPPING_FILE)) console.log(`  ✔ ${MAPPING_FILE} 생성 완료`);
   if (fs.existsSync(ENTITY_DIR)) console.log(`  ✔ ${ENTITY_DIR}/ 생성 완료 (${done}개)`);

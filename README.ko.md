@@ -39,7 +39,7 @@ $ npx create-database-chat my-app
 
 - **OS: macOS, Windows 11, Linux**
   - 🪟 **Windows 사용자**: 아래 명령 대신 [Windows 에서 시작하기](#windows-에서-시작하기)를 따르세요.
-- macOS / Linux: Node.js 22.13 이상 (채팅 히스토리가 Node 내장 `node:sqlite` 를 쓰므로 컴파일할 네이티브 모듈이 없고 Node 상한 버전도 없습니다). Windows: Node.js 20.19 이상.
+- Node.js 22.13 이상 (채팅 히스토리가 Node 내장 `node:sqlite` 를 쓰므로 컴파일할 네이티브 모듈이 없고 Node 상한 버전도 없습니다).
 - **구독 플랜으로 사전 로그인된 provider CLI** — Claude Code (Claude), `codex` (ChatGPT), `agy` (Antigravity) 중 하나. 서버 실행 전에 동일 사용자 계정에서 `claude auth login` / `codex login` / `agy login` 을 **한 번** 실행해두면 됩니다. Node.js 서버가 CLI 를 `spawn` 할 때 그 계정의 로그인 세션을 그대로 사용해 동작하며, API 키·요청별 토큰은 필요하지 않습니다. 종량제 API 는 지원하지 않습니다.
 - 연결할 데이터베이스
 
@@ -124,7 +124,7 @@ Windows 11 을 지원합니다. Windows 10 에서는 확인하지 않았습니�
 
 | 도구 | 설치 |
 |------|------|
-| Node.js 20.19 이상 | <https://nodejs.org/> |
+| Node.js 22.13 이상 | <https://nodejs.org/> |
 | Git | <https://git-scm.com/downloads/win> |
 | LLM CLI (하나만) | 아래 명령을 PowerShell 에서 실행 |
 | 연결할 데이터베이스 | 이미 있는 DB. 없으면 [Docker Desktop](https://docs.docker.com/desktop/setup/install/windows-install/) |
@@ -176,7 +176,6 @@ npm.cmd start             # http://localhost:3111 (끝낼 때는 Ctrl+C)
 - PowerShell 의 기본 실행 정책은 `npm`, `npx` 를 막습니다. 위처럼 `npm.cmd` 로 실행하면 정책을 바꾸지 않아도 됩니다.
 - 샘플 데이터(`npm run seed`)는 아직 동작하지 않습니다([#70](https://github.com/timonPark/database-chat/issues/70)).
 - Docker 로 새 DB 를 만드는 방식은 Windows 에서 확인하지 않았습니다. 샘플 데이터가 없으므로 만든 DB 는 비어 있습니다.
-- 채팅 기록과 엑셀 파일 보관은 Mac 템플릿에만 있습니다.
 
 문제가 생기면 [Windows 환경설정 가이드](./WINDOWS_SETUP.ko.md)를 보세요.
 
@@ -266,7 +265,7 @@ my-app/
 | `GET /meta` | 컬렉션 인덱스 최종 업데이트 시각 |
 | `GET /meta/table-info` | 컬렉션 목록 마크다운 (UI 모달용) |
 | `GET /meta/erd` | ERD (UI 모달용) |
-| `/sessions`, `/exports` | 채팅 세션과 엑셀 파일 보관 (Mac 템플릿에만 있음) |
+| `/sessions`, `/exports` | 채팅 세션과 엑셀 파일 보관 |
 
 ---
 
@@ -391,7 +390,7 @@ DB에 실제 접속해 컬렉션 목록·건수·필드를 추출한 뒤 LLM이 
 | `orders` | 주문, 구매, 결제 | `userId`, `amount`, `status` | 주문 내역 |
 ```
 
-개별 필드 상세 정보가 필요하면 `collections/<컬렉션명>.md`를 추가하세요. LLM이 파일을 여는 것이 아니라 서버가 읽어 결과 표의 컬럼 이름에 쓰고, Mac 템플릿은 필드 이름을 프롬프트에도 넣습니다.
+개별 필드 상세 정보가 필요하면 `collections/<컬렉션명>.md`를 추가하세요. LLM이 파일을 여는 것이 아니라 서버가 읽어 결과 표의 컬럼 이름에 쓰고, 필드 이름을 프롬프트에도 넣습니다.
 
 ---
 

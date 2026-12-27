@@ -41,7 +41,7 @@ const child = spawn(
 
 Windows 템플릿은 `claude.exe` 절대경로로 실행하고 시스템 프롬프트를 `--system-prompt-file`로 넘깁니다 ([Windows 플랫폼 스펙](../../docs/windows-platform-spec.md)).
 
-`stdio: ['ignore', 'pipe', 'pipe']` — stdin은 사용하지 않고 stdout/stderr만 캡처합니다.
+`stdio: ['ignore', 'pipe', 'pipe']` — stdin은 사용하지 않고 stdout/stderr만 캡처합니다. Windows 템플릿은 `['pipe', 'pipe', 'pipe']`로 열고 사용자 메시지를 stdin으로 보냅니다(명령줄 길이 제한).
 
 ### 도구를 막는 방법
 
@@ -90,7 +90,7 @@ child.stdout!.on('data', (data: Buffer) => {
 프로세스가 끝나면(`close`) 서버가 최종 텍스트를 처리합니다. LLM은 다시 호출되지 않습니다.
 
 1. `extractJsonFromText()`로 JSON 객체를 꺼냅니다.
-2. Mac 템플릿은 `kind`가 `clarify`면 `message`를 그대로 보여 주고 끝냅니다. 쿼리 JSON이 아니면 `error`를 보냅니다.
+2. `kind`가 `clarify`면 `message`를 그대로 보여 주고 끝냅니다. 쿼리 JSON이 아니면 `error`를 보냅니다.
 3. 쿼리를 검사하고 실행합니다. SQL은 허용한 접두어로 시작하는지 확인하고, MongoDB는 쓰기 stage를 막습니다.
 4. 결과를 `result-data`로 브라우저에 보냅니다.
 
@@ -106,7 +106,7 @@ child.stdout!.on('data', (data: Buffer) => {
 | `result-data` | 조회 결과 (행, 컬럼 정보, 건수). LLM을 거치지 않습니다 |
 | `result` | 완료 신호. 되묻기(`clarify`)면 그 문장 |
 | `error` / `cancelled` | 오류 / 사용자가 중지함 |
-| `assistant-saved` / `export-promoted` | 채팅 세션 저장 알림. Mac 템플릿에만 있음 |
+| `assistant-saved` / `export-promoted` | 채팅 세션 저장 알림 |
 
 ## 취소 처리
 

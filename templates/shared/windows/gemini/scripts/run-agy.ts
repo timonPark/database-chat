@@ -11,6 +11,13 @@ const DENIED_TOOLS = ['read_file(*)', 'write_file(*)', 'command(*)', 'read_url(*
 // 도구를 자동 승인하는 --dangerously-skip-permissions 는 넣지 않는다.
 export const AGY_GUARD_ARGS: string[] = ['--sandbox', '--settings', JSON.stringify({ permissions: { deny: DENIED_TOOLS } })];
 
+// 채팅의 프롬프트는 stdin 으로 넘긴다. 정의와 최근 대화가 붙으면 인자로는 Windows 커맨드라인 길이 제한에 걸린다.
+export const AGY_STDIN_ARGS: string[] = ['-p', '', '--input-format', 'stream-json'];
+
+export function agyStdinMessage(prompt: string): string {
+  return `${JSON.stringify({ event: 'user', message: { role: 'user', content: prompt } })}\n`;
+}
+
 // 옵션을 모르는 옛 CLI 는 실행을 거부한다. 옵션을 빼고 다시 실행하면 .env 가 읽히므로 업데이트를 안내한다.
 export function outdatedMessage(output: string): string | undefined {
   const reason = output.match(/.*provided but not defined.*/)?.[0].trim();

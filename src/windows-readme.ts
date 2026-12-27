@@ -89,7 +89,17 @@ function endpointRows(database: string, { entity }: Schema): Row[] {
     ['POST /db-export', '엑셀 내보내기용 전체 조회'],
     ['GET /meta', '스키마 인덱스의 마지막 갱신 시각'],
     ['GET /meta/table-info', `${entity} 목록 (화면의 모달용)`],
+    ['GET /meta/table/:name', `${entity} 하나의 상세 (화면의 모달용)`],
     ['GET /meta/erd', 'ERD (화면의 모달용)'],
+    ['GET /sessions', '대화(Session) 목록'],
+    ['POST /sessions', '새 Session'],
+    ['PATCH /sessions/:id', 'Session 이름 바꾸기'],
+    ['DELETE /sessions/:id', 'Session 과 그 엑셀 파일 삭제'],
+    ['GET /sessions/:id/messages', 'Session 의 메시지'],
+    ['POST /sessions/:id/messages', '메시지 추가'],
+    ['GET /sessions/:id/exports', 'Session 의 엑셀 파일 목록'],
+    ['GET /exports/:id/download', '엑셀 파일 다시 받기'],
+    ['DELETE /exports/:id', '엑셀 파일 삭제'],
   ];
 }
 
@@ -138,7 +148,7 @@ export function buildWindowsReadme({ projectName, provider, database, dbMode, wi
 
 ## 준비
 
-- Node.js 20.19 이상: <https://nodejs.org/>
+- Node.js 22.13 이상: <https://nodejs.org/>
 - ${llm.label} CLI(\`${llm.cli}\`). PowerShell 에서 설치하고 한 번 로그인합니다.
 
 \`\`\`powershell
@@ -174,6 +184,21 @@ PowerShell 의 기본 실행 정책은 \`npm\` 을 막습니다. \`npm.cmd\` 로
 | \`erd.bat\` | ERD 생성 (\`npm.cmd run erd\`). \`schema.bat\` 다음에 실행합니다 |
 
 \`.env\` 를 채운 뒤에는 \`schema.bat\`, \`start.bat\` 순서로 실행하면 됩니다.
+
+## 대화 기록과 엑셀 파일
+
+대화와 엑셀 파일은 이 폴더의 \`data\\\` 에 저장됩니다. 화면에서 Session 을 지우면 그 엑셀 파일도 지워집니다.
+
+## 비즈니스 정의
+
+"매출" 처럼 계산식이 정해진 말은 이 폴더에 \`definitions.md\` 를 만들어 적습니다. 정의 하나를 \`###\` 제목 하나로 쓰고, 8,000자까지 읽습니다. 저장하면 다음 질문부터 쓰입니다.
+
+\`\`\`md
+### 매출
+취소한 주문을 뺀 주문 금액의 합계. (쓸 ${schema.entity}과 계산식을 적습니다)
+\`\`\`
+
+내용은 LLM 에 그대로 전달되므로 비밀번호나 개인정보를 적지 마세요.
 
 ## 환경변수 (.env)
 

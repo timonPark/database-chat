@@ -8,9 +8,11 @@ import os from 'os';
 import path from 'path';
 import crypto from 'crypto';
 import { fileURLToPath } from 'url';
-import { loadAllSchemas } from './scripts/load-schema-index.js';
+import { loadAllSchemas, getSchema } from './scripts/load-schema-index.js';
 import { analyzePipeline } from './scripts/pipeline-analyze.js';
 import { buildColumnsFromQuery, buildColumnsFromPipeline, isSensitiveField, stripSensitiveFields } from './scripts/build-columns.js';
+import { openHistoryDb, HistoryDbValidationError, PROMOTED_REASON_SIZE_CAP, type PromotedAttachmentRef } from './scripts/history-db.js';
+import { cleanupExports, isFileInUse, toExcelRows } from './scripts/export-files.js';
 import { chatErrorMessage, findCli } from './scripts/find-cli.js';
 import { CODEX_GUARD_ARGS, outdatedMessage } from './scripts/run-codex.js';
 
@@ -27,6 +29,8 @@ const DB_USER_PASSWORD: string | undefined = process.env.DB_USER_PASSWORD;
 const COLLECTION_MAPPING_FILE: string = process.env.COLLECTION_MAPPING_FILE ?? './collection-mapping.md';
 const CODEX_MODEL: string = process.env.CODEX_MODEL?.trim() || 'gpt-5.6-luna';
 const COLLECTION_INDEX_FILE: string = './index.md';
+const DEFINITIONS_FILE: string = './definitions.md';
+const DEFINITIONS_MAX_CHARS: number = 8000;
 const COLLECTIONS_DIR: string = path.resolve(__dirname, 'collections');
 
 // Codex 자식 프로세스에 상속시키지 않을 민감 키
@@ -86,20 +90,32 @@ interface DbAggregateBody {
 
 interface DbExportBody {
   requestId: string;
+  sessionId?: string;
+  messageId?: string;
 }
 
 interface ChatBody {
   message?: string;
   requestId?: string;
   limit?: number;
+  sessionId?: string;
 }
 
 interface CancelBody {
   requestId: string;
 }
 
-type SseEventType = 'progress' | 'log' | 'query' | 'result-data' | 'result' | 'error' | 'cancelled';
+type SseEventType = 'progress' | 'log' | 'query' | 'result-data' | 'result' | 'error' | 'cancelled' | 'assistant-saved' | 'export-promoted';
 type SendFn = (type: SseEventType, msg: unknown) => void;
+
+// LLM 재주입용 attachment 메타의 단일 shape 정의 — 저장(/chat)과 조회(buildRecentContext)에서 공유.
+// ADR 0002: buildRecentContext 는 columns/rowCount 만 destructure 하므로 data·progressLog 는 LLM 미노출 유지.
+type AssistantAttachments = {
+  columns: unknown;
+  rowCount: number;
+  data?: unknown;
+  progressLog?: Array<{ type: string; time: string; message?: string; data?: unknown }>;
+};
 
 interface QueryEventPayload {
   endpoint: '/db-query' | '/db-aggregate';
@@ -176,6 +192,63 @@ function buildCollectionGuide(): string {
   }
 }
 
+// [필드]: collections/<이름>.md 의 전체 필드 이름. 가이드의 "주요 필드" 는 schema 생성 때 LLM 이 고른 일부라,
+// 빠진 필드를 LLM 이 없다고 보고 되묻는 일이 생긴다. 민감 필드 이름은 넣지 않는다.
+function buildFieldList(): string {
+  try {
+    return fs.readFileSync(path.resolve(COLLECTION_MAPPING_FILE), 'utf-8').split('\n')
+      .map((line: string) => line.match(/^\|\s*`([^`]+)`/)?.[1])
+      .filter((name): name is string => Boolean(name))
+      .map((name: string) => {
+        const fields: string[] = (getSchema(name)?.fields ?? []).map((f) => f.key)
+          .filter((k: string) => !isSensitiveField(k));
+        return fields.length > 0 ? `${name} | ${fields.join(', ')}` : '';
+      })
+      .filter(Boolean)
+      .join('\n');
+  } catch {
+    return '';
+  }
+}
+
+// ADR 0004: 사용자 소유 Business Definition 을 원문 그대로 시스템 프롬프트에 넣는다.
+// 요청마다 읽고 (파일 수정이 재시작 없이 반영), 파일이 없거나 비어 있으면 섹션을 생략한다.
+let definitionsOverflowWarnedLength: number = 0;
+
+// LLM 이 볼 수 있는 정의 원문 (상한 적용). 없거나 비어 있으면 ''.
+function readDefinitions(): string {
+  let content: string;
+  try {
+    content = fs.readFileSync(path.resolve(DEFINITIONS_FILE), 'utf-8').trim();
+  } catch {
+    return '';
+  }
+  if (content.length > DEFINITIONS_MAX_CHARS) {
+    if (content.length !== definitionsOverflowWarnedLength) {
+      console.warn(`${DEFINITIONS_FILE} 가 ${content.length}자로 상한 ${DEFINITIONS_MAX_CHARS}자를 넘어 앞부분만 사용합니다`);
+      definitionsOverflowWarnedLength = content.length;
+    }
+    content = content.slice(0, DEFINITIONS_MAX_CHARS);
+  }
+  return content;
+}
+
+// 정의 이름 = `###` 헤딩 텍스트 (ADR 0004). LLM 이 보고한 applied 이름을 이 목록과 대조해 걸러낸다.
+function listDefinitionNames(): Set<string> {
+  const names = new Set<string>();
+  for (const line of readDefinitions().split('\n')) {
+    const m = line.match(/^###\s+(.+?)\s*$/);
+    if (m) names.add(m[1]);
+  }
+  return names;
+}
+
+function buildBusinessDefinitions(): string {
+  const content = readDefinitions();
+  if (!content) return '';
+  return `\n[비즈니스 정의: 사용자가 정한 지표 계산식·용어 의미. 지표는 이 계산식을 그대로 따르고, [컬렉션 선택 가이드] 와 충돌하면 이쪽이 우선. 질문이 정의의 이름·동의어를 쓰거나 쿼리가 정의의 계산식·매핑을 따랐다면 쿼리 JSON 에 "applied":["정의 이름"] 을 추가하고 (이름은 ### 헤딩 텍스트 그대로), 해당하는 정의가 없으면 applied 를 생략]\n${content}\n`;
+}
+
 function buildSystemPrompt(limit: number = 20): string {
   return `MongoDB 조회 쿼리 생성기. 사용자 자연어 요청 → **정확히 하나의 JSON 객체** 만 출력하고 종료.
 
@@ -184,7 +257,7 @@ function buildSystemPrompt(limit: number = 20): string {
 - 도구 · 명령 실행 없음. curl · bash · cat 등 사용 금지 (sandbox 가 read-only 이므로 실행 자체가 차단됨)
 - 서버가 이 JSON 을 파싱해 DB 를 조회하고 결과를 UI 에 직접 그린다. 너는 결과를 볼 수 없고, 결과를 안내할 필요도 없다
 
-**출력 형식** (둘 중 하나):
+**출력 형식** (셋 중 하나):
 
 단일 컬렉션 조회:
 {"kind":"query","collection":"<이름>","filter":{...},"projection":{...},"limit":${limit}}
@@ -192,12 +265,19 @@ function buildSystemPrompt(limit: number = 20): string {
 집계 (조인·그룹):
 {"kind":"aggregate","collection":"<이름>","pipeline":[{"$match":{...}}, ...]}
 
+요청한 개념이 [컬렉션] · [컬렉션 선택 가이드] · [필드] · [비즈니스 정의] 어디에도 없어 쿼리를 만들 수 없을 때만 (예: 이 DB 에 없는 데이터):
+
+{"kind":"clarify","message":"무엇이 없는지 알리고, 대신 조회할 수 있는 것을 제안하는 한국어 문장"}
+
 [컬렉션]
 ${buildCollectionSummary()}
 
 [컬렉션 선택 가이드: 컬렉션명 | 자연어 키워드 | 주요 필드 | 설명]
 ${buildCollectionGuide()}
 
+[필드: 컬렉션 | 전체 필드 (가이드의 주요 필드는 일부)]
+${buildFieldList()}
+${buildBusinessDefinitions()}
 규칙:
 - 이름에 password · passwd · passhash 가 들어 있거나 pwd · secret 이 따로 떨어진 낱말로 있는 필드는 반드시 제외
 - Date · ObjectId · Decimal128 조건은 MongoDB Extended JSON: {"$date":"2020-01-01T00:00:00.000Z"}, {"$oid":"..."}, {"$numberDecimal":"123.45"}
@@ -207,7 +287,8 @@ ${buildCollectionGuide()}
 - $lookup 사용 시 반드시 $group 으로 중복 제거 (1:N 조인 시 중복 발생)
 - $lookup 대상은 같은 database, foreignField 타입 (ObjectId · Number · String) 확인
 - $group 에서 조인 대상 필드는 $first 로 전체 수집 후 $replaceRoot 로 루트 교체 — 필드 개별 나열 금지
-- kind:"query" 의 limit 및 kind:"aggregate" 파이프라인 마지막 stage 는 반드시 { "$limit": ${limit} }. aggregate 에서 누락 시 서버가 강제 주입`;
+- kind:"query" 의 limit 및 kind:"aggregate" 파이프라인 마지막 stage 는 반드시 { "$limit": N }. N 은 사용자가 건수를 말하면 그 수 (단 ${limit} 이하), 말하지 않으면 ${limit}. aggregate 에서 누락 시 서버가 강제 주입
+- 없는 개념을 비슷해 보이는 다른 필드로 대신해 쿼리를 지어내지 말고 kind:"clarify" 로 되물을 것. 단, 스키마에 있는 개념의 질문은 반드시 kind:"query" 또는 kind:"aggregate" 로 답하고 clarify 를 남용하지 말 것`;
 }
 
 function buildCodexPrompt(message: string, limit: number = 20): string {
@@ -580,12 +661,24 @@ interface LlmQueryPayload {
   sort?: Sort;
   limit?: number;
   pipeline?: Document[];
+  applied?: unknown;
 }
 
 function isLlmQueryPayload(v: unknown): v is LlmQueryPayload {
   if (v === null || typeof v !== 'object') return false;
   const kind = (v as { kind?: unknown }).kind;
   return kind === 'query' || kind === 'aggregate';
+}
+
+// 스키마 · 비즈니스 정의에 없는 개념이라 쿼리를 만들 수 없을 때 LLM 이 사용자에게 되묻는 응답.
+interface LlmClarifyPayload {
+  kind: 'clarify';
+  message?: string;
+}
+
+function isLlmClarifyPayload(v: unknown): v is LlmClarifyPayload {
+  if (v === null || typeof v !== 'object') return false;
+  return (v as { kind?: unknown }).kind === 'clarify';
 }
 
 // ── Express 앱 ────────────────────────────────────────────────────────────────
@@ -596,6 +689,7 @@ app.use(express.static(path.join(__dirname, 'public')));
 
 const activeJobs: Map<string, ChildProcess> = new Map();
 const queryParamsStore: Map<string, QueryParams> = new Map();
+const historyDb = openHistoryDb(__dirname);
 
 // ── 엔드포인트 ────────────────────────────────────────────────────────────────
 
@@ -605,6 +699,26 @@ app.get('/meta', (_req: Request, res: Response) => {
 
 app.get('/meta/table-info', (_req: Request, res: Response) => {
   res.json({ content: loadCollectionIndex() });
+});
+
+app.get('/meta/table/:name', (req: Request<{ name: string }>, res: Response) => {
+  const name = req.params.name;
+  // path traversal 차단: 영문·숫자·언더스코어·하이픈만 허용
+  if (!/^[a-zA-Z0-9_.$-]+$/.test(name)) {
+    return res.status(400).json({ error: 'invalid name' });
+  }
+  const filePath = path.join(COLLECTIONS_DIR, `${name}.md`);
+  // COLLECTIONS_DIR 하위 containment 재검증
+  const resolved = path.resolve(filePath);
+  if (!resolved.startsWith(path.resolve(COLLECTIONS_DIR) + path.sep)) {
+    return res.status(400).json({ error: 'path escape blocked' });
+  }
+  try {
+    const content = fs.readFileSync(resolved, 'utf-8');
+    res.json({ content });
+  } catch {
+    res.status(404).json({ error: 'not found' });
+  }
 });
 
 app.get('/meta/erd', (_req: Request, res: Response) => {
@@ -674,7 +788,7 @@ app.post('/db-aggregate', async (req: Request<object, object, DbAggregateBody>, 
 });
 
 app.post('/db-export', async (req: Request<object, object, DbExportBody>, res: Response) => {
-  const { requestId } = req.body;
+  const { requestId, sessionId, messageId } = req.body;
   const params: QueryParams | undefined = queryParamsStore.get(requestId) ?? queryParamsStore.get('__latest__');
   if (!params) {
     return res.status(404).json({ error: '조회 파라미터를 찾을 수 없습니다. 먼저 검색을 실행해 주세요.' });
@@ -706,6 +820,31 @@ app.post('/db-export', async (req: Request<object, object, DbExportBody>, res: R
     docs = stripSensitiveFields(docs);
 
     console.log(`${ts()} [엑셀 내보내기] ${collection} ${docs.length}건`);
+
+    // ADR 0003: 세션 지정 시 서버 측 xlsx 생성·저장 → downloadUrl 로 응답.
+    // 세션 미지정 (스탠드얼론 호출) 은 레거시 호환 — raw data 를 반환해 호출자 측 생성.
+    if (sessionId) {
+      try {
+        const gen = historyDb.generateAndSaveXlsx(
+          sessionId,
+          messageId ?? null,
+          toExcelRows(docs as Record<string, unknown>[]),
+          JSON.stringify({ collection, filter, projection, sort, pipeline }),
+        );
+        return res.json({
+          exportId: gen.exportId,
+          downloadUrl: `/exports/${gen.exportId}/download`,
+          fileName: gen.fileName,
+          fileSize: gen.fileSize,
+          rowCount: gen.rowCount,
+          count: docs.length,
+          collection,
+        });
+      } catch (e) {
+        return handleHistoryError(res, e);
+      }
+    }
+
     return res.json({ count: docs.length, data: docs, collection });
   } catch (err) {
     if (isTimeoutError(err)) {
@@ -730,22 +869,127 @@ app.post('/chat/cancel', (req: Request<object, object, CancelBody>, res: Respons
   }
 });
 
+// ADR 0002: 직전 N 턴(user+assistant 쌍) 메타만 LLM 프롬프트에 prepend.
+// 데이터 행은 포함 금지. 홀로 남은 user(짝 assistant 없음)는 그대로 포함 — 포맷이 자연스럽게 처리.
+const RECENT_TURNS: number = 5;
+const RECENT_MESSAGE_LIMIT: number = RECENT_TURNS * 2;
+
+function buildRecentContext(sessionId: string): string {
+  const recent = historyDb.getRecentMessages(sessionId, RECENT_MESSAGE_LIMIT);
+  if (recent.length === 0) return '';
+
+  const lines: string[] = ['[최근 대화 기록]'];
+  for (const m of recent) {
+    if (m.role === 'user') {
+      lines.push(`User: ${m.text}`);
+      continue;
+    }
+    if (m.generatedQuery) lines.push(`Query: ${m.generatedQuery}`);
+    const att = (m.attachments ?? {}) as Partial<AssistantAttachments>;
+    const colsText: string = Array.isArray(att.columns) ? JSON.stringify(att.columns) : '[]';
+    const rc: number = typeof att.rowCount === 'number' ? att.rowCount : 0;
+    lines.push(`Result: ${rc} rows, columns: ${colsText}`);
+    if (m.text) lines.push(`Assistant: ${m.text}`);
+  }
+  lines.push('[최근 대화 기록 끝]');
+  return lines.join('\n');
+}
+
+// 첫 자연어 질의를 LLM 요약 → 세션명 자동 설정. 별도 codex 호출, 도구 없음, --ephemeral.
+// 실패해도 기존 title (truncation 결과) 유지. 백그라운드로만 호출되므로 /chat 흐름에 영향 없음.
+async function summarizeAndRenameSession(sessionId: string, firstQuery: string): Promise<void> {
+  const prompt = `사용자의 자연어 데이터 조회 질의를 세션 이름으로 요약해줘.
+
+질의: "${firstQuery.replace(/"/g, '\\"')}"
+
+요구사항:
+- 10~20자 이내 한국어 명사구
+- 명령 꼬리말(보여줘·알려줘·조회해줘·찾아줘·주세요 등) 제거
+- 조사·수식어 최소화, 핵심 주제만
+- 따옴표·설명·마크다운 없이 요약 문자열만 출력`;
+
+  const outputPath: string = path.join(os.tmpdir(), `codex-title-${crypto.randomUUID()}.txt`);
+  const title = await new Promise<string>((resolve, reject) => {
+    const codex = findCli('codex');
+    const child = spawn(
+      codex.cmd,
+      [
+        ...codex.prefixArgs,
+        'exec',
+        '--skip-git-repo-check',
+        '--ephemeral',
+        ...CODEX_GUARD_ARGS,
+        '--output-last-message', outputPath,
+        '--model', CODEX_MODEL,
+      ],
+      { stdio: ['pipe', 'pipe', 'pipe'], env: CODEX_CHILD_ENV, cwd: CLI_WORKDIR, shell: false },
+    );
+    child.stdin!.on('error', () => { /* 옛 CLI 는 프롬프트를 읽기 전에 끝난다. 이유는 close 에서 알린다 */ });
+    child.stdin!.end(prompt);
+    let err = '';
+    child.stderr!.on('data', (d: Buffer) => { err += d.toString(); });
+    child.on('close', (code) => {
+      const out = fs.existsSync(outputPath) ? fs.readFileSync(outputPath, 'utf-8') : '';
+      try { fs.unlinkSync(outputPath); } catch { /* 무시 */ }
+      if (code === 0) resolve(out.trim());
+      else reject(new Error(`codex exit ${code}: ${err.slice(0, 200)}`));
+    });
+    child.on('error', reject);
+  });
+
+  const cleaned = title
+    .replace(/^["'`]|["'`]$/g, '')
+    .replace(/^\s*[-•*]\s*/, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+  if (!cleaned || cleaned.length > 40) return;
+  historyDb.renameSession(sessionId, cleaned);
+  console.log(`${ts()} [세션명 요약]  ${sessionId} → ${cleaned}`);
+}
+
 app.post('/chat', (req: Request<object, object, ChatBody>, res: Response) => {
-  const { message, requestId, limit = 20 } = req.body;
+  const { message, requestId, limit = 20, sessionId } = req.body;
 
   if (!message?.trim()) {
     return res.status(400).json({ error: '메시지를 입력해 주세요.' });
+  }
+
+  // ADR 0002: 세션 지정 시에만 recent context 조립 + user 메시지 영속화.
+  let recentContext = '';
+  if (sessionId !== undefined) {
+    try {
+      recentContext = buildRecentContext(sessionId);
+      historyDb.insertMessage(sessionId, { role: 'user', text: message.trim() });
+    } catch (e) {
+      return handleHistoryError(res, e);
+    }
   }
 
   res.setHeader('Content-Type', 'text/event-stream');
   res.setHeader('Cache-Control', 'no-cache');
   res.setHeader('Connection', 'keep-alive');
 
+  // 라이브와 복원이 토씨 하나 안 틀리게 보이도록 모든 SSE 이벤트를 재생용으로 수집.
+  // result-data 의 data 는 attachments.data 로 대체 복원 → 로그에는 데이터 중복 피해 메타만 저장.
+  const progressLog: Array<{ type: SseEventType; time: string; message?: string; data?: unknown }> = [];
+  const nowHMS = (): string => new Date().toTimeString().slice(0, 8);
+  const REPLAYABLE: ReadonlySet<SseEventType> = new Set(['progress', 'log', 'query', 'result-data', 'result', 'error', 'cancelled']);
+
   const send: SendFn = (type: SseEventType, msg: unknown): void => {
     const payload = typeof msg === 'string'
       ? { type, message: msg }
       : { type, data: msg };
     res.write(`data: ${JSON.stringify(payload)}\n\n`);
+    if (REPLAYABLE.has(type)) {
+      const time = nowHMS();
+      if (type === 'result-data') {
+        progressLog.push({ type, time });
+      } else if (typeof msg === 'string') {
+        progressLog.push({ type, time, message: msg });
+      } else {
+        progressLog.push({ type, time, data: msg });
+      }
+    }
   };
 
   console.log(`\n${'─'.repeat(60)}`);
@@ -755,7 +999,11 @@ app.post('/chat', (req: Request<object, object, ChatBody>, res: Response) => {
 
   const outputPath: string = path.join(os.tmpdir(), `codex-out-${crypto.randomUUID()}.txt`);
 
-  const prompt: string = buildCodexPrompt(message.trim(), limit);
+  const promptText: string = recentContext
+    ? `${recentContext}\n\n${message.trim()}`
+    : message.trim();
+
+  const prompt: string = buildCodexPrompt(promptText, limit);
   const codexArgs: string[] = [
     'exec',
     '--skip-git-repo-check',
@@ -814,6 +1062,33 @@ app.post('/chat', (req: Request<object, object, ChatBody>, res: Response) => {
     }
 
     const parsed = extractJsonFromText(finalResult);
+    if (isLlmClarifyPayload(parsed)) {
+      const clarifyText: string = parsed.message?.trim() ?? '';
+      if (!clarifyText) {
+        send('error', 'LLM 이 되묻는 문장을 비워서 반환했습니다. 다시 시도해 주세요.');
+      } else {
+        console.log(`${ts()} [되묻기]    ${clarifyText}`);
+        send('result', clarifyText);
+        // Generated Query 도 Attachment 도 없는 text 만의 assistant 메시지로 저장 (복원 시 text 로 렌더).
+        if (sessionId) {
+          try {
+            const assistantMessageId = historyDb.insertMessage(sessionId, { role: 'assistant', text: clarifyText });
+            send('assistant-saved', { messageId: assistantMessageId });
+            if (historyDb.listMessages(sessionId).length === 2) {
+              summarizeAndRenameSession(sessionId, message.trim()).catch((err) => {
+                console.error('[title summary] 실패:', err);
+              });
+            }
+          } catch (e) {
+            console.error('[history-db] assistant 메시지 저장 실패:', e);
+          }
+        }
+      }
+      res.write('data: [DONE]\n\n');
+      res.end();
+      console.log(`${'─'.repeat(60)}\n`);
+      return;
+    }
     if (!isLlmQueryPayload(parsed)) {
       console.error(`[오류] Codex 출력에서 유효한 쿼리 JSON 을 찾지 못함. 원문 앞머리: ${finalResult.slice(0, 200)}`);
       send('error', 'Codex 가 쿼리 JSON 을 만들지 못했습니다. 다시 시도해 주세요.');
@@ -823,6 +1098,23 @@ app.post('/chat', (req: Request<object, object, ChatBody>, res: Response) => {
       return;
     }
 
+    // LLM 이 보고한 applied 중 정의 파일의 ### 헤딩과 일치하는 이름만 남긴다 (지어낸 이름 제거).
+    // query 이벤트 · log · generated_query 모두 걸러진 parsed 를 쓰므로 UI 표시와 복원이 같은 값을 본다.
+    const definitionNames: Set<string> = listDefinitionNames();
+    const applied: string[] = Array.isArray(parsed.applied)
+      ? [...new Set(parsed.applied.filter((n): n is string => typeof n === 'string').map((n) => n.trim()).filter((n) => definitionNames.has(n)))]
+      : [];
+    if (applied.length > 0) parsed.applied = applied;
+    else delete parsed.applied;
+
+    // LLM 은 사용자가 말한 건수를 그대로 쓰므로 프롬프트만으로는 최대 조회 건수 (limit) 가 지켜지지 않는다. 넘으면 limit 으로 깎는다.
+    if (typeof parsed.limit === 'number' && parsed.limit > limit) parsed.limit = limit;
+    if (Array.isArray(parsed.pipeline)) {
+      const terminal: Document | undefined = [...parsed.pipeline].reverse().find((s: Document) => !('$project' in s));
+      if (terminal && typeof terminal.$limit === 'number' && terminal.$limit > limit) terminal.$limit = limit;
+    }
+
+    // 구조화된 query 이벤트 (UI 로그·에디터에서 활용)
     const endpoint: '/db-query' | '/db-aggregate' = parsed.kind === 'aggregate' ? '/db-aggregate' : '/db-query';
     send('query', { endpoint, requestBody: parsed as unknown as Record<string, unknown> } satisfies QueryEventPayload);
     send('log', JSON.stringify(parsed));
@@ -830,6 +1122,8 @@ app.post('/chat', (req: Request<object, object, ChatBody>, res: Response) => {
     console.log(`${ts()} [조회 시작]  ${endpoint}`);
     console.log(`             ${JSON.stringify(parsed)}`);
 
+    let assistantAttachments: AssistantAttachments | null = null;
+    let dataForPromotion: Document[] | null = null;
     try {
       if (parsed.kind === 'query') {
         if (!parsed.collection) throw new Error('collection 필드 누락');
@@ -851,6 +1145,8 @@ app.post('/chat', (req: Request<object, object, ChatBody>, res: Response) => {
         }
         send('result-data', body as unknown as ResultDataEventPayload);
         send('progress', `DB 응답 완료 — ${body.count}건 / ${(body.dbTimeMs / 1000).toFixed(2)}초`);
+        assistantAttachments = { columns: body.columns, rowCount: body.count, data: body.data, progressLog };
+        dataForPromotion = body.data;
       } else {
         if (!parsed.collection) throw new Error('collection 필드 누락');
         if (!Array.isArray(parsed.pipeline) || parsed.pipeline.length === 0) throw new Error('pipeline 배열 누락');
@@ -868,8 +1164,64 @@ app.post('/chat', (req: Request<object, object, ChatBody>, res: Response) => {
         }
         send('result-data', body as unknown as ResultDataEventPayload);
         send('progress', `DB 응답 완료 — ${body.count}건 / ${(body.dbTimeMs / 1000).toFixed(2)}초`);
+        assistantAttachments = { columns: body.columns, rowCount: body.count, data: body.data, progressLog };
+        dataForPromotion = body.data;
       }
       send('result', '');
+
+      // ADR 0002: assistant 메시지 저장 (data 미포함 메타만).
+      // ADR 0001: data 가 10MB 상한 초과 시 자동 Export 승격 → attachments 를 table-ref 로 전환.
+      if (sessionId && assistantAttachments) {
+        try {
+          const assistantMessageId = historyDb.insertMessage(sessionId, {
+            role: 'assistant',
+            text: '',
+            generatedQuery: JSON.stringify(parsed),
+            attachments: assistantAttachments,
+          });
+          send('assistant-saved', { messageId: assistantMessageId });
+
+          // 첫 턴 완료 (user + assistant = 2) 시 LLM 요약으로 세션명 자동 설정 — 백그라운드.
+          if (historyDb.listMessages(sessionId).length === 2) {
+            summarizeAndRenameSession(sessionId, message.trim()).catch((err) => {
+              console.error('[title summary] 실패:', err);
+            });
+          }
+
+          const dataByteSize = dataForPromotion && dataForPromotion.length > 0
+            ? Buffer.byteLength(JSON.stringify(dataForPromotion))
+            : 0;
+          if (dataForPromotion && historyDb.shouldPromoteToExport(dataByteSize)) {
+            try {
+              const gen = historyDb.generateAndSaveXlsx(
+                sessionId,
+                assistantMessageId,
+                toExcelRows(dataForPromotion as Record<string, unknown>[]),
+                JSON.stringify(parsed),
+              );
+              const promoted: PromotedAttachmentRef = {
+                type: 'table-ref',
+                exportId: gen.exportId,
+                columns: assistantAttachments.columns,
+                rowCount: assistantAttachments.rowCount,
+                promotedReason: PROMOTED_REASON_SIZE_CAP,
+              };
+              historyDb.updateMessageAttachments(assistantMessageId, promoted);
+              send('export-promoted', {
+                messageId: assistantMessageId,
+                exportId: gen.exportId,
+                fileName: gen.fileName,
+                fileSize: gen.fileSize,
+                rowCount: gen.rowCount,
+              });
+            } catch (e) {
+              console.error('[history-db] Export 승격 실패:', e);
+            }
+          }
+        } catch (e) {
+          console.error('[history-db] assistant 메시지 저장 실패:', e);
+        }
+      }
     } catch (err) {
       const msg: string = isTimeoutError(err) ? DB_TIMEOUT_MSG : (err as Error).message;
       console.error(`[DB 오류] ${msg}`);
@@ -905,12 +1257,150 @@ function killPort(port: string): void {
   } catch { /* 점유 프로세스 없음 */ }
 }
 
+// ── Session · Message · Export 엔드포인트 ────────────────────────────────────
+
+interface SessionCreateBody { firstQuery?: unknown }
+interface SessionRenameBody { title?: unknown }
+interface MessageCreateBody {
+  role?: unknown;
+  text?: unknown;
+  generatedQuery?: unknown;
+  attachments?: unknown;
+}
+
+function sendError(res: Response, status: number, message: string): void {
+  res.status(status).json({ error: message });
+}
+
+function handleHistoryError(res: Response, e: unknown): void {
+  if (e instanceof HistoryDbValidationError) {
+    sendError(res, 400, e.message);
+    return;
+  }
+  console.error('[history-db]', e);
+  sendError(res, 500, e instanceof Error ? e.message : String(e));
+}
+
+app.get('/sessions', (_req: Request, res: Response) => {
+  res.json(historyDb.listSessions());
+});
+
+app.post('/sessions', (req: Request<object, object, SessionCreateBody>, res: Response) => {
+  const firstQuery = typeof req.body.firstQuery === 'string' ? req.body.firstQuery : '';
+  const session = historyDb.createSession(firstQuery);
+  res.status(201).json(session);
+});
+
+app.patch('/sessions/:id', (req: Request<{ id: string }, object, SessionRenameBody>, res: Response) => {
+  const title = typeof req.body.title === 'string' ? req.body.title.trim() : '';
+  if (!title) {
+    sendError(res, 400, 'title 은 비어있을 수 없습니다');
+    return;
+  }
+  try {
+    historyDb.renameSession(req.params.id, title);
+    res.status(204).end();
+  } catch (e) {
+    handleHistoryError(res, e);
+  }
+});
+
+app.delete('/sessions/:id', (req: Request<{ id: string }>, res: Response) => {
+  try {
+    historyDb.deleteSession(req.params.id);
+    res.status(204).end();
+  } catch (e) {
+    if (isFileInUse(e)) { res.status(204).end(); return; }
+    handleHistoryError(res, e);
+  }
+});
+
+app.get('/sessions/:id/messages', (req: Request<{ id: string }>, res: Response) => {
+  try {
+    res.json(historyDb.listMessages(req.params.id));
+  } catch (e) {
+    handleHistoryError(res, e);
+  }
+});
+
+app.post('/sessions/:id/messages', (req: Request<{ id: string }, object, MessageCreateBody>, res: Response) => {
+  const { role, text, generatedQuery, attachments } = req.body;
+  if (role !== 'user' && role !== 'assistant') {
+    sendError(res, 400, 'role 은 user 또는 assistant 여야 합니다');
+    return;
+  }
+  if (typeof text !== 'string') {
+    sendError(res, 400, 'text 는 문자열이어야 합니다');
+    return;
+  }
+  let generatedQueryValue: string | null | undefined;
+  if (typeof generatedQuery === 'string') generatedQueryValue = generatedQuery;
+  else if (generatedQuery === null) generatedQueryValue = null;
+  else generatedQueryValue = undefined;
+  try {
+    const messageId = historyDb.insertMessage(req.params.id, {
+      role,
+      text,
+      generatedQuery: generatedQueryValue,
+      attachments,
+    });
+    res.status(201).json({ id: messageId });
+  } catch (e) {
+    handleHistoryError(res, e);
+  }
+});
+
+app.get('/sessions/:id/exports', (req: Request<{ id: string }>, res: Response) => {
+  try {
+    res.json(historyDb.listExports(req.params.id));
+  } catch (e) {
+    handleHistoryError(res, e);
+  }
+});
+
+app.get('/exports/:id/download', (req: Request<{ id: string }>, res: Response) => {
+  let exp;
+  try {
+    exp = historyDb.getExport(req.params.id);
+  } catch (e) {
+    handleHistoryError(res, e);
+    return;
+  }
+  if (!exp) {
+    sendError(res, 404, 'export not found');
+    return;
+  }
+  const abs = path.resolve(__dirname, exp.filePath);
+  res.download(abs, exp.fileName, (err): void => {
+    if (!err) return;
+    if ((err as NodeJS.ErrnoException).code === 'ENOENT') {
+      try { historyDb.deleteExport(req.params.id); } catch { /* 레코드 정리 실패해도 404 유지 */ }
+      if (!res.headersSent) sendError(res, 404, 'file not found');
+      return;
+    }
+    if (!res.headersSent) sendError(res, 500, '파일 전송 실패');
+  });
+});
+
+app.delete('/exports/:id', (req: Request<{ id: string }>, res: Response) => {
+  try {
+    historyDb.deleteExport(req.params.id);
+    res.status(204).end();
+  } catch (e) {
+    if (isFileInUse(e)) { res.status(204).end(); return; }
+    handleHistoryError(res, e);
+  }
+});
+
 mongoClient
   .connect()
   .then((): void => {
     console.log(`MongoDB 연결 완료: ${DB_HOST}:${DB_PORT}/${DB_DATABASE}`);
     const server: Server = app.listen(Number(PORT), (): void => {
       console.log(`서버 실행 중: http://localhost:${PORT}`);
+      setImmediate((): void => {
+        cleanupExports(historyDb, __dirname);
+      });
     });
     server.on('error', (err: NodeJS.ErrnoException): void => {
       if (err.code === 'EADDRINUSE') {
@@ -932,14 +1422,12 @@ mongoClient
     process.exit(1);
   });
 
-process.on('SIGINT', async (): Promise<void> => {
+async function shutdown(): Promise<void> {
+  historyDb.close();
   await mongoClient.close();
   console.log('MongoDB 커넥션 종료');
   process.exit(0);
-});
+}
 
-process.on('SIGTERM', async (): Promise<void> => {
-  await mongoClient.close();
-  console.log('MongoDB 커넥션 종료');
-  process.exit(0);
-});
+process.on('SIGINT', shutdown);
+process.on('SIGTERM', shutdown);

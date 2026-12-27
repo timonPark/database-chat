@@ -38,8 +38,8 @@ for (const provider of ['claude', 'gemini', 'codex']) {
       assert.deepEqual(commands.filter((name) => !scripts[name]), []);
 
       assert.deepEqual(names(readme, /^\| `([A-Z_]+)` \|/gm), names(read('.env.example'), /^(?:# )?([A-Z_]+)=/gm));
-      const endpoints = [...read('server.ts').matchAll(/^app\.(get|post)\('([^']+)'/gm)].map(([, method, url]) => `${method.toUpperCase()} ${url}`);
-      assert.deepEqual(names(readme, /^\| `((?:GET|POST) [^`]+)` \|/gm).sort(), endpoints.sort());
+      const endpoints = [...read('server.ts').matchAll(/^app\.(get|post|patch|delete)\('([^']+)'/gm)].map(([, method, url]) => `${method.toUpperCase()} ${url}`);
+      assert.deepEqual(names(readme, /^\| `((?:GET|POST|PATCH|DELETE) [^`]+)` \|/gm).sort(), endpoints.sort());
 
       const files = names(readme, /^\| `([\w.\\-]+)` \|/gm).filter((name) => !/^[A-Z_]+$/.test(name));
       assert.ok(files.length >= 8, files.join());

@@ -86,3 +86,10 @@ GitHub 프로젝트가 `없음` 이라 진행 표시는 건너뛰었다.
 - `TC-04` 를 10번씩 견줬다: 고치기 전 앱 1번 틀림, 고친 앱 8번 틀림. 나빠졌다. LLM 이 만든 `index.md` 와 `table-mapping.md` 에 `inventory` 가 빠졌고(`tables/inventory.md` 는 있음), 목록에 없으면 되물으라는 새 안내 때문에 있는 테이블을 없다고 되물었다.
 - 고침: 서버가 `tables/`(`collections/`)에 문서가 있는데 목록에서 빠진 이름을 채운다(`missingTables`, `missingCollections`). 테스트는 고치기 전에 15개 실패를 봤다. 고친 뒤 `TC-04` 는 10번 모두 맞았다. 다른 네 앱은 빠진 이름이 없어 LLM 이 받는 글이 그대로다.
 - 약속을 어긴 것: 되풀이 시험을 처음 띄웠을 때 프로세스가 14개(그중 `conhost` 4개)였다. 멈추고 7개로 줄여 다시 돌렸다.
+
+### 2026-12-27 23:53 FEAT 3. 실제 확인
+
+- 고친 claude-postgresql 의 자연어 케이스를 5번 다시 돌려 70번 모두 통과했다.
+- 새 창: `start.bat` 으로 띄운 claude-postgresql, gemini-mongodb, codex-mysql 에서 Session 의 질문과 이름 짓기가 도는 동안 보이는 창을 100ms 마다 셌다. 새로 보인 창이 셋 모두 0개다.
+- 자동 시험(이 커밋의 코드로): `windows-history` 30, `windows-env-block` 89, `windows-mongo-sensitive-fields` 27, `windows-readme` 17 통과, `check.test.sh` 통과, `scripts/check.sh` 와 `scripts/check.sh templates`(30개) 통과. `windows-bat` 105, `compose-template` 10, 나머지 여섯 파일 378 통과는 `missingTables` 를 넣기 전에 돌린 결과다.
+- Mac 앱 15개를 고치기 전후 스캐폴드로 만들어 `diff -r` 로 견줬다. 파일 232개가 같다. 그 뒤로 Mac 이 쓰는 파일은 바꾸지 않았다.

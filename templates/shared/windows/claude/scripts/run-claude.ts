@@ -42,7 +42,7 @@ function answerOf(stream: string): string {
     const lineStarts = [0, ...[...answer.matchAll(/\n/g)].map((newline) => newline.index + 1)];
     const repeated = lineStarts.find((start) => text.startsWith(answer.slice(start)));
     if (repeated !== undefined) return answer.slice(0, repeated) + text;
-    return answer + (answer.endsWith('|') && text.startsWith('|') ? '\n' : '') + text;
+    return answer + (/(?:^|\n)\|.*\|$/.test(answer) && text.startsWith('|') ? '\n' : '') + text;
   }, '');
 }
 
@@ -54,8 +54,7 @@ function contentOf(answer: string, file: string): string | undefined {
   if (start === -1 || end === -1) return undefined;
   const text = answer.slice(start + begin.length, end).trim();
   if (text.includes('<<<FILE ')) return undefined; // 끝 표시가 빠져 다음 파일까지 들어왔다
-  const firstLine = answer.slice(answer.indexOf(begin) + begin.length).trim().split(/\n|<<</)[0];
-  if (!text.startsWith(firstLine)) return undefined; // 시작 표시만 다시 쓰고 나머지를 이어 써서 앞부분이 없다
+  if (text.startsWith('|')) return undefined; // 시작 표시만 다시 쓰고 표의 나머지를 이어 써서 앞부분이 없다
   return text.replace(/^```(?:markdown|md|mermaid)?\r?\n([\s\S]*)\n```$/, '$1').trim() || undefined;
 }
 

@@ -385,7 +385,7 @@ Git Bash 에서 `npm run build` 뒤 빈 폴더로 가서 `: | node <저장소>/d
 이름에 `:` 가 있는 테이블(MongoDB 컬렉션 이름에 쓸 수 있다)의 문서가 폴더 목록에 없는데 "완료"로 나온다.
 
 ### 규칙 (Windows 템플릿 필수)
-테이블이나 컬렉션 이름으로 파일을 쓸 때 `:` 가 있으면 쓰지 않고 알린다.
+테이블이나 컬렉션 이름으로 파일을 쓸 때 `:` 가 있으면 쓰지 않고 알린다. claude 템플릿만 지킨다. codex 의 `run-codex.ts` 와 gemini 의 `generate-schema.ts` 는 아직 막지 않는다.
 
 ### 레퍼런스 구현
 `templates/shared/windows/claude/scripts/run-claude.ts` 의 `writeAnswer`

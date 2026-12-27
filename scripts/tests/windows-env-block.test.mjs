@@ -269,6 +269,8 @@ describe('.env 를 막는 인자', { skip: SKIP }, () => {
   const whole = '# users\n| a | x |\n| b | y |\n';
   for (const [shape, answer, expected] of [
     ['그 파일을 처음부터 다시 쓴다', `${head}\n| b<<<CUT>>><<<FILE tables/users.md>>>\n# users\n| a | z |\n| b | y |`, whole.replace('x', 'z')],
+    ['제목과 펜스를 바꿔 처음부터 다시 쓴다', `<<<FILE tables/users.md>>>\n\`\`\`markdown\n# users 테이블\n| a<<<CUT>>><<<FILE tables/users.md>>>\n# users\n| a | x |\n| b | y |`, whole],
+    ['관계선 가운데서 이어진다', '<<<FILE tables/users.md>>>\n# users\nA |<<<CUT>>>|--o{ B : has', '# users\nA ||--o{ B : has\n'],
     ['앞 줄부터 다시 쓴다', `${head}\n| b<<<CUT>>>| a | x |\n| b | y |`, whole],
     ['줄이 끝난 곳에서 다음 줄을 쓴다', `${head}<<<CUT>>>| b | y |`, whole],
     ['시작 표시를 다시 쓰고 나머지만 쓴다', `${head}\n<<<CUT>>><<<FILE tables/users.md>>>\n| b | y |`, undefined],

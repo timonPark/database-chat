@@ -10,7 +10,7 @@ export interface NextStepsOptions {
   withSeed: boolean;
 }
 
-const OWN_DATABASE = 'DB_DATABASE: 직접 만든 데이터베이스 이름';
+const OWN_DATABASE = 'DB_DATABASE: 데이터베이스를 먼저 만들고 그 이름';
 
 // Docker 로 만든 DB 의 접속 정보. "의 값"은 docker-compose.yml 에 있는 그 이름의 값이다.
 const DOCKER_CONNECTION: Record<string, string[]> = {

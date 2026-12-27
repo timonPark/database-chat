@@ -92,3 +92,20 @@ Windows 11, Node v26.15.0 에서 돌렸다.
 - 고친 `src/index.ts` 로 저장소 밖에 FIX 1 과 같은 세 경우의 프로젝트를 만들어(패키지 실제 설치, 종료 코드 모두 0) 화면을 봤다. 기존 DB(claude-mysql): 복사 → 접속 정보 → schema → start. 샘플 데이터(claude-mongodb): Docker → 복사 → seed → 접속 정보 → schema → start. Docker 만(claude-oracle): Docker → 복사 → 접속 정보 → schema → start.
 - 플랫폼을 darwin 으로 흉내 내 codex-postgresql 을 만들었다. 이때 설치가 실패해, `cp` 문구와 함께 `cd` → 설치 → Docker 순으로 나오는 것도 봤다. 실제 Mac 에서 본 것은 아니다.
 - 확인하지 못함: 안내대로 Docker 를 띄우고 seed 와 schema 까지 실제로 돌리는 것(이 PC 에 Docker 가 없다).
+
+### 2026-12-27 21:15 after 1. 테스트·검사와 검토
+
+**검토.** Claude Code 서브에이전트(claude-opus-5-6) 하나가 ffe6020820f55e0f55259f40a495a5a442aeb230 을 봤다. 약 2분. 지적 5개(중간 2, 낮음 3). 2개를 반영했다.
+
+| 지적한 도구 | 곳 | 내용 | 판정 | 확인한 것 / 부적합 이유 |
+|---|---|---|---|---|
+| Claude Code | `src/next-steps.ts` 의 샘플 데이터 문구 | Windows 에서는 `npm run seed` 가 실패하므로 seed 가 채운다는 접속 정보가 채워지지 않는다. 기록에도 없다 | 사실, 범위 밖 | seed 가 Windows 에서 안 되는 것은 README.ko.md 에 적힌 #70 이고, 이 이슈에서 고치지 않기로 하고 받았다. 사용자는 이 줄 앞의 seed 에서 이미 실패를 본다. 기록과 PR 에 적는다 |
+| Claude Code | `scripts/tests/next-steps.test.mjs` | 안내의 값이 틀려도 통과한다 | 적합, 반영 | 안내대로 넣은 값을 `docker-compose.yml` 에서 찾아 DB 마다 실제 접속 정보와 견준다. 계정이 `.env.example` 과 맞다는 전제도 본다 |
+| Claude Code | `src/next-steps.ts` 의 MySQL·MSSQL | 데이터베이스를 먼저 만들라는 말이 없다 | 적합, 반영 | 두 compose 에 DB 이름이 없음. "데이터베이스를 먼저 만들고 그 이름"으로 고침 |
+| Claude Code | README.ko.md, README.md 401~406행 | "로컬 DB 사용 시 (Docker)"의 명령에 `.env` 복사가 없이 seed 가 있다 | 사실, 범위 밖 | 읽어서 확인함. 이 이슈가 고치는 파일이 아니고 같은 때에 #367 이 README 를 고친다. PR 확인에서 알린다 |
+| Claude Code | `src/next-steps.ts` 와 `src/windows-readme.ts` | DB 별 Docker 접속 정보가 두 곳에 있다 | 부적합 | 규칙 위반이 아니다. 저쪽은 `.env` 에 붙여 넣을 값(비밀번호 포함)이고, 터미널 안내는 비밀번호를 찍지 않고 compose 의 이름만 가리켜 모양이 다르다. 이쪽 값은 테스트가 compose 와 견준다 |
+
+**반영.** 테스트가 실패할 수 있는지 `src/next-steps.ts` 를 여덟 가지로 하나씩 잘못 바꿔 보았고(MySQL 계정, MSSQL 계정, Oracle 서비스 이름, Oracle·MongoDB·PostgreSQL 의 비밀번호 출처, seed 가 채우는 DB 목록에 MSSQL 을 더함, MySQL 을 뺌) 여덟 번 모두 그 DB 의 테스트가 실패했다. `templates/windows/codex-mssql/.env.example` 의 계정을 바꿨을 때도 실패했다. 모두 되돌렸고 `cmp` 와 `git status` 로 확인했다.
+반영 뒤 다시 돌린 결과: `next-steps` 테스트 41건(DB 마다 세 건을 두 건으로 합쳐 46 에서 줄었다) 통과. 관련 네 파일 84건 통과, 실패 0, 건너뜀 0. `scripts/check.sh` 통과(Windows 라서 첫 질문과 실행 권한은 확인하지 못했다), `scripts/check.sh templates` 통과(달라진 템플릿 없음).
+
+지우거나 이름을 바꾼 파일과 함수는 없다. 더한 결정 기록도 없다.

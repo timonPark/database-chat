@@ -5,7 +5,16 @@ import fs from 'node:fs';
 import { test } from 'node:test';
 import { nextSteps } from '../../src/next-steps.ts';
 
-const DATABASES = ['mongodb', 'mysql', 'postgresql', 'oracle', 'mssql'];
+// Docker 로 만든 DB 에 실제로 접속되는 값
+const OWN_DATABASE = '데이터베이스를 먼저 만들고 그 이름';
+const DOCKER_CONNECTION = {
+  mongodb: { DB_DATABASE: 'mydb', DB_USER_NAME: 'root', DB_USER_PASSWORD: 'changeme' },
+  mysql: { DB_DATABASE: OWN_DATABASE, DB_USER_NAME: 'root', DB_USER_PASSWORD: 'changeme' },
+  postgresql: { DB_DATABASE: 'mydb', DB_USER_NAME: 'dbuser', DB_USER_PASSWORD: 'changeme' },
+  oracle: { DB_SERVICE_NAME: 'FREEPDB1', DB_USER_NAME: 'dbuser', DB_USER_PASSWORD: 'changeme' },
+  mssql: { DB_DATABASE: OWN_DATABASE, DB_USER_NAME: 'SA', DB_USER_PASSWORD: 'Changeme1!' },
+};
+const DATABASES = Object.keys(DOCKER_CONNECTION);
 const COPY_COMMANDS = ['cp .env.example .env', 'copy .env.example .env'];
 
 const KINDS = [
@@ -27,6 +36,20 @@ const order = (options) => steps(options)
   .map((step) => KINDS.find(([, pattern]) => pattern.test(step))?.[0] ?? step);
 const read = (file) => fs.readFileSync(new URL(`../../${file}`, import.meta.url), 'utf8');
 
+const composeValue = (database, name) => {
+  const line = read(`docker/${database}/docker-compose.yml`).match(new RegExp(`^\\s+${name}: *"?([^"\\s]+)`, 'm'));
+  assert.ok(line, `docker-compose.yml 에 ${name} 이 없다`);
+  return line[1];
+};
+
+// 안내의 "#   항목: 값" 줄을 읽고, "이름 의 값"은 docker-compose.yml 에서 찾아 바꾼다
+const guidedConnection = (database, withSeed) => Object.fromEntries(
+  steps({ database, dbMode: 'docker', withSeed })
+    .filter((step) => step.startsWith('#   '))
+    .map((step) => step.slice(4).split(': '))
+    .map(([key, value]) => [key, value.endsWith(' 의 값') ? composeValue(database, value.slice(0, -4)) : value]),
+);
+
 for (const database of DATABASES) {
   for (const envCopyCommand of COPY_COMMANDS) {
     const name = `${database}, ${envCopyCommand.split(' ')[0]}`;
@@ -46,25 +69,22 @@ for (const database of DATABASES) {
     });
   }
 
-  test(`${database}: Docker 만 고르면 .env 의 DB 이름, 계정, 비밀번호에 넣을 값을 모두 알린다`, () => {
-    const text = steps({ database, dbMode: 'docker', withSeed: false }).join('\n');
-    for (const key of [database === 'oracle' ? 'DB_SERVICE_NAME' : 'DB_DATABASE', 'DB_USER_NAME', 'DB_USER_PASSWORD']) {
-      assert.match(text, new RegExp(`${key}: `));
+  test(`${database}: Docker 만 고르면 안내대로 넣은 값이 만들어진 DB 의 접속 정보다`, () => {
+    assert.deepEqual(guidedConnection(database, false), DOCKER_CONNECTION[database]);
+  });
+
+  test(`${database}: 샘플 데이터를 넣으면 seed.sh 가 채우지 않는 비밀번호만 알리고, 계정은 이미 맞다`, () => {
+    if (/DB_USER_PASSWORD=/.test(read(`seeds/${database}/seed.sh`))) {
+      assert.deepEqual(guidedConnection(database, true), {});
+      return;
     }
-  });
-
-  test(`${database}: 샘플 데이터를 넣으면 seed.sh 가 채우지 않는 비밀번호만 넣으라고 알린다`, () => {
-    const filledBySeed = /DB_USER_PASSWORD=/.test(read(`seeds/${database}/seed.sh`));
-    const text = steps({ database, dbMode: 'docker', withSeed: true }).join('\n');
-    assert.equal(/DB_USER_PASSWORD: /.test(text), !filledBySeed);
-  });
-
-  test(`${database}: 안내가 가리키는 값이 docker-compose.yml 에 있다`, () => {
-    const compose = read(`docker/${database}/docker-compose.yml`);
-    const text = [true, false].flatMap((withSeed) => steps({ database, dbMode: 'docker', withSeed })).join('\n');
-    const names = text.match(/\b(?:MONGO|MYSQL|POSTGRES|APP|MSSQL)_\w+/g);
-    assert.ok(names?.length);
-    for (const name of names) assert.match(compose, new RegExp(`^\\s+${name}:`, 'm'));
+    const { DB_USER_NAME, DB_USER_PASSWORD } = DOCKER_CONNECTION[database];
+    assert.deepEqual(guidedConnection(database, true), { DB_USER_PASSWORD });
+    for (const os of ['mac', 'windows']) {
+      for (const llm of ['claude', 'gemini', 'codex']) {
+        assert.match(read(`templates/${os}/${llm}-${database}/.env.example`), new RegExp(`^DB_USER_NAME=${DB_USER_NAME}\\r?$`, 'm'));
+      }
+    }
   });
 }
 

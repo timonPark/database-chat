@@ -174,3 +174,18 @@ README 의 한계와 완료 안내에 더했다. 이 단언의 테스트는 고�
 
 반영 뒤: `scripts/check.sh` 통과(Windows 라서 첫 질문과 실행 권한은 확인하지 못함), `scripts/check.sh templates` 통과(달라진 템플릿 없음), `node --test` 46개 통과, 건너뜀 0. 그 뒤 README 두 벌에서 확인한 환경을 적은 문장의 자리만 옮겼다.
 단계가 끝나지 않음.
+
+### 2026-12-27 15:50 after 1. 테스트·검사와 검토
+
+**두 번째 확인.** Claude Code 서브에이전트(claude-opus-5-6) 하나가 52694a7c062e1fcdd56fcae206fe9db4cc5a323c 뒤의 변경(73b6ce255234ef5da33755b0fe57fafb746409de)을 봤다. 1분 45초. 4개(중간 1, 낮음 3). 워크플로우대로 문서는 더 고치지 않는다.
+
+| 지적한 도구 | 곳 | 내용 | 판정 | 확인한 것 / 부적합 이유 |
+|---|---|---|---|---|
+| Claude Code | README 두 벌 "Claude 의 사용자 설정" | `.env` 를 다른 파일로 옮기는 것은 해 보지 않았는데 확인했다고 적었다 | 사실이었음, 지금 돌려 봄 | 채팅 인자에 Bash 허용을 더해 `node` 로 `.env` 를 `index.md` 에 옮기기: 3/3 옮겨짐. 문장을 고칠 것이 없다. 사용자 설정은 `--settings` 로 대신했다 |
+| Claude Code | src/security-notice.ts | "채팅에서는 .env 의 내용이 LLM 에 전달되지 않습니다"는 사용자가 Bash 를 허용하면 맞지 않을 수 있다 | 적합, PR 확인에서 알림 | 옮긴 뒤 다음 질문에서 전달되는 것은 코드로만 봄 |
+| Claude Code | README 두 벌 "한계" | PostgreSQL 의 `seed.sh` 에는 비밀번호가 없다 | 적합, PR 확인에서 알림 | `grep` 으로 봄 |
+| Claude Code | README 두 벌 "동작 방식" | 괄호의 예외가 조회한 데이터 행에도 걸리는 것처럼 읽힌다 | 적합, PR 확인에서 알림 | 글로 봄 |
+
+모른다고 남긴 것도 돌렸다: 채팅 인자로 `@.ENV` 는 0/3(막힘). 둘 다 가짜 값, claude 2.1.356, claude-haiku-4-5-20251001.
+
+내놓는 것 확인: 만들 것 1~4 가 모두 있다. 더한 결정 기록과 지우거나 이름을 바꾼 파일은 없다. `git fetch origin` 뒤 `origin/main` 에 새 커밋이 없다.

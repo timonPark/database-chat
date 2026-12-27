@@ -911,3 +911,27 @@
 - 맞는 행동: 검사 출력의 "확인하지 못했습니다"를 그대로 옮기고, 해시는 `git rev-parse` 의 전체 값을 적는다
 - 출처: 0364-pr-url-place.md after 1, after 5
 - 막는 규칙: docs/issue-workflow/README.md after 의 커밋 메시지 규칙, CLAUDE.md "식별자는 축약하지 않고"
+
+## 115. 코드와 시험으로 보지 않은 것을 문서와 안내에 단정했다 (10, 22, 83, 110번의 되풀이)
+
+- 상황: #221 DOCS 1, after 1. README 의 "보안" 절과 완료 안내를 쓸 때
+- 한 행동: Claude 채팅에서 도구가 꺼져 있다고, SQL DB 의 `npm run erd` 도 LLM 을 부른다고, 비밀번호가 있는 파일이 `docker-compose.yml` 뿐인 것처럼 적었다. 고친 뒤에도 모든 DB 의 `seed.sh` 에 비밀번호가 있는 것처럼 적었다. 독립 검토가 잡았다
+- 맞는 행동: 문장마다 가리키는 DB 와 LLM 을 `grep` 으로 모두 세고, 막힌다는 말은 막는 원인까지 시험한 뒤 적는다
+- 출처: 0221-env-security-docs.md after 1
+- 막는 규칙: CLAUDE-snippet.md "추측을 사실처럼 쓰지 않는다"
+
+## 116. 여러 단계의 기록을 몰아 적고 커밋 해시를 줄여 적었다 (113, 114번과 거기 적힌 번호의 되풀이)
+
+- 상황: #221 before 1~4, before 6~7, before 8~9, DOCS 1 과 after 1
+- 한 행동: 네 번 모두 여러 단계를 한 명령으로 덧붙였고, 시작 커밋을 `26138ba` 로 줄여 적었다
+- 맞는 행동: 단계의 일을 하고 나서 그 항목만 덧붙이고, 해시는 `git rev-parse` 의 전체 값을 적는다
+- 출처: 0221-env-security-docs.md before 1 ~ after 1
+- 막는 규칙: docs/issue-workflow/README.md "전체에 걸리는 규칙"의 "기록", CLAUDE.md "식별자는 축약하지 않고"
+
+## 117. 한 번 돌려 보지 않은 일회용 스크립트를 썼다 (111번과 거기 적힌 번호의 되풀이)
+
+- 상황: #221 DOCS 1, after 1. `icacls` 시험과 `@파일` 시험을 준비할 때
+- 한 행동: 쓰지 않는 `node -e` 줄을 남겨 시험이 종료 코드 1 로 끝났고, `@파일` 시험이 저장소의 공유 파일을 바로 불러 `find-cli.js` 를 찾지 못했다
+- 맞는 행동: 하나로 먼저 돌려 보고, 템플릿의 코드는 만들어진 프로젝트에서 부른다
+- 출처: 0221-env-security-docs.md after 5
+- 막는 규칙: 없음

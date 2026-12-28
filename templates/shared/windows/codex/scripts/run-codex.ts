@@ -73,9 +73,23 @@ function runCodex(model: string, prompt: string, env: NodeJS.ProcessEnv): Promis
   });
 }
 
-/** codex 의 답을 받아 부탁한 파일(프로젝트 폴더 기준 상대 경로)만 쓴다. 쓴 파일을 돌려준다. */
-export async function writeFilesWithCodex(model: string, prompt: string, files: string[], env: NodeJS.ProcessEnv): Promise<string[]> {
+// 먼저 모두 지워야 답에 빠진 파일의 옛 내용과, 대소문자만 바뀐 옛 이름이 남지 않는다.
+// 답에 쓸 파일이 하나도 없으면(거절, 빈 답) 지우지 않는다.
+function removeOldFiles(answer: string, files: string[]): void {
+  if (!files.some((file) => contentOf(answer, file))) return;
+  for (const file of files) {
+    try {
+      fs.rmSync(file, { force: true });
+    } catch { /* 다른 프로그램이 연 파일. 쓸 때도 실패해 거기서 알린다 */ }
+  }
+}
+
+/** codex 의 답을 받아 부탁한 파일(프로젝트 폴더 기준 상대 경로)만 쓴다. 쓴 파일을 돌려준다. replaceOld 면 답을 받은 뒤에 그 파일들의 옛것을 지운다. */
+export async function writeFilesWithCodex(
+  model: string, prompt: string, files: string[], env: NodeJS.ProcessEnv, replaceOld = false,
+): Promise<string[]> {
   const answer = await runCodex(model, prompt + answerRules(files), env);
+  if (replaceOld) removeOldFiles(answer, files);
   return files.filter((file) => {
     const content = contentOf(answer, file);
     if (!content) return false;

@@ -7,13 +7,14 @@
 | 이슈 카테고리 | FIX |
 | 시작 시간 | 2026-12-28 09:22 |
 | 완료 시간 | |
-| PR | |
+| PR | https://github.com/timonPark/database-chat/pull/391 |
 
 ## 중단
 
 | 중단 시간 | 중단 사유 | 재개 시간 |
 |---|---|---|
 | 2026-12-28 09:44 | 진짜 MSSQL 에서 run-cases.mjs 를 돌릴 접속 비밀번호를 여쭘 | 2026-12-28 09:54 |
+| 2026-12-28 10:16 | PR 확인을 기다림 | |
 
 ## 이력
 
@@ -137,3 +138,7 @@ gemini-mssql 을 시험용 앱의 `.env` 에서만 `GEMINI_MODEL=gemini-4-carbon
 | Claude Code | 이 기록의 before 6 | 접속 값을 찾아본 범위를 실제보다 넓게 적었다 | 적합, 반영 | 찾아본 곳(`.env`)만 적었다 |
 
 바뀐 것이 기록의 표현뿐이라 한 번 더 확인을 맡기지 않았다.
+
+### 2026-12-28 10:16 after 2. 커밋 · 푸시 · PR
+
+푸시하고 PR 을 만들었다: https://github.com/timonPark/database-chat/pull/391 (`risk:low`). 시험용 앱과 접속 값이 든 `.env` 를 지웠다.

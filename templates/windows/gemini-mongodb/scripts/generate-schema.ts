@@ -127,6 +127,16 @@ function extractJson(text: string): unknown | null {
   return null;
 }
 
+// 전체 업데이트에서 DB 에서 지운 컬렉션의 상세 파일을 지운다. DB 의 컬렉션을 읽지 못했거나 만들지 못한 상세 파일이 있으면 남긴다.
+function removeDropped(names: string[]): void {
+  if (names.length === 0) return;
+  if (names.every((name) => fs.existsSync(path.join(ENTITY_DIR, `${name}.md`)))) {
+    runTsx('scripts/remove-dropped.ts', false);
+  } else {
+    console.log('  ⚠ 만들지 못한 상세 파일이 있어, DB 에서 지운 컬렉션의 파일이 있어도 남겨 둡니다. 전체 업데이트를 다시 실행하면 정리합니다.');
+  }
+}
+
 async function main(): Promise<void> {
   const dbName = readDbName();
   const agy = findCli('agy');
@@ -251,6 +261,7 @@ async function main(): Promise<void> {
   if (mode !== 'full') {
     console.log(`  ✔ collections/ 부분 갱신 완료 (${done}개)`);
   } else {
+    removeDropped(blocks.map(nameOf));
     console.log('  ── 최종 단계: index.md · collection-mapping.md 생성 ──');
   }
 

@@ -9,7 +9,8 @@
  * 1) AI 모델 선택 · 업데이트 범위 선택 (대화형)
  * 2) scripts/extract-schema.ts 로 DB 스키마 추출 (자격증명은 이 프로세스·LLM 에 노출되지 않음)
  * 3) 10개 배치로 나눠 Claude CLI 의 답을 이 스크립트가 collections/<이름>.md 로 저장
- * 4) scripts/generate-index.ts 로 index.md · collection-mapping.md 생성
+ * 4) 전체 업데이트면 scripts/remove-dropped.ts 로 DB 에서 지운 컬렉션의 .md 삭제
+ * 5) scripts/generate-index.ts 로 index.md · collection-mapping.md 생성
  */
 import fs from 'fs';
 import path from 'path';
@@ -153,6 +154,16 @@ async function runBatch(
   }
 }
 
+// 전체 업데이트에서 DB 에서 지운 컬렉션의 상세 파일을 지운다. DB 의 컬렉션을 읽지 못했거나 만들지 못한 상세 파일이 있으면 남긴다.
+function removeDropped(names: string[]): void {
+  if (names.length === 0) return;
+  if (names.every((name) => fs.existsSync(path.join(ENTITY_DIR, `${name}.md`)))) {
+    runTsx('scripts/remove-dropped.ts', false);
+  } else {
+    console.log('  ⚠ 만들지 못한 상세 파일이 있어, DB 에서 지운 컬렉션의 파일이 있어도 남겨 둡니다. 전체 업데이트를 다시 실행하면 정리합니다.');
+  }
+}
+
 async function main(): Promise<void> {
   const dbName = readDbName();
   // 줄 단위 async iterator 로 읽는다 — 입력이 파이프로 미리 들어와도 줄이 버려지지 않음
@@ -265,6 +276,7 @@ async function main(): Promise<void> {
   if (mode !== 'full') {
     console.log(`  ✔ collections/ 부분 갱신 완료 (${progress.done}개)`);
   } else {
+    removeDropped(blocks.map(nameOf));
     console.log('  ── 최종 단계: index.md · collection-mapping.md 생성 ──');
   }
 

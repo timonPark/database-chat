@@ -62,6 +62,8 @@ else console.log(answer);
 `;
 // 흉내 DB 가 돌려줄 행. FAKE_DB_ROWS 의 파일이 있으면 그 내용이다
 const ROWS = "(require('node:fs').existsSync(process.env.FAKE_DB_ROWS) ? JSON.parse(require('node:fs').readFileSync(process.env.FAKE_DB_ROWS, 'utf8')) : [{ n: 1 }])";
+// 흉내 MongoDB 의 컬렉션과 뷰. FAKE_DB_COLLECTIONS 의 파일이 있으면 그 내용이다
+const COLLECTIONS = "(require('node:fs').existsSync(process.env.FAKE_DB_COLLECTIONS) ? JSON.parse(require('node:fs').readFileSync(process.env.FAKE_DB_COLLECTIONS, 'utf8')) : [{ name: 'users', type: 'collection' }])";
 const FAKE_PACKAGES = {
   'mysql2/promise.js': `const rows = () => ${ROWS}; const pool = { query: async () => [rows()], getConnection: async () => ({ release() {} }), end: async () => {} }; module.exports = { createPool: () => pool };`,
   'pg/index.js': `const query = async () => ({ rows: ${ROWS} }); exports.Pool = class { on() {} async connect() { return { query, release() {} }; } async query() { return query(); } async end() {} };`,
@@ -69,7 +71,7 @@ const FAKE_PACKAGES = {
   'oracledb/index.js': `module.exports = { OUT_FORMAT_OBJECT: 1, createPool: async () => ({ getConnection: async () => ({ execute: async () => { const rows = ${ROWS}; return { rows, metaData: Object.keys(rows[0]).map((name) => ({ name })) }; }, close: async () => {} }), close: async () => {} }) };`,
   'mongodb/index.js': `const cursor = { maxTimeMS() { return this; }, sort() { return this; }, limit() { return this; }, toArray: async () => ${ROWS} };
 exports.ObjectId = class {}; exports.Decimal128 = class {}; exports.DBRef = class {}; exports.Code = class {};
-exports.MongoClient = class { async connect() { return this; } async close() {} db() { return { collection: () => ({ find: () => cursor, aggregate: () => cursor, countDocuments: async () => 1 }) }; } };`,
+exports.MongoClient = class { async connect() { return this; } async close() {} db() { return { collection: () => ({ find: () => cursor, aggregate: () => cursor, countDocuments: async () => 1, estimatedDocumentCount: async () => 1 }), listCollections: () => ({ toArray: async () => ${COLLECTIONS} }) }; } };`,
 };
 const SHELL_ENV = Object.fromEntries(Object.entries(process.env).filter(([key]) => !/^(DB_|PORT$|PATH$|CLAUDE_|CODEX_|AGY_|GEMINI_)/i.test(key)));
 export const envFileOf = (database) => `DB_HOST=127.0.0.1\r\nDB_PORT=1\r\n${database === 'oracle' ? 'DB_SERVICE_NAME' : 'DB_DATABASE'}=probe\r\nDB_USER_NAME=probe\r\nDB_USER_PASSWORD=fake-secret\r\n`;
@@ -89,7 +91,7 @@ export async function createProject(combo, name) {
 
 export function envFor(combo, project, { error, answer }) {
   return {
-    ...SHELL_ENV, Path: `${path.join(work, 'bin')};${process.env.PATH}`, FAKE_CLI_LOG: path.join(project, 'cli.log'), FAKE_DB_ROWS: path.join(project, 'rows.json'), ...(error && { FAKE_CLI_ERROR: error }), ...(answer && { FAKE_CLI_ANSWER: answer }),
+    ...SHELL_ENV, Path: `${path.join(work, 'bin')};${process.env.PATH}`, FAKE_CLI_LOG: path.join(project, 'cli.log'), FAKE_DB_ROWS: path.join(project, 'rows.json'), FAKE_DB_COLLECTIONS: path.join(project, 'db-collections.json'), ...(error && { FAKE_CLI_ERROR: error }), ...(answer && { FAKE_CLI_ANSWER: answer }),
     [PROVIDERS[combo.split('-')[0]].cliPath]: path.join(work, 'fake-cli.js'),
   };
 }

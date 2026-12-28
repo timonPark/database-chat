@@ -1,0 +1,73 @@
+# #379 Windows MongoDB 앱에서 지운 컬렉션이 스키마를 다시 만들어도 목록에 남는 문제 고치기
+
+| 항목 | 값 |
+|---|---|
+| 이슈 | https://github.com/timonPark/database-chat/issues/379 |
+| 브랜치 | issue/379-windows-stale-collections |
+| 이슈 카테고리 | FIX |
+| 시작 시간 | 2026-12-28 09:22 |
+| 완료 시간 | |
+| PR | |
+
+## 중단
+
+| 중단 시간 | 중단 사유 | 재개 시간 |
+|---|---|---|
+
+## 이력
+
+### 2026-12-28 09:22 before 5. 이슈 기록 생성 · 진행 표시
+
+- 1~4단계: 이슈 #379 를 읽었다(열림, `FIX`, `platform:windows`, 막는 이슈 #245 는 닫힘, 댓글 없음, 에픽 #376). `origin/main` 9c6c11f 에서 worktree 와 브랜치를 만들고 worktree 준비 명령이 성공했다(`git status --short` 비어 있음).
+- GitHub 프로젝트는 설정이 `없음` 이라 진행 표시를 건너뛴다.
+
+### 2026-12-28 09:25 before 6. 브레인스토밍
+
+- 읽은 것: 이슈, `CLAUDE.md`, `GLOSSARY.md`, Windows MongoDB 앱 3개의 `generate-schema.ts`·`generate-index.ts`, `server.ts` 의 목록 읽는 곳, `seeds/mongodb/extract-schema.ts`, `scripts/tests/windows-app.mjs`, `docs/windows-platform-spec.md` 3절, `README.ko.md` 의 상세 파일 안내. 결정 기록 0001~0004 는 제목만 보았고 이 이슈에 닿는 것이 없다(0004 는 비즈니스 정의).
+- 되짚기: `generate-schema.ts` 는 다시 만들 컬렉션의 파일만 지우고, `generate-index.ts` 는 `collections/*.md` 를 모두 읽어 목록과 매핑을 만든다. 그래서 지운 컬렉션의 파일이 남으면 목록과 매핑에도 남는다. 세 앱이 같다.
+- 이슈가 놓친 경우:
+  - `extract-schema.ts` 는 뷰와 `system.*` 를 뺀다. 추출 결과에 없는 이름을 모두 지우면 사용자가 직접 적어 둔 뷰의 상세 파일(`README.ko.md` 가 상세 파일을 추가하라고 안내한다)도 지워진다. 뷰는 DB 에 있는 이름이므로 지우지 않는다.
+  - Windows 는 파일 이름의 대소문자를 가리지 않는다. Gemini 는 LLM 이 답한 이름으로 파일을 쓰므로 `Users` 의 파일이 `users.md` 일 수 있다. 대소문자를 가리지 않고 견준다.
+  - 배치가 오류 없이 끝나도 파일 몇 개가 빠질 수 있다. 이때도 "모두 만들어진 뒤"가 아니므로 지우지 않고, 건너뛴 것을 터미널에 알린다.
+- 방법: `templates/shared/windows/mongodb/scripts/remove-dropped.ts` 가 DB 의 모든 이름을 읽어 거기 없는 상세 파일을 지운다. 세 앱의 `generate-schema.ts` 는 전체 업데이트이고 상세 파일이 모두 있을 때만 목록을 만들기 전에 부른다. DB 접속 값은 LLM 을 부르는 프로세스로 읽어 들이지 않는다.
+- 버린 대안: `seeds/mongodb/extract-schema.ts` 가 뷰의 이름도 내보내기. Mac 앱과 함께 쓰는 파일이고 그 출력이 프롬프트에 들어간다.
+- 만들 것: 위 스크립트와 호출, 테스트, `docs/windows-platform-spec.md` 3절의 순서.
+- 만들지 않을 것: SQL 앱, Mac 앱, 다시 만들 컬렉션의 파일을 다루는 방법.
+- 완료 기준: 이슈의 여섯 가지. 그리고 DB 에 있는 뷰의 상세 파일이 그대로다.
+- 확인 수단: 흉내 CLI 와 흉내 DB 로 스크립트를 끝까지 돌리는 테스트. 진짜 MongoDB(10.98.99.227:27018)는 저장소의 시험용 값으로 조회만 한다. 모자란 것 없음.
+- 카테고리: `FIX`. 있던 기능이 틀리게 동작한다.
+
+### 2026-12-28 09:25 before 7. 이슈 카테고리 확정
+
+`FIX`. 라벨과 같다.
+
+### 2026-12-28 09:25 before 8. 과거 기록 확인
+
+낱말 `generate-schema`, `collections/`, `MongoDB` 로 찾았다. `0245-win-history-defs.md`(이 문제를 처음 알림), `0359-windows-env-block.md`(스크립트가 파일을 쓰게 바꿈, 스키마 스크립트 테스트의 본보기), `0312-shared-windows-files.md`(공유 파일).
+
+### 2026-12-28 09:25 before 9. 플랜 작성
+
+1. 흉내 DB 에 이름 목록을 더하고 `scripts/tests/windows-dropped-collections.test.mjs` 를 쓴다. 확인: 지금 코드에서 "전부 다시 만들기"가 실패한다.
+2. `remove-dropped.ts` 와 세 앱의 호출을 쓴다. 확인: 새 테스트가 통과한다.
+3. 지키는 조건(부분 업데이트, 빠진 파일, 빈 DB, 뷰, 대소문자)마다 코드를 잠시 깨뜨려 테스트가 실패하는지 본다.
+4. 문서의 순서를 고치고 설정의 검사를 돌린다.
+5. 진짜 MongoDB 와 진짜 LLM 으로 앱 하나를 만들어 이슈의 확인 방법과 `run-cases.mjs` 를 돌린다.
+
+### 2026-12-28 09:26 FIX 1. 버그 재현 대기
+
+테스트로 직접 재현할 수 있는 버그라 멈추지 않았다. 고치기 전 코드에 `node --test scripts/tests/windows-dropped-collections.test.mjs`(Windows 11, Node v26.15.0): 15건 중 6 통과, 9 실패, 건너뜀 0.
+- 실패: 세 앱마다 "전부 다시 만들기"와 "뷰와 대소문자"(`+ 'dropped.md'` 가 남음), "호출이 실패하거나 파일이 빠짐"(건너뛰었다는 알림이 없음).
+- 통과: 세 앱마다 "빠진 것만, 고른 것만"과 "하나도 읽지 못함". 지금도 지우지 않으므로 고친 뒤 조건을 깨뜨려 실패할 수 있는지 본다.
+- 이 앞에 한 번 더 돌렸다. 이 PC 에 `python` 이 없어 흉내 DB 의 수정이 빠졌고, 추출이 끝까지 되지 않아 12건이 실패했다. 재현으로 치지 않는다.
+
+### 2026-12-28 09:35 FIX 2. 코드 수정
+
+- `templates/shared/windows/mongodb/scripts/remove-dropped.ts` 를 더하고, 세 앱의 `generate-schema.ts` 가 전체 업데이트에서 목록을 만들기 전에 부른다. 지운 이름을 터미널에 보이고, 못 만든 상세 파일이 있으면 남겨 둔다고 알린다. `docs/windows-platform-spec.md` 3절의 순서에 한 단계를 더했다.
+- 새 테스트 15건 통과(실패 0, 건너뜀 0). 처음에는 2건이 실패했다: 대문자 파일 이름이 먼저 정렬되는 것을 테스트가 틀리게 견줬다.
+- 조건을 하나씩 깨뜨려 테스트가 실패하는지 보았다: 빈 DB 조건을 없앰 3 실패, 모두 만들었는지 보지 않음 3 실패, 부분 업데이트에서도 지움 3 실패, 뷰를 뺌 3 실패, 대소문자를 가림 1 실패(Gemini). 되돌린 파일이 같은 것을 `cmp` 로 확인했다. "부분 업데이트"는 처음에 줄 끝 때문에 바꾸지 못한 채 돌아 다시 했다.
+
+### 2026-12-28 09:35 FIX 3. 테스트·검사 통과
+
+- `scripts/check.sh && scripts/check.sh templates`: 통과. Windows MongoDB 템플릿 3개의 타입 검사 통과.
+- `windows-env-block` 89건: 처음에는 1건(gemini-mongodb 의 `notes.md`)이 세 번 모두 실패했다. 가짜 추출 결과에는 있는 컬렉션이 흉내 DB 의 이름 목록에는 없어 새 단계가 지웠다. 진짜 DB 에서는 둘이 같으므로 테스트의 흉내 DB 를 맞췄고 89건 통과했다.
+- `windows-mongo-sensitive-fields` 27건, `compose-template` 10건, `line-endings` 3건, `windows-readme` 17건, `windows-history` 30건 통과. 모두 건너뜀 0.

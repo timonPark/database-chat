@@ -146,3 +146,13 @@ FEAT. 붙어 있던 공통코드 라벨이 없어 `FEAT` 를 붙였다.
 | Claude | `windows-seed.test.mjs` `zip` | 20줄을 넘는다 | 적합, 반영 | 머리 부분을 만드는 `record` 를 나눴다 |
 
 반영한 뒤: `windows-seed` 34, `windows-readme` 와 `next-steps` 59 통과, 건너뜀 0. `scripts/check.sh`, `scripts/check.sh templates`(3개) 통과. 진짜 Docker 에서 MySQL 과 Oracle 의 seed 와 추출을 다시 돌려 성공했다. 나머지 셋은 바뀐 공용 파일로 다시 돌리지 않았다.
+
+### 2026-12-28 16:14 after 1. 뒤에 바뀐 것의 확인
+
+서브에이전트(Claude Opus 5.6)가 `git diff 0f219b4` 를 확인했다. 반영하지 않은 것도, 깨뜨린 것도 없고 낮음 3건. 모두 적합해 고쳤다.
+
+- `next-steps.test.mjs` 의 `seed.sh` 와 `seed.ts` 비교가 실패하는 것을 기록에 적지 않았다: 확인한 쪽이 사본의 `seeds/mysql/seed.ts` 에서 `DB_USER_PASSWORD` 를 빼니 mysql 테스트 1개가 실패했다.
+- README 둘의 `scripts/seed.ts` 가 macOS·Linux 항목에 들어갔다: `@파일` 항목으로 옮겼다.
+- 연결이 거부되면 이유가 빈 괄호로 나온다: 테스트를 더해 실패(1개)를 보고 고쳤다. `windows-seed` 35 통과.
+
+첫 검토 뒤 진짜 Docker 로 PostgreSQL, MSSQL, MongoDB 도 다시 돌려 seed 와 추출이 성공했다.

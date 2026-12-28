@@ -37,6 +37,7 @@ if (path.parse(process.execPath).name === 'docker') {
 }
 const broken = () => new ReadableStream({ start(body) { body.enqueue(Buffer.from('a')); setTimeout(() => body.error(new TypeError('terminated')), 50); } });
 globalThis.fetch = async (url) => {
+  if (process.env.FAKE_REFUSED) throw new TypeError('fetch failed', { cause: Object.assign(new AggregateError([]), { code: 'ECONNREFUSED' }) });
   if (process.env.FAKE_BROKEN) return new Response(broken());
   const file = path.join(process.env.FAKE_FILES, path.basename(String(url)));
   return fs.existsSync(file) ? new Response(fs.readFileSync(file)) : new Response('없음', { status: 404 });
@@ -205,6 +206,12 @@ function mysqlTests() {
     assert.match(fs.readFileSync(path.join(dir, '.credentials'), 'utf8'), new RegExp(`DB_DATABASE=sakila\nDB_USER_NAME=dbuser\nDB_USER_PASSWORD=${password}\n`));
     assert.match(fs.readFileSync(path.join(dir, '.gitignore'), 'utf8'), /^\.credentials\r?$/m);
     assert.deepEqual(calls.map(({ input }) => input).filter((input) => /^(CREATE SCHEMA|INSERT)/.test(input)), ['CREATE SCHEMA sakila;', 'INSERT 한글;']);
+  });
+
+  test('연결이 거부되면 이유를 알린다', async () => {
+    const { status, output } = await seed('mysql', { FAKE_REFUSED: '1' });
+    assert.equal(status, 1, output);
+    assert.match(output, /내려받지 못했습니다: https:\/\/\S+ \(ECONNREFUSED\)/);
   });
 
   test('docker 가 없으면 설치하라고 알린다', async () => {

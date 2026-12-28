@@ -95,9 +95,9 @@ export async function download(url: string): Promise<string> {
     await save(url, partial);
     renameSync(partial, file);
   } catch (error) {
-    // fetch 의 오류는 이유가 cause 에 있다
-    const { message, cause } = error as Error;
-    throw new Error(`내려받지 못했습니다: ${url} (${cause instanceof Error ? cause.message : message})`);
+    // fetch 의 오류는 이유가 cause 에 있다. 연결이 거부되면 cause 의 message 가 비고 code 만 있다
+    const { message, cause } = error as Error & { cause?: NodeJS.ErrnoException };
+    throw new Error(`내려받지 못했습니다: ${url} (${cause?.message || cause?.code || message})`);
   } finally {
     rmSync(partial, { force: true });
   }

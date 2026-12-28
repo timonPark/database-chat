@@ -285,11 +285,11 @@ my-app/
 | `CLAUDE_CLI_PATH` | Claude CLI path when it is not found automatically (Claude provider on Windows only) | — |
 | `CODEX_MODEL` | Codex model (Codex provider only) | `gpt-5.6-luna` |
 | `CODEX_CLI_PATH` | Codex CLI binary path when not on `PATH` (Codex provider only) | — |
-| `GEMINI_MODEL` | Gemini model (Gemini provider only) | `gemini-3.8-flash-medium` |
+| `GEMINI_MODEL` | Gemini model (Gemini provider only) | `gemini-4-hydrogen-low` on Windows, `gemini-3.8-flash-medium` on macOS |
 | `GEMINI_PRINT_TIMEOUT` | `agy --print-timeout` value (Gemini provider only) | `5m` |
 | `AGY_CLI_PATH` | Antigravity CLI (`agy`) binary path when not on `PATH` (Gemini provider only) | — |
 
-> `npm run schema` fetches supported models at runtime — Claude via `docs.anthropic.com` (current section), Gemini via `agy models`, Codex via `~/.codex/models_cache.json`. `*_MODEL` above is the model used by the chat server.
+> `npm run schema` fetches supported models at runtime — Claude via `docs.anthropic.com` (current section), Gemini via `agy models`, Codex via `~/.codex/models_cache.json`. `*_MODEL` above is the model used by the chat server. With Gemini on Windows, `GEMINI_MODEL` is also the default choice in `npm run schema`.
 
 ### Per-DB differences
 

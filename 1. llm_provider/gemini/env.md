@@ -6,7 +6,7 @@
 
 | 변수 | 필수 | 기본값 | 설명 |
 | --- | --- | --- | --- |
-| `GEMINI_MODEL` | 아니오 | `gemini-3.8-flash-medium` | `--model` 인자로 전달할 모델 ID. [models.md](./models.md) 참고. |
+| `GEMINI_MODEL` | 아니오 | `gemini-4-hydrogen-low` (Mac 템플릿은 아직 옛 `gemini-3.8-flash-medium`) | `--model` 인자로 전달할 모델 ID. Windows 템플릿은 스키마 생성에서도 이 값이 기본 선택이다. [models.md](./models.md) 참고. |
 | `GEMINI_PRINT_TIMEOUT` | 아니오 | `5m` | `agy --print-timeout` 값 |
 | `AGY_CLI_PATH` | 아니오 | — | `agy` 절대경로. PATH에 없을 때만 지정. |
 
@@ -16,7 +16,7 @@
 
 ```
 # Gemini 모델 (agy models 로 목록 확인)
-GEMINI_MODEL=gemini-3.8-flash-medium
+GEMINI_MODEL=gemini-4-hydrogen-low
 
 # agy --print-timeout 값
 GEMINI_PRINT_TIMEOUT=5m
@@ -28,7 +28,7 @@ GEMINI_PRINT_TIMEOUT=5m
 ## 서버 코드에서의 로딩
 
 ```ts
-const GEMINI_MODEL: string          = process.env.GEMINI_MODEL?.trim() || 'gemini-3.8-flash-medium';
+const GEMINI_MODEL: string          = process.env.GEMINI_MODEL?.trim() || 'gemini-4-hydrogen-low';
 const GEMINI_PRINT_TIMEOUT: string  = process.env.GEMINI_PRINT_TIMEOUT?.trim() || '5m';
 ```
 

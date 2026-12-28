@@ -13,7 +13,7 @@ import { buildColumnsFromQuery, buildColumnsFromPipeline, isSensitiveField, stri
 import { openHistoryDb, HistoryDbValidationError, PROMOTED_REASON_SIZE_CAP, type PromotedAttachmentRef } from './scripts/history-db.js';
 import { cleanupExports, isFileInUse, toExcelRows } from './scripts/export-files.js';
 import { chatErrorMessage, findCli } from './scripts/find-cli.js';
-import { AGY_GUARD_ARGS, AGY_STDIN_ARGS, agyStdinMessage, outdatedMessage } from './scripts/run-agy.js';
+import { AGY_GUARD_ARGS, AGY_STDIN_ARGS, agyStdinMessage, knownErrorMessage } from './scripts/run-agy.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -26,7 +26,7 @@ const DB_DATABASE: string | undefined = process.env.DB_DATABASE;
 const DB_USER_NAME: string | undefined = process.env.DB_USER_NAME;
 const DB_USER_PASSWORD: string | undefined = process.env.DB_USER_PASSWORD;
 const COLLECTION_MAPPING_FILE: string = process.env.COLLECTION_MAPPING_FILE ?? './collection-mapping.md';
-const GEMINI_MODEL: string = process.env.GEMINI_MODEL?.trim() || 'gemini-3.8-flash-medium';
+const GEMINI_MODEL: string = process.env.GEMINI_MODEL?.trim() || 'gemini-4-hydrogen-low';
 const GEMINI_PRINT_TIMEOUT: string = process.env.GEMINI_PRINT_TIMEOUT?.trim() || '5m';
 const COLLECTION_INDEX_FILE: string = './index.md';
 const DEFINITIONS_FILE: string = './definitions.md';
@@ -1147,7 +1147,7 @@ app.post('/chat', (req: Request<object, object, ChatBody>, res: Response) => {
       send('error',
         code === null
           ? 'agy 프로세스가 응답하지 않았습니다.'
-          : outdatedMessage(stderr) ?? 'agy 프로세스 실행 실패: ' + stderr.slice(0, 200)
+          : knownErrorMessage(stderr) ?? 'agy 프로세스 실행 실패: ' + stderr.slice(0, 200)
       );
       res.write('data: [DONE]\n\n');
       res.end();

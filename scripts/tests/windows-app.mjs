@@ -142,6 +142,28 @@ export async function startServer(combo, project, reply = {}) {
   };
 }
 
+/** 흉내 CLI 로 scripts/ 의 스크립트를 돌린다. 묻는 것에는 Enter 로 답한다. */
+export function runScript(combo, project, script, reply = {}) {
+  return new Promise((resolve) => {
+    const child = spawn(process.execPath, ['--import', 'tsx', `scripts/${script}`], { cwd: project, env: envFor(combo, project, reply), windowsHide: true });
+    let output = '';
+    for (const stream of [child.stdout, child.stderr]) stream.on('data', (chunk) => { output += chunk; });
+    child.on('close', (code) => resolve({ code, output }));
+    child.stdin.end('\n\n');
+  });
+}
+
+/** 서버를 띄워 질문 하나를 보내고 받은 글을 돌려준다. */
+export async function chat(combo, project, { message = '사용자 보여줘', ...reply } = {}) {
+  const server = await startServer(combo, project, reply);
+  try {
+    const response = await fetch(`${server.url}/chat`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ message }) });
+    return await response.text();
+  } finally {
+    await server.stop();
+  }
+}
+
 /** 앱을 만들 임시 폴더에 흉내 CLI, 흉내 DB 패키지, 진짜 express 와 xlsx 를 갖춘다. */
 export async function setUp(name) {
   work = fs.mkdtempSync(path.join(os.tmpdir(), `${name}-`));

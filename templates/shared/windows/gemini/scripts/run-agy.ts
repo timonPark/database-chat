@@ -18,8 +18,11 @@ export function agyStdinMessage(prompt: string): string {
   return `${JSON.stringify({ event: 'user', message: { role: 'user', content: prompt } })}\n`;
 }
 
-// 옵션을 모르는 옛 CLI 는 실행을 거부한다. 옵션을 빼고 다시 실행하면 .env 가 읽히므로 업데이트를 안내한다.
-export function outdatedMessage(output: string): string | undefined {
+// 사용자가 고칠 수 있는 agy 의 오류를 고치는 방법으로 바꾼다.
+export function knownErrorMessage(output: string): string | undefined {
+  const model = output.match(/invalid model selection \(--model "([^"]*)"/)?.[1];
+  if (model) return `Antigravity CLI(agy) 의 모델 목록에 ${model} 이(가) 없습니다. PowerShell에서 agy models 로 쓸 수 있는 모델을 확인하고, .env 의 GEMINI_MODEL 을 고친 뒤 다시 실행하세요.`;
+  // 옵션을 모르는 옛 CLI 는 실행을 거부한다. 옵션을 빼고 다시 실행하면 .env 가 읽히므로 업데이트를 안내한다.
   const reason = output.match(/.*provided but not defined.*/)?.[0].trim();
   return reason && `Antigravity CLI(agy) 가 .env 를 읽지 못하게 막는 옵션을 모릅니다. PowerShell에서 agy update 로 업데이트한 뒤 다시 시도하세요. (${reason})`;
 }
@@ -36,7 +39,7 @@ export function runAgy(model: string, prompt: string, printTimeout: string, env:
   fs.rmSync(workdir, { recursive: true, force: true, maxRetries: 5 });
   if (result.error) throw new Error(scriptErrorMessage('agy', result.error));
   if (result.status !== 0) {
-    throw new Error(outdatedMessage(result.stderr) ?? `agy CLI 종료 코드 ${result.status}\n${(result.stderr || result.stdout).slice(-2000)}`);
+    throw new Error(knownErrorMessage(result.stderr) ?? `agy CLI 종료 코드 ${result.status}\n${(result.stderr || result.stdout).slice(-2000)}`);
   }
   return result.stdout;
 }

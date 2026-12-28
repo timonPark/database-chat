@@ -3,13 +3,15 @@ import fs from 'fs';
 import path from 'path';
 import readline from 'readline';
 import { spawnSync } from 'child_process';
+import { parse } from 'dotenv';
 import { findCli, type CliCommand } from './find-cli.js';
 import { runAgy } from './run-agy.js';
 import { fillMissingNames } from './fill-index.js';
 
 const DB_DISPLAY_NAME = 'PostgreSQL';
 const DB_ENV_KEY = 'DB_DATABASE';
-const DEFAULT_MODEL = 'gemini-3.8-flash-medium';
+const ENV_FILE = fs.existsSync('.env') ? parse(fs.readFileSync('.env')) : {};
+const DEFAULT_MODEL = ENV_FILE.GEMINI_MODEL?.trim() || 'gemini-4-hydrogen-low';
 const ENTITY_DIR = 'tables';
 const MAPPING_FILE = 'table-mapping.md';
 const TAG = '[TABLE]';
@@ -246,12 +248,6 @@ async function main(): Promise<void> {
   console.log('');
 
   fs.mkdirSync(ENTITY_DIR, { recursive: true });
-  let regenCount = 0;
-  for (const b of blocks) {
-    const file = path.join(ENTITY_DIR, `${nameOf(b)}.md`);
-    if (fs.existsSync(file)) { fs.rmSync(file); regenCount += 1; }
-  }
-  console.log(`      기존 .md 재생성 대상 ${regenCount}개 삭제`);
 
   const batches: string[][][] = [];
   for (let i = 0; i < blocks.length; i += BATCH_SIZE) batches.push(blocks.slice(i, i + BATCH_SIZE));
@@ -279,6 +275,8 @@ async function main(): Promise<void> {
       console.log(`\n배치 ${i + 1} 오류: JSON 응답 파싱 실패\n${output.slice(0, 400)}`);
       process.exit(1);
     }
+    // LLM 을 부르지 못했을 때 있던 문서까지 잃지 않게 답을 받은 뒤에 지운다
+    for (const name of names) fs.rmSync(path.join(ENTITY_DIR, `${name}.md`), { force: true });
     for (const [name, content] of Object.entries(tables as Record<string, unknown>)) {
       if (typeof content !== 'string') continue;
       // 이름 대신 파일 이름(orders.md)을 키로 답할 때가 있다

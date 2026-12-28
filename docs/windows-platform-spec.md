@@ -147,7 +147,8 @@ Windows 템플릿은 반드시 `scripts/generate-schema.ts` 를 포함해야 한
 1. 대화형 AI 모델 선택 + 업데이트 범위 선택
 2. `scripts/extract-schema.ts` 로 DB 스키마 추출 (`runTsx()` — `shell: true` + npx 경유)
 3. 배치 분할 후 `findCli()` 로 찾은 CLI 를 직접 실행 (`shell: false`, §1)
-4. `scripts/generate-index.ts` 로 index.md · collection-mapping.md 생성
+4. MongoDB 는 전체 업데이트에서 상세 파일을 모두 만들었으면 `scripts/remove-dropped.ts` 로 DB 에서 지운 컬렉션의 상세 파일 삭제. 목록을 `collections/*.md` 로 만들기 때문이다
+5. `scripts/generate-index.ts` 로 index.md · collection-mapping.md 생성
 
 `npx` 는 Windows 에서도 `.cmd` 이므로 `runTsx()` 내부는 `shell: true` 를 사용해도 된다 — 인자를 외부에서 주입하지 않는 고정 문자열이기 때문에 인젝션 위험이 없다.
 

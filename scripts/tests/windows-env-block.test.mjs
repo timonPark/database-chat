@@ -172,6 +172,7 @@ describe('.env 를 막는 인자', { skip: SKIP }, () => {
       const project = await createProject(`gemini-${database}`, 'file-name');
       const names = ['users', 'notes.md']; // notes.md 는 이름이 정말 .md 로 끝난다
       fs.writeFileSync(path.join(project, 'scripts/extract-schema.ts'), `console.log(${JSON.stringify(names.map((name) => `[${database === 'mongodb' ? 'COLLECTION' : 'TABLE'}] ${name} | 1건`).join('\n'))});\n`);
+      fs.writeFileSync(path.join(project, 'db-collections.json'), JSON.stringify([{ name: 'users' }, { name: 'notes.md' }]));
       const entities = { 'users.md': '# users', 'notes.md': '# notes' };
       const { output } = await runScript(`gemini-${database}`, project, 'generate-schema.ts', { answer: JSON.stringify({ tables: entities, collections: entities, index: '# i', mapping: '# m' }) });
       assert.deepEqual(fs.readdirSync(path.join(project, entityOf(database))).filter((name) => name.endsWith('.md')), ['notes.md.md', 'users.md'], output);

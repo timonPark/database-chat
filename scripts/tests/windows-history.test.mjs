@@ -1,13 +1,11 @@
 // Windows 앱의 대화 기록, 엑셀 보관, 비즈니스 정의를 조합마다 한 번에 따라간다. CLI 와 DB 는 흉내다.
 // 돌리기 (Windows, 저장소 루트에서, npm ci 뒤): node --test scripts/tests/windows-history.test.mjs
 import assert from 'node:assert/strict';
-import { spawn } from 'node:child_process';
-import { once } from 'node:events';
 import fs from 'node:fs';
 import { createRequire } from 'node:module';
 import path from 'node:path';
 import { after, before, describe, test } from 'node:test';
-import { COMBOS, assertBlocked, callsOf, createProject, setUp, startServer, tearDown } from './windows-app.mjs';
+import { COMBOS, assertBlocked, callsOf, createProject, openFile, setUp, startServer, tearDown } from './windows-app.mjs';
 
 const SKIP = process.platform !== 'win32' && 'Windows 의 CLI 실행 방법으로 시험한다';
 const ROW = { name: '행에만-있는-값', note: '=1+1', detail: { tags: ['가', '나'] } };
@@ -35,15 +33,6 @@ function clientOf(server, project) {
 
 const eventOf = (events, type) => events.find((event) => event.type === type)?.data;
 const promptsOf = (project) => fs.readFileSync(path.join(project, 'cli.log.prompts'), 'utf8').trim().split('\n').map((line) => JSON.parse(line));
-
-// Excel 처럼 다른 프로그램이 파일을 열어 둔 상태를 만든다
-async function openFile(file) {
-  const holder = spawn('powershell', ['-NoProfile', '-Command', `$ErrorActionPreference = 'Stop'; $f = [IO.File]::Open('${file}', 'Open', 'Read', 'Read'); 'open'; [Console]::In.ReadLine()`], { windowsHide: true });
-  let error = '';
-  holder.stderr.on('data', (chunk) => { error += chunk; });
-  await Promise.race([once(holder.stdout, 'data'), once(holder, 'exit').then(() => assert.fail(`파일을 열지 못했다: ${error}`))]);
-  return async () => { if (holder.exitCode !== null) return; holder.stdin.end('\n'); await once(holder, 'exit'); };
-}
 
 // 이름 짓기는 답을 다 보낸 뒤에 돈다
 async function waitFor(check) {

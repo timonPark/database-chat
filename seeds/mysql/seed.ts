@@ -44,6 +44,6 @@ await runSeed('MySQL Sakila', CONTAINER, async () => {
   dockerInput(MYSQL, createReader(password));
   console.log('✔  dbuser 생성 완료 (SELECT 권한만 부여)');
   saveCredentials(password);
-  updateEnv({ DB_DATABASE: 'sakila', DB_USER_NAME: 'dbuser', DB_USER_PASSWORD: password });
+  updateEnv({ DB_DATABASE: 'sakila', DB_USER_NAME: 'dbuser', DB_USER_PASSWORD: password }, '.credentials');
   printTables(dockerOutput([...MYSQL, '-N', 'sakila', '-e', 'SHOW TABLES']));
 });

@@ -131,6 +131,7 @@ Node.js 가 22.13 보다 낮으면 생깁니다. Node.js 를 22.13 이상으로 
 
 ### `npm run seed` 가 실패함
 - `docker 명령을 찾지 못했습니다`: Docker Desktop 을 설치하고 PowerShell 창을 새로 엽니다.
-- `컨테이너 '...' 가 실행 중이지 않습니다`: Docker Desktop 을 켜고 `docker compose -f docker/docker-compose.yml up -d` 를 먼저 실행합니다.
+- `컨테이너 '...' 가 실행 중이지 않습니다`: `docker compose -f docker/docker-compose.yml up -d` 를 먼저 실행합니다.
+- `docker ps 가 실패했습니다`: Docker Desktop 이 꺼져 있습니다. 켜고 준비될 때까지 기다린 뒤 다시 실행합니다.
 - `내려받지 못했습니다`: 인터넷 연결을 확인하고 다시 실행합니다. MongoDB 의 샘플은 약 400MB 라 오래 걸립니다.
 - `'bash' 는 내부 또는 외부 명령...` 이나 WSL 오류: 예전에 만든 프로젝트입니다. 프로젝트를 새로 만드세요.

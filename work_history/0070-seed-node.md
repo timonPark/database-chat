@@ -128,3 +128,21 @@ FEAT. 붙어 있던 공통코드 라벨이 없어 `FEAT` 를 붙였다.
 - 여기서 찾아 고친 것: 내려받는 파일 이름에 임시 번호가 붙어 보였다(테스트를 더해 고치기 전 5개 실패를 봤다). PostgreSQL 의 필요 없는 NOTICE 를 껐다.
 
 `npm run schema` 와 채팅(LLM 호출)은 이 이슈가 바꾸지 않아 돌리지 않았다. `run-cases.mjs` 도 같은 이유로 돌리지 않았다. 전체 확인은 #75.
+
+### 2026-12-28 16:11 after 1. 테스트·검사와 검토
+
+검토: Claude Code 서브에이전트(Claude Opus 5.6), 약 4분. 검토한 커밋 0f219b4. 높음 0, 중간 2, 낮음 7.
+
+| 지적한 도구 | 곳 | 내용 | 판정 | 확인한 것 / 부적합 이유 |
+|---|---|---|---|---|
+| Claude | `seeds/shared/docker-seed.ts` `save` | 받다가 끊기면 `terminated` 만 나온다 | 적합, 반영 | 고치기 전 새 테스트 5개 실패(DB 마다 "받다가 끊겨도 주소와 이유를 알리고") |
+| Claude | `seeds/shared/docker-seed.ts` `updateEnv` | `.env` 가 없으면 채울 값을 알 수 없다 | 적합, 반영 | 고치기 전 새 테스트 5개 실패(".env 가 없으면 채울 값을 알린다"). MySQL 의 비밀번호는 값 대신 `.credentials` 를 가리킨다 |
+| Claude | `WINDOWS_SETUP` 둘 | Docker Desktop 이 꺼졌을 때의 문구가 다르다 | 적합, 반영 | 그때의 문구는 `docker ps 가 실패했습니다` 다. 항목을 나눴다 |
+| Claude | `templates/mac/*-mysql/_gitignore` | Mac 앱도 `.credentials` 가 git 에서 빠지지 않는다 | 사실, 범위 밖 | Mac 은 이 이슈에서 고치지 않는다. PR 확인에서 알린다 |
+| Claude | README 둘, `codex/spawn.md` | 비밀번호가 든 파일 목록에 `seed.ts` 가 없다. `@.credentials` 는 막지 않는다 | 적합, 문서만 반영 | 목록에 Windows 의 `seed.ts` 를 더했다. `@파일` 을 막지 않는 것은 README 에 이미 적힌 한계이고, 막는 범위는 사용자가 정한다 |
+| Claude | `CLAUDE.md` 설정 표 | `없음` 이라 RESEARCH 가 고칠 문서를 알 수 없다 | 부적합 | 스니펫이 허용하는 값이고, 없으면 이슈 기록에 남긴다 |
+| Claude | `CLAUDE.md` "구조" 절 | `seeds/shared/` 가 적히지 않았다 | 적합, 반영하지 않음 | 규칙 문서라 사용자에게 PR 확인에서 알린다 |
+| Claude | `src/windows-readme.ts`, `next-steps` | 계정까지 채우는 DB 목록이 둘이고, 테스트가 `seed.sh` 만 본다 | 적합, 반영 | `SEED_FILLS_ACCOUNT` 하나로 쓰고, 테스트가 `seed.sh` 와 `seed.ts` 가 같은지 본다 |
+| Claude | `windows-seed.test.mjs` `zip` | 20줄을 넘는다 | 적합, 반영 | 머리 부분을 만드는 `record` 를 나눴다 |
+
+반영한 뒤: `windows-seed` 34, `windows-readme` 와 `next-steps` 59 통과, 건너뜀 0. `scripts/check.sh`, `scripts/check.sh templates`(3개) 통과. 진짜 Docker 에서 MySQL 과 Oracle 의 seed 와 추출을 다시 돌려 성공했다. 나머지 셋은 바뀐 공용 파일로 다시 돌리지 않았다.

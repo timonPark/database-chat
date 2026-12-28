@@ -73,8 +73,10 @@ for (const database of DATABASES) {
     assert.deepEqual(guidedConnection(database, false), DOCKER_CONNECTION[database]);
   });
 
-  test(`${database}: 샘플 데이터를 넣으면 seed.sh 가 채우지 않는 비밀번호만 알리고, 계정은 이미 맞다`, () => {
-    if (/DB_USER_PASSWORD=/.test(read(`seeds/${database}/seed.sh`))) {
+  test(`${database}: 샘플 데이터를 넣으면 seed 가 채우지 않는 비밀번호만 알리고, 계정은 이미 맞다`, () => {
+    const fillsPassword = /DB_USER_PASSWORD=/.test(read(`seeds/${database}/seed.sh`));
+    assert.equal(/DB_USER_PASSWORD:/.test(read(`seeds/${database}/seed.ts`)), fillsPassword, 'Mac 의 seed.sh 와 Windows 의 seed.ts 가 다르다');
+    if (fillsPassword) {
       assert.deepEqual(guidedConnection(database, true), {});
       return;
     }

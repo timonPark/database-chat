@@ -35,7 +35,9 @@ if (path.parse(process.execPath).name === 'docker') {
   console.log(args[0] === 'ps' ? process.env.FAKE_RUNNING : 'first_table\\nsecond_table');
   process.exit(0);
 }
+const broken = () => new ReadableStream({ start(body) { body.enqueue(Buffer.from('a')); setTimeout(() => body.error(new TypeError('terminated')), 50); } });
 globalThis.fetch = async (url) => {
+  if (process.env.FAKE_BROKEN) return new Response(broken());
   const file = path.join(process.env.FAKE_FILES, path.basename(String(url)));
   return fs.existsSync(file) ? new Response(fs.readFileSync(file)) : new Response('없음', { status: 404 });
 };
@@ -45,31 +47,27 @@ const BIN = path.join(WORK, 'bin');
 fs.mkdirSync(BIN);
 fs.copyFileSync(process.execPath, path.join(BIN, process.platform === 'win32' ? 'docker.exe' : 'docker'));
 
+function record(size, signature, fields) {
+  const header = Buffer.alloc(size);
+  header.writeUInt32LE(signature, 0);
+  for (const [offset, value, bytes = 4] of fields) header.writeUIntLE(value, offset, bytes);
+  return header;
+}
+
+const DEFLATE = 8;
 function zip(entries) {
   const locals = [];
   const centrals = [];
   let offset = 0;
   for (const [name, text] of Object.entries(entries)) {
     const data = deflateRawSync(Buffer.from(text));
-    const local = Buffer.alloc(30);
-    local.writeUInt32LE(0x04034b50, 0);
-    local.writeUInt16LE(name.length, 26);
-    const central = Buffer.alloc(46);
-    central.writeUInt32LE(0x02014b50, 0);
-    central.writeUInt16LE(8, 10);
-    central.writeUInt32LE(data.length, 20);
-    central.writeUInt16LE(name.length, 28);
-    central.writeUInt32LE(offset, 42);
-    locals.push(local, Buffer.from(name), data);
-    centrals.push(central, Buffer.from(name));
-    offset += 30 + name.length + data.length;
+    const local = [record(30, 0x04034b50, [[26, name.length, 2]]), Buffer.from(name), data];
+    centrals.push(record(46, 0x02014b50, [[10, DEFLATE, 2], [20, data.length], [28, name.length, 2], [42, offset]]), Buffer.from(name));
+    locals.push(...local);
+    offset += Buffer.concat(local).length;
   }
   const directory = Buffer.concat(centrals);
-  const end = Buffer.alloc(22);
-  end.writeUInt32LE(0x06054b50, 0);
-  end.writeUInt16LE(Object.keys(entries).length, 10);
-  end.writeUInt32LE(directory.length, 12);
-  end.writeUInt32LE(offset, 16);
+  const end = record(22, 0x06054b50, [[10, Object.keys(entries).length, 2], [12, directory.length], [16, offset]]);
   return Buffer.concat([...locals, directory, end]);
 }
 
@@ -97,13 +95,14 @@ const DATABASES = Object.keys(CONTAINERS);
 const apps = Object.fromEntries(await Promise.all(DATABASES.map(async (database) => [database, await scaffold(`app-${database}`, 'win32', 'claude', database)])));
 const readEnv = (dir) => Object.fromEntries([...fs.readFileSync(path.join(dir, '.env'), 'utf8').matchAll(/^(\w+)=([^\r\n]*)/gm)].map(([, key, value]) => [key, value]));
 
-async function seed(database, fakes = {}) {
+async function seed(database, { withoutEnv = false, ...fakes } = {}) {
   const dir = apps[database];
   const temp = fs.mkdtempSync(path.join(WORK, 'run-'));
   // Windows 의 메모장처럼 CRLF 로 저장한 .env 도 그대로 두고 값만 바꾼다
   fs.writeFileSync(path.join(dir, '.env'), fs.readFileSync(path.join(dir, '.env.example'), 'utf8').replace(/\r?\n/g, '\r\n'));
   fs.rmSync(path.join(dir, '.credentials'), { force: true });
   const before = fs.readFileSync(path.join(dir, '.env'), 'utf8');
+  if (withoutEnv) fs.rmSync(path.join(dir, '.env'));
   const log = path.join(temp, 'log');
   fs.writeFileSync(log, '');
   const env = {
@@ -115,6 +114,11 @@ async function seed(database, fakes = {}) {
   const calls = fs.readFileSync(log, 'utf8').split('\n').filter(Boolean).map((line) => JSON.parse(line));
   return { dir, temp, before, calls, status, output: stdout + stderr };
 }
+
+const downloaded = (temp) => {
+  const dir = path.join(temp, 'create-database-chat-seed');
+  return fs.existsSync(dir) ? fs.readdirSync(dir) : [];
+};
 
 const FILLED = {
   mongodb: { DB_DATABASE: 'sample_data' },
@@ -154,9 +158,26 @@ describe('seed', { concurrency: 3 }, () => {
         const { dir, temp, before, status, output } = await seed(database, { FAKE_FILES: WORK });
         assert.equal(status, 1, output);
         assert.match(output, /https:\/\/\S+.*404/);
-        const left = fs.readdirSync(temp, { recursive: true, withFileTypes: true }).filter((entry) => entry.isFile() && !entry.parentPath.includes('tsx'));
-        assert.deepEqual(left.map(({ name }) => name), ['log']);
+        assert.deepEqual(downloaded(temp), []);
         assert.equal(fs.readFileSync(path.join(dir, '.env'), 'utf8'), before);
+      });
+
+      test(`${database}: 받다가 끊겨도 주소와 이유를 알리고, 받다 만 파일을 남기지 않는다`, async () => {
+        const { temp, status, output } = await seed(database, { FAKE_BROKEN: '1' });
+        assert.equal(status, 1, output);
+        assert.match(output, /내려받지 못했습니다: https:\/\/\S+ \(terminated\)/);
+        assert.deepEqual(downloaded(temp), []);
+      });
+
+      test(`${database}: .env 가 없으면 채울 값을 알린다. 새로 만든 비밀번호는 화면에 내지 않는다`, async () => {
+        const { dir, status, output } = await seed(database, { withoutEnv: true });
+        assert.equal(status, 0, output);
+        for (const [key, value] of Object.entries(FILLED[database])) assert.ok(output.includes(`${key}=${value}`), output);
+        assert.ok(!fs.existsSync(path.join(dir, '.env')));
+        if (database !== 'mysql') return;
+        const [, password] = fs.readFileSync(path.join(dir, '.credentials'), 'utf8').match(/DB_USER_PASSWORD=(\w+)/);
+        assert.match(output, /DB_USER_PASSWORD=.*\.credentials/);
+        assert.ok(!output.includes(password));
       });
 
       test(`${database}: 데이터를 넣다 실패하면 .env 를 바꾸지 않는다`, async () => {

@@ -131,6 +131,7 @@ This happens when Node.js is older than 22.13. Upgrade Node.js to 22.13 or later
 
 ### `npm run seed` fails
 - `docker 명령을 찾지 못했습니다` (docker not found): install Docker Desktop and open a new PowerShell window.
-- `컨테이너 '...' 가 실행 중이지 않습니다` (container not running): start Docker Desktop and run `docker compose -f docker/docker-compose.yml up -d` first.
+- `컨테이너 '...' 가 실행 중이지 않습니다` (container not running): run `docker compose -f docker/docker-compose.yml up -d` first.
+- `docker ps 가 실패했습니다` (docker ps failed): Docker Desktop is not running. Start it, wait until it is ready, and run the command again.
 - `내려받지 못했습니다` (download failed): check your internet connection and run it again. The MongoDB sample is about 400MB and takes a while.
 - `'bash' is not recognized...` or a WSL error: the project was created with an earlier version. Create the project again.

@@ -1,5 +1,7 @@
 // Windows 에서 만든 프로젝트에 들어가는 README. Mac 의 것은 index.ts 의 buildReadme() 가 만든다.
 
+import { SEED_FILLS_ACCOUNT } from './next-steps.js';
+
 type Row = [name: string, description: string, value?: string];
 
 interface ReadmeOptions {
@@ -131,7 +133,7 @@ ${DATABASES[database].dockerAccount}
 /** seed 가 계정과 비밀번호까지 채우는 DB 가 아니면 비밀번호는 직접 넣어야 한다 */
 function sampleDataGuide(database: string): string {
   const password = DATABASES[database].dockerAccount.split('\n').find((line) => line.startsWith('DB_USER_PASSWORD='));
-  const filled = ['mysql', 'oracle'].includes(database)
+  const filled = SEED_FILLS_ACCOUNT.has(database)
     ? '`.env` 의 접속 정보는 모두 채워집니다.'
     : `\`.env\` 의 \`DB_DATABASE\` 가 채워집니다. 비밀번호는 \`${password}\` 로 직접 바꿉니다.`;
   return `DB 가 뜨면 샘플 데이터를 넣습니다. 처음에는 인터넷에서 내려받습니다.

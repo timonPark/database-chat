@@ -29,8 +29,8 @@ const DOCKER_CONNECTION: Record<string, string[]> = {
   mssql: [OWN_DATABASE, 'DB_USER_NAME: SA', 'DB_USER_PASSWORD: MSSQL_SA_PASSWORD 의 값'],
 };
 
-// seed.sh 가 계정과 비밀번호까지 채우는 DB. 나머지는 DB_DATABASE 만 채우고, 계정은 .env.example 의 값이 맞다.
-const SEED_FILLS_ACCOUNT = new Set(['mysql', 'oracle']);
+// seed(Mac 은 seed.sh, Windows 는 seed.ts)가 계정과 비밀번호까지 채우는 DB. 나머지는 DB_DATABASE 만 채우고, 계정은 .env.example 의 값이 맞다.
+export const SEED_FILLS_ACCOUNT = new Set(['mysql', 'oracle']);
 
 function connectionSteps({ dbMode, database, withSeed }: NextStepsOptions): string[] {
   if (dbMode === 'existing') return ['# .env 를 열어 DB 접속 정보를 입력하세요'];

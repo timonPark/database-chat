@@ -72,10 +72,8 @@ function progress(total: number): Transform {
 }
 
 async function save(url: string, file: string): Promise<void> {
-  const response = await fetch(url).catch((error: Error): never => {
-    throw new Error(`내려받지 못했습니다: ${url} (${error.cause instanceof Error ? error.cause.message : error.message})`);
-  });
-  if (!response.ok || !response.body) throw new Error(`내려받지 못했습니다: ${url} (${response.status})`);
+  const response = await fetch(url);
+  if (!response.ok || !response.body) throw new Error(String(response.status));
   const total = Number(response.headers.get('content-length'));
   console.log(`⬇  ${path.basename(url)} 내려받는 중...${total > MEGABYTE ? ` (${Math.round(total / MEGABYTE)}MB)` : ''}`);
   const body = response.body as ReadableStream<Uint8Array>;
@@ -96,6 +94,10 @@ export async function download(url: string): Promise<string> {
   try {
     await save(url, partial);
     renameSync(partial, file);
+  } catch (error) {
+    // fetch 의 오류는 이유가 cause 에 있다
+    const { message, cause } = error as Error;
+    throw new Error(`내려받지 못했습니다: ${url} (${cause instanceof Error ? cause.message : message})`);
   } finally {
     rmSync(partial, { force: true });
   }
@@ -122,11 +124,19 @@ export function unzip(file: string, name: string): Buffer {
   throw new Error(`${file} 에서 ${name} 을 찾지 못했습니다. 이 파일을 지우고 다시 실행하세요.`);
 }
 
+/** passwordFile 이 있으면 비밀번호 대신 그것이 든 파일을 알린다. */
+function printMissingEnv(values: Record<string, string>, passwordFile?: string): void {
+  console.log('⚠  .env 가 없습니다. .env.example 을 복사한 뒤 이 값을 넣으세요.');
+  for (const [key, value] of Object.entries(values)) {
+    console.log(`   ${key}=${passwordFile && key === 'DB_USER_PASSWORD' ? `(${passwordFile} 에 있는 값)` : value}`);
+  }
+}
+
 /** .env 에 있는 항목의 값만 바꾼다. 줄 끝(CRLF)과 나머지 줄은 그대로 둔다. */
-export function updateEnv(values: Record<string, string>): void {
+export function updateEnv(values: Record<string, string>, passwordFile?: string): void {
   const file = path.join(PROJECT_DIR, '.env');
   if (!existsSync(file)) {
-    console.log(`⚠  .env 가 없습니다. .env.example 을 복사한 뒤 ${Object.keys(values).join(', ')} 를 직접 채우세요.`);
+    printMissingEnv(values, passwordFile);
     return;
   }
   const updated = Object.entries(values).reduce(

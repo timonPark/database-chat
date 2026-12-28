@@ -1167,3 +1167,19 @@
 - 맞는 행동: 단계가 끝날 때 그 단계의 항목을 바로 적는다
 - 출처: 0378-mssql-ip-host.md after 5
 - 막는 규칙: work_history/README.md 와 scripts/work_history.sh 의 "단계마다 항목을 따로"
+
+## 147. 여러 단계의 기록을 몰아서 적었다 (146번과 거기 적힌 번호의 되풀이)
+
+- 상황: #394 before 5 부터 DOCS 1 까지
+- 한 행동: 문서를 고친 뒤에 여섯 단계의 항목을 한 명령으로 적었다
+- 맞는 행동: 단계가 끝날 때 그 단계의 항목을 바로 적는다
+- 출처: 0394-demo-app-choice.md after 1
+- 막는 규칙: docs/issue-workflow/README.md 의 "기록"
+
+## 148. 검토 뒤에 바뀐 것을 새 서브에이전트가 아니라 검토한 서브에이전트에 맡겼다
+
+- 상황: #394 after 1. 지적 2건을 반영한 뒤
+- 한 행동: 토큰을 아끼려고 검토한 서브에이전트를 이어서 불렀다
+- 맞는 행동: 새 서브에이전트 하나에 그 차이를 맡긴다
+- 출처: 0394-demo-app-choice.md after 1
+- 막는 규칙: docs/issue-workflow/code-review.md 의 "뒤에 바뀐 것의 확인"

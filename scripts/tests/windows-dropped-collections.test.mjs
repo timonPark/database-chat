@@ -5,7 +5,7 @@ import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { after, before, describe, test } from 'node:test';
-import { PROVIDERS, createProject, envFor, setUp, startServer, tearDown } from './windows-app.mjs';
+import { PROVIDERS, createProject, envFor, openFile, setUp, startServer, tearDown } from './windows-app.mjs';
 
 const SKIP = process.platform !== 'win32' && 'Windows 의 CLI 실행 방법으로 시험한다';
 const FULL = '\n1\n';
@@ -72,6 +72,30 @@ describe('DB 에서 지운 컬렉션', { skip: SKIP, concurrency: 3 }, () => {
       assert.deepEqual(detailsOf(project).map((file) => file.toLowerCase()).sort(), ['big_orders.md', 'users.md'], output);
     });
 
+    test(`${provider}: 이름에 공백, |, / 가 있어도 DB 에 있으면 두고, 지운 컬렉션만 지운다`, async () => {
+      // Gemini 앱은 LLM 이 답한 이름으로 파일을 쓴다. 나머지는 / 가 든 이름의 파일을 만들지 못한다
+      const [names, answered] = provider === 'gemini' ? [['my coll', 'a|b', 'x/y'], ['my coll', 'a', 'x/y']] : [['my coll', 'a|b'], ['mycoll', 'a']];
+      const project = await createApp(provider, 'odd-names', [...names.map(collection), { name: 'big orders', type: 'view' }], ['big orders', 'dropped']);
+      const { output } = await generateSchema(provider, project, FULL, { answer: answerFor(provider, answered) });
+      assert.deepEqual(detailsOf(project), provider === 'gemini' ? ['a.md', 'big orders.md', 'my coll.md', 'x_y.md'] : ['a.md', 'big orders.md', 'mycoll.md'], output);
+    });
+
+    test(`${provider}: 지우지 못한 파일이 있어도 나머지를 지우고 둘 다 알린다`, async () => {
+      const project = await createApp(provider, 'locked', [collection('users')], ['aaa', 'locked', 'zzz']);
+      const close = await openFile(path.join(project, 'collections/locked.md'));
+      try {
+        const { output } = await generateSchema(provider, project, FULL, { answer: answerFor(provider, ['users']) });
+        assert.deepEqual(detailsOf(project), ['locked.md', 'users.md'], output);
+        assert.match(output, /삭제.*: aaa, zzz$/m);
+        assert.match(output, /지우지 못했습니다: locked/);
+      } finally {
+        await close();
+      }
+      fs.writeFileSync(path.join(project, 'scripts/remove-dropped.ts'), 'process.exit(1);\n'); // DB 를 읽지 못했다
+      const { output } = await generateSchema(provider, project, FULL, { answer: answerFor(provider, ['users']) });
+      assert.match(output, /지운 컬렉션을 정리하지 못했습니다/);
+    });
+
     test(`${provider}: 빠진 것만, 고른 것만 만들면 다른 파일은 그대로다`, async () => {
       const project = await createApp(provider, 'partial', [collection('users'), collection('orders')], ['users', 'dropped']);
       await generateSchema(provider, project, ONLY_MISSING, { answer: answerFor(provider, ['orders']) });
@@ -90,7 +114,7 @@ describe('DB 에서 지운 컬렉션', { skip: SKIP, concurrency: 3 }, () => {
       assert.deepEqual(detailsOf(project), ['dropped.md']);
       const incomplete = await generateSchema(provider, project, FULL, { answer: answerFor(provider, ['users']) });
       assert.deepEqual(detailsOf(project), ['dropped.md', 'users.md']);
-      assert.match(incomplete.output, /지운 컬렉션.*남겨/);
+      assert.match(incomplete.output, /지운 컬렉션.*남겨.*: orders$/m);
     });
 
     test(`${provider}: 컬렉션을 하나도 읽지 못하면 지우지 않는다`, async () => {

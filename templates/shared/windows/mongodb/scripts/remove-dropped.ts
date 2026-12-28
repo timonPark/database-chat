@@ -5,8 +5,7 @@ import 'dotenv/config';
 import fs from 'fs';
 import path from 'path';
 import { MongoClient } from 'mongodb';
-
-const ENTITY_DIR = 'collections';
+import { ENTITY_DIR, detailNames, fileKey } from './detail-files.js';
 
 async function readDbNames(): Promise<string[]> {
   const { DB_HOST, DB_PORT, DB_DATABASE, DB_USER_NAME, DB_USER_PASSWORD } = process.env;
@@ -20,13 +19,19 @@ async function readDbNames(): Promise<string[]> {
   }
 }
 
-// 상세 파일의 이름에는 공백이 없고(generate-schema.ts 의 nameOf), Windows 는 파일 이름의 대소문자를 가리지 않는다
-function droppedNames(files: string[], dbNames: string[]): string[] {
-  const inDb = new Set(dbNames.map((name) => name.replace(/ /g, '').toLowerCase()));
-  return files.filter((file) => file.endsWith('.md')).map((file) => path.basename(file, '.md'))
-    .filter((name) => !inDb.has(name.toLowerCase()));
+// 다른 프로그램이 열어 둔 파일은 지울 수 없다
+function removeDetail(name: string): boolean {
+  try {
+    fs.rmSync(path.join(ENTITY_DIR, `${name}.md`));
+    return true;
+  } catch {
+    return false;
+  }
 }
 
-const dropped = droppedNames(fs.readdirSync(ENTITY_DIR), await readDbNames());
-for (const name of dropped) fs.rmSync(path.join(ENTITY_DIR, `${name}.md`));
-if (dropped.length > 0) console.log(`      DB 에 없는 컬렉션의 상세 파일 ${dropped.length}개 삭제: ${dropped.join(', ')}`);
+const inDb = new Set((await readDbNames()).map(fileKey));
+const dropped = detailNames().filter((name) => !inDb.has(fileKey(name)));
+const removed = dropped.filter(removeDetail);
+const locked = dropped.filter((name) => !removed.includes(name));
+if (removed.length > 0) console.log(`      DB 에 없는 컬렉션의 상세 파일 ${removed.length}개 삭제: ${removed.join(', ')}`);
+if (locked.length > 0) console.log(`  ⚠ DB 에 없는 컬렉션의 상세 파일을 지우지 못했습니다: ${locked.join(', ')} (다른 프로그램에서 열려 있으면 닫고 전체 업데이트를 다시 실행하세요)`);

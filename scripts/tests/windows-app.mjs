@@ -124,6 +124,15 @@ export function assertBlocked(provider, project) {
   }
 }
 
+// Excel 처럼 다른 프로그램이 파일을 열어 둔 상태를 만든다
+export async function openFile(file) {
+  const holder = spawn('powershell', ['-NoProfile', '-Command', `$ErrorActionPreference = 'Stop'; $f = [IO.File]::Open('${file}', 'Open', 'Read', 'Read'); 'open'; [Console]::In.ReadLine()`], { windowsHide: true });
+  let error = '';
+  holder.stderr.on('data', (chunk) => { error += chunk; });
+  await Promise.race([once(holder.stdout, 'data'), once(holder, 'exit').then(() => assert.fail(`파일을 열지 못했다: ${error}`))]);
+  return async () => { if (holder.exitCode !== null) return; holder.stdin.end('\n'); await once(holder, 'exit'); };
+}
+
 /** 흉내 CLI 와 흉내 DB 로 서버를 띄운다. stop 은 서버가 끝날 때까지 기다린다. */
 export async function startServer(combo, project, reply = {}) {
   const probe = net.createServer().listen(0, '127.0.0.1');

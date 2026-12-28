@@ -76,12 +76,18 @@ function runCodex(model: string, prompt: string, env: NodeJS.ProcessEnv): Promis
 // 이번 실행에서 쓴 파일을 모은다. 대소문자만 다른 테이블은 Windows 에서 같은 파일이라, 하나가 답에 빠졌다고 지우면 다른 것이 쓴 파일을 잃는다.
 const writtenFiles = new Set<string>();
 
-function writeAnswer(answer: string, file: string): boolean {
+function removeOldFile(file: string): void {
+  try {
+    fs.rmSync(file, { force: true });
+  } catch { /* 다른 프로그램이 연 파일은 지울 수 없다 */ }
+}
+
+function writeAnswer(answer: string, file: string, removeOld: boolean): boolean {
   const content = contentOf(answer, file);
   if (!content) return false;
   try {
     if (file.includes(':')) throw new Error('Windows 의 파일 이름에는 : 를 쓸 수 없습니다'); // 오류 없이 다른 파일의 숨은 스트림에 써진다
-    fs.rmSync(file, { force: true }); // 그대로 덮어쓰면 대소문자만 바뀐 옛 이름이 남는다
+    if (removeOld) removeOldFile(file); // 그대로 덮어쓰면 대소문자만 바뀐 옛 이름이 남는다
     fs.writeFileSync(file, `${content}\n`, 'utf-8');
     writtenFiles.add(file.toLowerCase());
     return true;
@@ -91,22 +97,17 @@ function writeAnswer(answer: string, file: string): boolean {
   }
 }
 
-// 답에 빠져 쓰지 못한 파일의 옛것을 지운다. 하나도 쓰지 못했으면(거절, 빈 답) 남긴다.
-function removeSkipped(files: string[], written: string[]): void {
-  if (written.length === 0) return;
-  for (const file of files.filter((name) => !writtenFiles.has(name.toLowerCase()))) {
-    try {
-      fs.rmSync(file, { force: true });
-    } catch { /* 다른 프로그램이 연 파일은 지울 수 없다. 만들지 못했다는 것은 부른 쪽이 알린다 */ }
-  }
+// 답에 빠진 파일의 옛것을 지운다. 답에 있는데 저장하지 못한 파일은 남긴다.
+function removeSkipped(answer: string, files: string[]): void {
+  files.filter((file) => !contentOf(answer, file) && !writtenFiles.has(file.toLowerCase())).forEach(removeOldFile);
 }
 
-/** codex 의 답을 받아 부탁한 파일(프로젝트 폴더 기준 상대 경로)만 쓴다. 쓴 파일을 돌려준다. removeOld 면 답에 빠진 파일의 옛것을 지운다. */
+/** codex 의 답을 받아 부탁한 파일(프로젝트 폴더 기준 상대 경로)만 쓴다. 쓴 파일을 돌려준다. removeOld 면 옛 파일을 지우고 쓰며, 답에 빠진 파일의 옛것도 지운다. */
 export async function writeFilesWithCodex(
   model: string, prompt: string, files: string[], env: NodeJS.ProcessEnv, removeOld = false,
 ): Promise<string[]> {
   const answer = await runCodex(model, prompt + answerRules(files), env);
-  const written = files.filter((file) => writeAnswer(answer, file));
-  if (removeOld) removeSkipped(files, written);
+  const written = files.filter((file) => writeAnswer(answer, file, removeOld));
+  if (removeOld && written.length > 0) removeSkipped(answer, files); // 하나도 쓰지 못했으면(거절, 빈 답) 남긴다
   return written;
 }

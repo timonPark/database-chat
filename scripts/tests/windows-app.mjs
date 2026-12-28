@@ -125,9 +125,9 @@ export function assertBlocked(provider, project) {
   }
 }
 
-// Excel 처럼 다른 프로그램이 파일을 열어 둔 상태를 만든다
-export async function openFile(file) {
-  const holder = spawn('powershell', ['-NoProfile', '-Command', `$ErrorActionPreference = 'Stop'; $f = [IO.File]::Open('${file}', 'Open', 'Read', 'Read'); 'open'; [Console]::In.ReadLine()`], { windowsHide: true });
+// Excel 처럼 다른 프로그램이 파일을 열어 둔 상태를 만든다. share 가 ReadWrite 면 쓸 수는 있고 지울 수는 없다
+export async function openFile(file, share = 'Read') {
+  const holder = spawn('powershell', ['-NoProfile', '-Command', `$ErrorActionPreference = 'Stop'; $f = [IO.File]::Open('${file}', 'Open', 'Read', '${share}'); 'open'; [Console]::In.ReadLine()`], { windowsHide: true });
   let error = '';
   holder.stderr.on('data', (chunk) => { error += chunk; });
   await Promise.race([once(holder.stdout, 'data'), once(holder, 'exit').then(() => assert.fail(`파일을 열지 못했다: ${error}`))]);

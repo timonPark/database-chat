@@ -118,6 +118,17 @@ describe('Windows Claude · Codex 앱의 있던 상세 파일', { skip: SKIP, co
         await close();
       }
     });
+
+    test(`${combo}: 지울 수는 없고 쓸 수는 있는 파일은 새로 쓴다`, async () => {
+      const project = await createApp(app, 'undeletable', ['users']);
+      const close = await openFile(path.join(project, 'tables/users.md'), 'ReadWrite');
+      try {
+        const { output } = await generateSchema(app, project, { answer: answerFor(database, ['users']) });
+        assert.deepEqual(detailsOf(app, project), newDetails(['users']), output);
+      } finally {
+        await close();
+      }
+    });
   }
 
   for (const app of APPS.filter(({ database }) => database === 'mongodb')) {
@@ -136,6 +147,19 @@ describe('Windows Claude · Codex 앱의 있던 상세 파일', { skip: SKIP, co
       const { output } = await generateSchema(app, project, { answer: answerFor(database, ['a:b', 'users']) });
       assert.deepEqual(detailsOf(app, project), { ...oldDetails(['dropped']), ...newDetails(['users']) }, output);
       assert.match(output, /지운 컬렉션.*남겨.*: a:b$/m);
+    });
+
+    test(`${combo}: 지울 수는 없고 쓸 수는 있는 ERD 파일을 전처럼 새로 쓴다`, async () => {
+      const project = await createApp(app, 'erd', ['users']);
+      const file = path.join(project, 'erd.mmd');
+      fs.writeFileSync(file, 'old');
+      const close = await openFile(file, 'ReadWrite');
+      try {
+        const { output } = await runScript(combo, project, 'generate-erd.ts');
+        assert.equal(fs.readFileSync(file, 'utf8'), 'erDiagram\n', output);
+      } finally {
+        await close();
+      }
     });
 
     test(`${combo}: DB 에서 이름의 대소문자만 바뀌었으면 새 이름의 파일이 된다`, async () => {

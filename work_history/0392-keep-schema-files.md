@@ -112,3 +112,15 @@
 더한 테스트는 6개다. 고치기 전에 5개가 실패했고, 1개(claude-mongodb 의 `:`)는 이미 맞게 동작해 통과했다. 대소문자 테스트는 처음에 두 번째 배치의 답이 비어 지우는 길을 타지 않아 통과했고, 답이 있는 테이블을 더해 실패를 봤다.
 
 다시 돌린 것(2026-12-28, 건너뜀 0): `windows-keep-details` 55, `windows-dropped-collections` 21, `windows-env-block` 89, `windows-gemini-model` 13, `windows-mssql-host` 9, `windows-history` 30, `find-cli` 62, `compose-template` 10건 통과. `scripts/check.sh` 와 `scripts/check.sh templates`(Windows 템플릿 10개) 통과. 진짜 CLI 와 MSSQL 로 claude-mssql, codex-mssql 의 성공과 실패를 다시 돌려 앞과 같은 결과를 얻었다. `run-cases.mjs` 는 서버가 쓰는 코드가 바뀌지 않아 다시 돌리지 않았다.
+
+### 2026-12-28 12:03 after 1. 테스트·검사와 검토
+
+뒤에 바뀐 것의 확인 1: 새 서브에이전트(Claude Opus 5.6), 커밋 12e635a02e0b89dcbfae95ae776bb28bad5661e4, 약 2분 31초. 앞의 지적 3건은 고쳐졌다고 했고, 새 지적 3건이 나왔다.
+
+| 지적한 도구 | 곳 | 내용 | 판정 | 확인한 것 / 부적합 이유 |
+|---|---|---|---|---|
+| 서브에이전트 | `run-claude.ts`, `run-codex.ts` 의 `removeSkipped` | 답에 있었지만 잠겨서 못 쓴 파일도 지울 대상이라, 그 사이 잠금이 풀리면 옛 파일을 잃는다 | 적합, 반영 | 지울 대상을 답에 내용이 없는 파일로 좁혔다. 잠금이 풀리는 순간을 맞춰야 해 테스트는 더하지 않았다 |
+| 서브에이전트 | 같은 파일의 `writeAnswer` | 지우기가 항상 돌고 실패하면 쓰지도 않아, 쓸 수는 있고 지울 수는 없는 파일(`erd.mmd` 등)을 갱신하지 못한다 | 적합, 반영 | 상세 파일을 쓸 때만 지우고, 지우지 못해도 쓴다. 테스트 4개가 고치기 전에 실패했다 |
+| 서브에이전트 | 이 기록의 앞 항목 | "목록과 ERD 파일도 지운 뒤 쓰지만 결과는 같다"는 사실이 아니다 | 적합, 반영 | 이제 목록과 ERD 파일은 지우지 않고 전처럼 덮어쓴다 |
+
+다시 돌린 것(2026-12-28, 건너뜀 0): `windows-keep-details` 59, `windows-dropped-collections` 21, `windows-env-block` 89, `windows-gemini-model` 13, `windows-mssql-host` 9, `windows-history` 30, `find-cli` 62, `compose-template` 10건 통과. `scripts/check.sh` 와 `scripts/check.sh templates`(Windows 템플릿 10개) 통과. 진짜 CLI 로 성공하는 전체 업데이트는 이 반영 뒤에 다시 돌리지 않았다.

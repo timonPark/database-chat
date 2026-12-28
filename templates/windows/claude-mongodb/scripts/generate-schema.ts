@@ -9,17 +9,18 @@
  * 1) AI 모델 선택 · 업데이트 범위 선택 (대화형)
  * 2) scripts/extract-schema.ts 로 DB 스키마 추출 (자격증명은 이 프로세스·LLM 에 노출되지 않음)
  * 3) 10개 배치로 나눠 Claude CLI 의 답을 이 스크립트가 collections/<이름>.md 로 저장
- * 4) scripts/generate-index.ts 로 index.md · collection-mapping.md 생성
+ * 4) 전체 업데이트면 scripts/remove-dropped.ts 로 DB 에서 지운 컬렉션의 .md 삭제
+ * 5) scripts/generate-index.ts 로 index.md · collection-mapping.md 생성
  */
 import fs from 'fs';
 import path from 'path';
 import readline from 'readline';
 import { spawnSync } from 'child_process';
+import { ENTITY_DIR, withoutDetail } from './detail-files.js';
 import { writeFilesWithClaude } from './run-claude.js';
 
 const DEFAULT_MODEL = 'claude-haiku-4-5-20251001';
 const DOCS_URL = 'https://docs.anthropic.com/en/docs/about-claude/models';
-const ENTITY_DIR = 'collections';
 const TAG = '[COLLECTION]';
 const BATCH_SIZE = 10;
 
@@ -153,6 +154,17 @@ async function runBatch(
   }
 }
 
+// DB 에서 지운 컬렉션의 상세 파일을 지운다. DB 의 컬렉션을 읽지 못했거나 만들지 못한 상세 파일이 있으면 남긴다.
+function removeDropped(names: string[]): void {
+  if (names.length === 0) return;
+  const missing = withoutDetail(names);
+  if (missing.length > 0) {
+    console.log(`  ⚠ DB 에서 지운 컬렉션이 있어도 남겨 둡니다. 만들지 못한 상세 파일: ${missing.join(', ')}`);
+  } else if (runTsx('scripts/remove-dropped.ts', false).status !== 0) {
+    console.log('  ⚠ DB 에서 지운 컬렉션을 정리하지 못했습니다. 위의 오류를 보고 전체 업데이트를 다시 실행하세요.');
+  }
+}
+
 async function main(): Promise<void> {
   const dbName = readDbName();
   // 줄 단위 async iterator 로 읽는다 — 입력이 파이프로 미리 들어와도 줄이 버려지지 않음
@@ -191,7 +203,7 @@ async function main(): Promise<void> {
 
   // ── 업데이트 범위 선택 (#83) ────────────────────────────────────────────────
   console.log('업데이트 범위를 선택하세요:');
-  console.log('  1) 전체 업데이트 — 모든 컬렉션 재생성 + index.md/collection-mapping.md 갱신');
+  console.log('  1) 전체 업데이트 — 모든 컬렉션 재생성 + DB 에 없는 컬렉션의 .md 삭제 + index.md/collection-mapping.md 갱신');
   console.log('  2) 부분 업데이트 — collections/ 폴더에 아직 .md 없는 컬렉션만');
   console.log('  3) 부분 업데이트 — 직접 지정한 컬렉션만');
   const modeChoice = (await ask('선택 [1-3, default=1]: ')).trim() || '1';
@@ -265,6 +277,7 @@ async function main(): Promise<void> {
   if (mode !== 'full') {
     console.log(`  ✔ collections/ 부분 갱신 완료 (${progress.done}개)`);
   } else {
+    removeDropped(blocks.map(nameOf));
     console.log('  ── 최종 단계: index.md · collection-mapping.md 생성 ──');
   }
 

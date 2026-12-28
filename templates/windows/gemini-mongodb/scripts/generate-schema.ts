@@ -3,11 +3,11 @@ import fs from 'fs';
 import path from 'path';
 import readline from 'readline';
 import { spawnSync } from 'child_process';
+import { ENTITY_DIR, withoutDetail } from './detail-files.js';
 import { findCli, type CliCommand } from './find-cli.js';
 import { runAgy } from './run-agy.js';
 
 const DEFAULT_MODEL = 'gemini-3.8-flash-medium';
-const ENTITY_DIR = 'collections';
 const TAG = '[COLLECTION]';
 const BATCH_SIZE = 10;
 const PRINT_TIMEOUT = process.env.GEMINI_PRINT_TIMEOUT?.trim() || '5m';
@@ -127,6 +127,17 @@ function extractJson(text: string): unknown | null {
   return null;
 }
 
+// DB 에서 지운 컬렉션의 상세 파일을 지운다. DB 의 컬렉션을 읽지 못했거나 만들지 못한 상세 파일이 있으면 남긴다.
+function removeDropped(names: string[]): void {
+  if (names.length === 0) return;
+  const missing = withoutDetail(names);
+  if (missing.length > 0) {
+    console.log(`  ⚠ DB 에서 지운 컬렉션이 있어도 남겨 둡니다. 만들지 못한 상세 파일: ${missing.join(', ')}`);
+  } else if (runTsx('scripts/remove-dropped.ts', false).status !== 0) {
+    console.log('  ⚠ DB 에서 지운 컬렉션을 정리하지 못했습니다. 위의 오류를 보고 전체 업데이트를 다시 실행하세요.');
+  }
+}
+
 async function main(): Promise<void> {
   const dbName = readDbName();
   const agy = findCli('agy');
@@ -165,7 +176,7 @@ async function main(): Promise<void> {
   console.log(`  선택된 모델: ${model}\n`);
 
   console.log('업데이트 범위를 선택하세요:');
-  console.log('  1) 전체 업데이트 — 모든 컬렉션 재생성 + index.md/collection-mapping.md 갱신');
+  console.log('  1) 전체 업데이트 — 모든 컬렉션 재생성 + DB 에 없는 컬렉션의 .md 삭제 + index.md/collection-mapping.md 갱신');
   console.log('  2) 부분 업데이트 — collections/ 폴더에 아직 .md 없는 컬렉션만');
   console.log('  3) 부분 업데이트 — 직접 지정한 컬렉션만');
   const modeChoice = (await ask('선택 [1-3, default=1]: ')).trim() || '1';
@@ -251,6 +262,7 @@ async function main(): Promise<void> {
   if (mode !== 'full') {
     console.log(`  ✔ collections/ 부분 갱신 완료 (${done}개)`);
   } else {
+    removeDropped(blocks.map(nameOf));
     console.log('  ── 최종 단계: index.md · collection-mapping.md 생성 ──');
   }
 

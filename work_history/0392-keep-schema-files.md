@@ -7,7 +7,7 @@
 | 이슈 카테고리 | FIX |
 | 시작 시간 | 2026-12-28 11:20 |
 | 완료 시간 | |
-| PR | |
+| PR | https://github.com/timonPark/database-chat/pull/399 |
 
 ## 중단
 
@@ -134,3 +134,7 @@
 | 서브에이전트 | `run-claude.ts`, `run-codex.ts` 의 `removeSkipped` | 앞 배치에서 `Log` 가 잠겨 저장되지 않고, 잠금이 풀린 뒤 뒤 배치의 답에 `log` 가 빠지면 옛 `Log.md` 를 지운다 | 적합, 반영하지 않음 | 두 번째 확인에서 나온 것이라 고치지 않고 PR 확인에서 알린다. 대소문자만 다른 이름, 잠금, 배치 사이의 잠금 해제, 답 누락이 모두 겹쳐야 한다 |
 
 `run-cases.mjs` 는 첫 커밋의 코드로 돌린 것이 마지막이다. 그 뒤로 서버가 쓰는 코드는 바뀌지 않았다.
+
+### 2026-12-28 12:06 after 2. 커밋 · 푸시 · PR
+
+푸시하고 PR 을 만들었다: https://github.com/timonPark/database-chat/pull/399 (`risk:low`). 만들기 전에 `origin/main` 에 #385(문서만)가 들어와 있었다.

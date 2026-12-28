@@ -7,12 +7,13 @@
 | 이슈 카테고리 | FIX |
 | 시작 시간 | 2026-12-28 09:22 |
 | 완료 시간 | |
-| PR | |
+| PR | https://github.com/timonPark/database-chat/pull/386 |
 
 ## 중단
 
 | 중단 시간 | 중단 사유 | 재개 시간 |
 |---|---|---|
+| 2026-12-28 10:01 | after 3. PR 확인 대기 | |
 
 ## 이력
 
@@ -125,3 +126,7 @@
 ### 2026-12-28 10:01 after 1. 테스트·검사와 검토
 
 마지막 확인: 서브에이전트, Claude Opus 5.6(걸린 시간은 재지 않음). `git diff 3da49e0` 에서 깨뜨린 것 없음. 기록의 줄 번호 1건: 앞 항목의 `windows-dropped-collections.test.mjs:94-96` 은 `:90, 96` 이 맞다.
+
+### 2026-12-28 10:01 after 2. 커밋 · 푸시 · PR
+
+https://github.com/timonPark/database-chat/pull/386 (`risk:medium`). 푸시한 뒤 만들었다.

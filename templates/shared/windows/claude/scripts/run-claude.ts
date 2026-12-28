@@ -79,12 +79,23 @@ function runClaude(model: string, prompt: string, env: NodeJS.ProcessEnv): Promi
   });
 }
 
-function writeAnswer(answer: string, file: string): boolean {
+// 이번 실행에서 쓴 파일을 모은다. 대소문자만 다른 테이블은 Windows 에서 같은 파일이라, 하나가 답에 빠졌다고 지우면 다른 것이 쓴 파일을 잃는다.
+const writtenFiles = new Set<string>();
+
+function removeOldFile(file: string): void {
+  try {
+    fs.rmSync(file, { force: true });
+  } catch { /* 다른 프로그램이 연 파일은 지울 수 없다 */ }
+}
+
+function writeAnswer(answer: string, file: string, removeOld: boolean): boolean {
   const content = contentOf(answer, file);
   if (!content) return false;
   try {
     if (file.includes(':')) throw new Error('Windows 의 파일 이름에는 : 를 쓸 수 없습니다'); // 오류 없이 다른 파일의 숨은 스트림에 써진다
+    if (removeOld) removeOldFile(file); // 그대로 덮어쓰면 대소문자만 바뀐 옛 이름이 남는다
     fs.writeFileSync(file, `${content}\n`, 'utf-8');
+    writtenFiles.add(file.toLowerCase());
     return true;
   } catch (err) { // 이름에 / 나 ? 가 있어 Windows 의 파일 이름이 될 수 없는 테이블. 나머지는 계속 쓴다
     console.log(`      ⚠ ${file} 저장 실패: ${(err as Error).message}`);
@@ -92,10 +103,17 @@ function writeAnswer(answer: string, file: string): boolean {
   }
 }
 
-/** claude 의 답을 받아 부탁한 파일(프로젝트 폴더 기준 상대 경로)만 쓴다. 쓴 파일과 답을 돌려준다. */
+// 답에 빠진 파일의 옛것을 지운다. 답에 있는데 저장하지 못한 파일은 남긴다.
+function removeSkipped(answer: string, files: string[]): void {
+  files.filter((file) => !contentOf(answer, file) && !writtenFiles.has(file.toLowerCase())).forEach(removeOldFile);
+}
+
+/** claude 의 답을 받아 부탁한 파일(프로젝트 폴더 기준 상대 경로)만 쓴다. 쓴 파일과 답을 돌려준다. removeOld 면 옛 파일을 지우고 쓰며, 답에 빠진 파일의 옛것도 지운다. */
 export async function writeFilesWithClaude(
-  model: string, prompt: string, files: string[], env: NodeJS.ProcessEnv,
+  model: string, prompt: string, files: string[], env: NodeJS.ProcessEnv, removeOld = false,
 ): Promise<{ written: string[]; answer: string }> {
   const answer = await runClaude(model, prompt + answerRules(files), env);
-  return { written: files.filter((file) => writeAnswer(answer, file)), answer };
+  const written = files.filter((file) => writeAnswer(answer, file, removeOld));
+  if (removeOld && written.length > 0) removeSkipped(answer, files); // 하나도 쓰지 못했으면(거절, 빈 답) 남긴다
+  return { written, answer };
 }

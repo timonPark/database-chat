@@ -218,12 +218,6 @@ async function main(): Promise<void> {
   console.log('');
 
   fs.mkdirSync(ENTITY_DIR, { recursive: true });
-  let regenCount = 0;
-  for (const b of blocks) {
-    const file = path.join(ENTITY_DIR, `${nameOf(b)}.md`);
-    if (fs.existsSync(file)) { fs.rmSync(file); regenCount += 1; }
-  }
-  console.log(`      기존 .md 재생성 대상 ${regenCount}개 삭제`);
 
   const batches: string[][][] = [];
   for (let i = 0; i < blocks.length; i += BATCH_SIZE) batches.push(blocks.slice(i, i + BATCH_SIZE));
@@ -243,7 +237,7 @@ async function main(): Promise<void> {
     const fileOf = (name: string): string => `${ENTITY_DIR}/${name}.md`;
     let written: string[];
     try {
-      written = await writeFilesWithCodex(model, prompt, names.map(fileOf), CODEX_CHILD_ENV);
+      written = await writeFilesWithCodex(model, prompt, names.map(fileOf), CODEX_CHILD_ENV, true);
     } catch (err) {
       console.log(`\n배치 ${i + 1} 오류: ${(err as Error).message}`);
       process.exit(1);
@@ -261,7 +255,7 @@ async function main(): Promise<void> {
 
   if (missing.length > 0) {
     console.log(`  ⚠  파일이 생성되지 않은 테이블 ${missing.length}개: ${missing.join(', ')}`);
-    console.log('     schema.bat 를 다시 실행해 "2) 부분 업데이트 — .md 없는 테이블만" 으로 재시도하세요.\n');
+    console.log('     schema.bat 를 다시 실행해 "3) 부분 업데이트 — 직접 지정한 테이블만" 에 위 이름을 넣어 재시도하세요.\n');
   }
 
   if (mode !== 'full') {

@@ -172,7 +172,7 @@ async function runBatch(
   model: string, prompt: string, names: string[], progress: { done: number; total: number },
 ): Promise<void> {
   const fileOf = (name: string): string => `${ENTITY_DIR}/${name}.md`;
-  const { written } = await writeFilesWithClaude(model, prompt, names.map(fileOf), CLAUDE_CHILD_ENV);
+  const { written } = await writeFilesWithClaude(model, prompt, names.map(fileOf), CLAUDE_CHILD_ENV, true);
   for (const name of names.filter((n) => written.includes(fileOf(n)))) {
     progress.done += 1;
     console.log(`      [${progress.done}/${progress.total}] ${name} 완료`);
@@ -257,12 +257,6 @@ async function main(): Promise<void> {
   console.log('');
 
   fs.mkdirSync(ENTITY_DIR, { recursive: true });
-  let regenCount = 0;
-  for (const b of blocks) {
-    const file = path.join(ENTITY_DIR, `${nameOf(b)}.md`);
-    if (fs.existsSync(file)) { fs.rmSync(file); regenCount += 1; }
-  }
-  console.log(`      기존 .md 재생성 대상 ${regenCount}개 삭제`);
 
   const batches: string[][][] = [];
   for (let i = 0; i < blocks.length; i += BATCH_SIZE) batches.push(blocks.slice(i, i + BATCH_SIZE));

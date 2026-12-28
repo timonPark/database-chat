@@ -20,14 +20,15 @@ const CODEX_OFF = ['shell_tool', 'view_image', 'apps', 'plugins', 'multi_agent',
   'image_generation', 'in_app_browser', 'tool_suggest', 'hooks', 'goals'];
 const AGY_DENY = ['read_file(*)', 'write_file(*)', 'command(*)', 'read_url(*)', 'execute_url(*)', 'download_url(*)', 'mcp(*)'];
 
-// 부른 인자를 적고, 프롬프트가 달라는 것이나 FAKE_CLI_ANSWER 를 답한다. FAKE_CLI_ERROR 가 있으면 그 오류로 끝난다
+// 부른 인자를 적고, 프롬프트가 달라는 것이나 FAKE_CLI_ANSWER 를 답한다. FAKE_CLI_ERROR 가 있으면 FAKE_CLI_OK_CALLS 번 답한 뒤부터 그 오류로 끝난다
 export const FAKE_CLI = `const fs = require('node:fs');
 const args = process.argv.slice(2);
 const codex = args[0] === 'exec';
 const claude = args.includes('--tools') || args.includes('--allowedTools');
 if (args[0] === 'models') process.exit(0);
 fs.appendFileSync(process.env.FAKE_CLI_LOG, JSON.stringify({ args, cwd: process.cwd(), files: fs.readdirSync('.'), denied: fs.existsSync('.claude/settings.local.json'), secrets: Object.keys(process.env).filter((key) => key.startsWith('DB_')) }) + '\\n');
-if (process.env.FAKE_CLI_ERROR) {
+const calls = fs.readFileSync(process.env.FAKE_CLI_LOG, 'utf8').trim().split('\\n').length;
+if (process.env.FAKE_CLI_ERROR && calls > Number(process.env.FAKE_CLI_OK_CALLS ?? 0)) {
   console.error(process.env.FAKE_CLI_ERROR);
   process.exit(2);
 }
@@ -89,9 +90,9 @@ export async function createProject(combo, name) {
   return project;
 }
 
-export function envFor(combo, project, { error, answer }) {
+export function envFor(combo, project, { error, okCalls, answer }) {
   return {
-    ...SHELL_ENV, Path: `${path.join(work, 'bin')};${process.env.PATH}`, FAKE_CLI_LOG: path.join(project, 'cli.log'), FAKE_DB_ROWS: path.join(project, 'rows.json'), FAKE_DB_COLLECTIONS: path.join(project, 'db-collections.json'), ...(error && { FAKE_CLI_ERROR: error }), ...(answer && { FAKE_CLI_ANSWER: answer }),
+    ...SHELL_ENV, Path: `${path.join(work, 'bin')};${process.env.PATH}`, FAKE_CLI_LOG: path.join(project, 'cli.log'), FAKE_DB_ROWS: path.join(project, 'rows.json'), FAKE_DB_COLLECTIONS: path.join(project, 'db-collections.json'), ...(error && { FAKE_CLI_ERROR: error }), ...(okCalls && { FAKE_CLI_OK_CALLS: String(okCalls) }), ...(answer && { FAKE_CLI_ANSWER: answer }),
     [PROVIDERS[combo.split('-')[0]].cliPath]: path.join(work, 'fake-cli.js'),
   };
 }
@@ -124,9 +125,9 @@ export function assertBlocked(provider, project) {
   }
 }
 
-// Excel 처럼 다른 프로그램이 파일을 열어 둔 상태를 만든다
-export async function openFile(file) {
-  const holder = spawn('powershell', ['-NoProfile', '-Command', `$ErrorActionPreference = 'Stop'; $f = [IO.File]::Open('${file}', 'Open', 'Read', 'Read'); 'open'; [Console]::In.ReadLine()`], { windowsHide: true });
+// Excel 처럼 다른 프로그램이 파일을 열어 둔 상태를 만든다. share 가 ReadWrite 면 쓸 수는 있고 지울 수는 없다
+export async function openFile(file, share = 'Read') {
+  const holder = spawn('powershell', ['-NoProfile', '-Command', `$ErrorActionPreference = 'Stop'; $f = [IO.File]::Open('${file}', 'Open', 'Read', '${share}'); 'open'; [Console]::In.ReadLine()`], { windowsHide: true });
   let error = '';
   holder.stderr.on('data', (chunk) => { error += chunk; });
   await Promise.race([once(holder.stdout, 'data'), once(holder, 'exit').then(() => assert.fail(`파일을 열지 못했다: ${error}`))]);
@@ -153,14 +154,14 @@ export async function startServer(combo, project, reply = {}) {
   };
 }
 
-/** 흉내 CLI 로 scripts/ 의 스크립트를 돌린다. 묻는 것에는 Enter 로 답한다. */
-export function runScript(combo, project, script, reply = {}) {
+/** 흉내 CLI 로 scripts/ 의 스크립트를 돌린다. 묻는 것에는 input 으로 답한다. */
+export function runScript(combo, project, script, reply = {}, input = '\n\n') {
   return new Promise((resolve) => {
     const child = spawn(process.execPath, ['--import', 'tsx', `scripts/${script}`], { cwd: project, env: envFor(combo, project, reply), windowsHide: true });
     let output = '';
     for (const stream of [child.stdout, child.stderr]) stream.on('data', (chunk) => { output += chunk; });
     child.on('close', (code) => resolve({ code, output }));
-    child.stdin.end('\n\n');
+    child.stdin.end(input);
   });
 }
 

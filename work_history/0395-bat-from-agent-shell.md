@@ -72,3 +72,17 @@ origin/main(f626328)에서 `issue/395-bat-from-agent-shell` 과 worktree 를 만
 - `scripts/check.sh templates` 종료 코드 0: "통과: 달라진 템플릿이 없습니다". 건너뛴 테스트로 나온 것은 없다.
 - 지우거나 이름을 바꾼 것, 내놓는 것, 더한 결정 기록은 없다.
 - 독립 검토는 아직이다. 단계가 끝나지 않음.
+
+### 2026-12-28 11:07 after 1. 테스트·검사와 검토
+
+독립 검토: Claude Code 서브에이전트(claude-opus-5-6), 203초. 검토한 커밋은 feb90e0404fd536379805da3f501021349326419. 1부의 세 상황에 이슈가 적은 대로 답했다. 지적 2건을 모두 반영했다.
+
+| 지적한 도구 | 곳 | 내용 | 판정 | 확인한 것 / 부적합 이유 |
+|---|---|---|---|---|
+| Claude Code | 이 기록의 before 8 | 0309 와 0377 에 같은 변수나 오류 문구가 있다는 말이 사실과 다르다 | 적합, 반영 | `grep` 으로 보니 두 파일에 변수 이름은 없고 `is not recognized` 만 겹친다. 원인도 다르다 |
+| Claude Code | `docs/windows-platform-spec.md:332` | Git Bash 에서 따옴표 없이 `.\start.bat` 을 쓰면 `\` 가 사라져 또 실패한다 | 적합, 반영 | `cmd //d //c .\start.bat` 은 종료 코드 1(`'.start.bat'은(는) …`), 따옴표로 감싸면 0. 전체 경로도 같다 |
+
+- 바로잡음(before 8): 이 변수가 적힌 과거 기록은 `0378-mssql-ip-host.md` 하나다. `0309-gemini-agy-login.md` 는 한글 주석이 명령으로 실행된 것이고, `0377-gemini-default-model.md` 는 agy 의 모델 오류다.
+- 이슈 본문은 같은 일로 다시 돌린 이슈로 #309, #245, #378 을 들었는데, 기록에서 확인되는 것은 #378 뿐이다. 고친 문서에는 이 말이 없다.
+- 1부에서 짐작했다고 한 곳(새 창을 여는 명령, 현재 폴더, `call .\start.bat` 이라는 글자)은 답이 모두 맞았으므로 문장을 더하지 않았다.
+- 반영한 뒤 `scripts/check.sh` 와 `scripts/check.sh templates` 를 다시 돌려 둘 다 종료 코드 0.

@@ -329,7 +329,7 @@ Git Bash 에서 `npm run build` 뒤 빈 폴더로 가서 `: | node <저장소>/d
 - `node --test scripts/tests/windows-bat.test.mjs`: `templates/windows` 의 `.bat` 을 가짜 node, npm, LLM CLI 로 돌린다(Windows 에서만 돈다. 다른 OS 에서는 글자만 본다)
 - 새로 복제한 폴더에서 `git ls-files --eol '*.sh' '*.bat'`: `.sh` 는 `w/lf`, `.bat` 은 `w/crlf`
 - `.bat` 을 자동으로 돌려 볼 때는 콘솔이 있어야 한다. Node 의 `spawn` 에 `detached: true` 를 주면 콘솔 없이 떠서 `chcp 65001` 이 듣지 않고, CRLF 인 파일도 깨져 보인다.
-- 에이전트(Claude Code)의 셸에서는 `.bat` 을 `.\start.bat` 이나 전체 경로로 부른다. 그 셸에는 환경변수 `NoDefaultCurrentDirectoryInExePath` 가 있어, `cmd` 가 이름만 적은 `start.bat` 과 `call start.bat` 을 현재 폴더에 파일이 있어도 찾지 못한다(거기서 띄운 `.bat` 안의 `call` 도 같다). 앱의 문제가 아니며, 이 변수가 없는 사용자의 터미널에서는 이름만 적어도 된다.
+- 에이전트(Claude Code)의 셸에서는 `.bat` 을 `.\start.bat` 이나 전체 경로로 부른다(Git Bash 에서는 `'.\start.bat'` 처럼 따옴표로 감싼다. 감싸지 않으면 `\` 가 사라진다). 그 셸에는 환경변수 `NoDefaultCurrentDirectoryInExePath` 가 있어, `cmd` 가 이름만 적은 `start.bat` 과 `call start.bat` 을 현재 폴더에 파일이 있어도 찾지 못한다(거기서 띄운 `.bat` 안의 `call` 도 같다). 앱의 문제가 아니며, 이 변수가 없는 사용자의 터미널에서는 이름만 적어도 된다.
 
 ---
 

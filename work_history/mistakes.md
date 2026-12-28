@@ -1207,3 +1207,27 @@
 - 맞는 행동: 단계가 끝날 때 그 단계의 항목을 바로 적는다
 - 출처: 0395-bat-from-agent-shell.md after 5
 - 막는 규칙: work_history/README.md 와 scripts/work_history.sh 의 "단계마다 항목을 따로"
+
+## 152. 여러 단계의 기록을 몰아서 적었다 (151번과 거기 적힌 번호의 되풀이)
+
+- 상황: #385 before 6 부터 before 9 까지
+- 한 행동: before 6 과 7 의 항목을 한 명령으로, before 8 과 9 의 항목을 한 명령으로 적었다
+- 맞는 행동: 단계가 끝날 때 그 단계의 항목을 바로 적는다
+- 출처: 0385-out-of-scope-verdict.md after 5
+- 막는 규칙: work_history/README.md 와 scripts/work_history.sh 의 "단계마다 항목을 따로"
+
+## 153. 기록에 커밋 해시를 줄여 적었다 (78, 116번의 되풀이)
+
+- 상황: #385 before 5. worktree 를 만든 커밋을 적을 때
+- 한 행동: `git log --oneline` 에 나온 짧은 해시를 옮겨 적었다
+- 맞는 행동: `git rev-parse` 의 값을 그대로 적는다
+- 출처: 0385-out-of-scope-verdict.md after 5
+- 막는 규칙: CLAUDE.md "소통"의 "식별자는 축약하지 않고 원본 그대로 쓴다"
+
+## 154. 검토의 걸린 시간을 알기 전에 "재지 않음"이라고 적었다
+
+- 상황: #385 after 1. 서브에이전트의 답을 받고 바로 검토 이력을 적을 때
+- 한 행동: 걸린 시간은 답 뒤에 오는 완료 알림에 있는데 기다리지 않고 "재지 않음"이라고 두 번 적었다. 하나는 커밋하기 전에 고쳤고 하나는 남았다
+- 맞는 행동: 완료 알림의 걸린 시간을 보고 적는다
+- 출처: 0385-out-of-scope-verdict.md after 5
+- 막는 규칙: docs/issue-workflow/code-review.md "기록"의 "도구마다 쓰인 모델과 걸린 시간"

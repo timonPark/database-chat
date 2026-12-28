@@ -136,3 +136,11 @@ CI 통과(`gh pr checks 387`). 평소 Chrome 의 새 창 두 개로 새로 만�
 ### 2026-12-28 10:14 after 4. 추가 작업 또는 머지
 
 사용자가 머지를 승인했다("네 머지 할께요"). 시연 창과 서버를 닫았다.
+
+### 2026-12-28 10:18 after 4. 추가 작업 또는 머지
+
+머지 전에 #379(PR #386)가 먼저 들어와 `templates/windows/gemini-mongodb/scripts/generate-schema.ts` 의 머리 부분이 충돌했다. 병합 커밋 `1a7424c`.
+- 해결: #377 의 `.env` 모델 읽기와 새 기본값, #379 의 `detail-files.js` 에서 가져온 `ENTITY_DIR` 를 모두 남겼다.
+- 함께 도는 동작: #379 는 전체 업데이트 끝에 상세 파일이 모두 있을 때만 지운 컬렉션을 정리한다. #377 은 답을 받은 배치의 옛 문서를 지우고 쓰므로, LLM 이 빠뜨린 컬렉션은 전처럼 문서가 없어 정리하지 않는다.
+- 병합한 코드에서 `windows-dropped-collections` 21, `windows-gemini-model` 13, `windows-env-block` 89, `windows-history` 30 통과, 건너뛴 것 없음. `scripts/check.sh`, `scripts/check.sh templates`(7개) 통과. 진짜 `agy` 와 DB 로는 병합한 뒤 다시 보지 않았다.
+- 시연 창 하나에는 사용자가 연 PR 탭이 있어 닫지 않았다. 서버는 껐다.

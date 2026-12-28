@@ -1,8 +1,6 @@
 // Windows 앱의 대화 기록, 엑셀 보관, 비즈니스 정의를 조합마다 한 번에 따라간다. CLI 와 DB 는 흉내다.
 // 돌리기 (Windows, 저장소 루트에서, npm ci 뒤): node --test scripts/tests/windows-history.test.mjs
 import assert from 'node:assert/strict';
-import { spawn } from 'node:child_process';
-import { once } from 'node:events';
 import fs from 'node:fs';
 import { createRequire } from 'node:module';
 import path from 'node:path';

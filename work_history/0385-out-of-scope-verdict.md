@@ -7,12 +7,13 @@
 | 이슈 카테고리 | DOCS |
 | 시작 시간 | 2026-12-28 11:19 |
 | 완료 시간 | |
-| PR | |
+| PR | https://github.com/timonPark/database-chat/pull/398 |
 
 ## 중단
 
 | 중단 시간 | 중단 사유 | 재개 시간 |
 |---|---|---|
+| 2026-12-28 11:23 | after 3. PR 확인 대기 | |
 
 ## 이력
 
@@ -64,3 +65,7 @@
 ### 2026-12-28 11:22 after 1. 테스트·검사와 검토
 
 뒤에 바뀐 것의 확인: 새 서브에이전트, Claude Opus 5.6(걸린 시간은 재지 않음). 지적 없음. 위 표의 `code-review.md:59` 와 `README.md:160` 은 `docs/issue-workflow/` 의 파일이다.
+
+### 2026-12-28 11:23 after 2. 커밋 · 푸시 · PR
+
+https://github.com/timonPark/database-chat/pull/398 (`risk:low`).

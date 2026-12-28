@@ -59,8 +59,12 @@ test('Docker 방식이면 컨테이너를 띄우는 명령과 docker-compose.yml
   }
 });
 
-test('샘플 데이터를 골랐으면 Windows 에서 seed 가 되지 않는다고 알린다', () => {
-  const build = (withSeed) => buildWindowsReadme({ projectName: 'my-app', provider: 'claude', database: 'mysql', dbMode: 'docker', withSeed });
-  assert.match(build(true), /npm run seed.*동작하지 않습니다/);
-  assert.doesNotMatch(build(false), /run seed/);
+test('샘플 데이터를 골랐으면 DB 를 띄우고 .env 를 복사한 뒤 seed 를 실행하고, 채우지 않는 비밀번호를 알린다', () => {
+  const build = (database, withSeed) => buildWindowsReadme({ projectName: 'my-app', provider: 'claude', database, dbMode: 'docker', withSeed });
+  for (const [database, password] of Object.entries({ mongodb: 'changeme', postgresql: 'changeme', mssql: 'Changeme1!', mysql: null, oracle: null })) {
+    assert.match(build(database, true), /docker compose [^]*copy \.env\.example \.env[^]*npm\.cmd run seed[^]*npm\.cmd run schema/);
+    assert.equal(build(database, true).match(/`DB_USER_PASSWORD=(.+?)`/)?.[1] ?? null, password);
+    assert.doesNotMatch(build(database, true), /비어 있습니다/);
+    assert.doesNotMatch(build(database, false), /run seed/);
+  }
 });

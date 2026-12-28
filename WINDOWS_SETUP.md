@@ -12,7 +12,7 @@ If this is your first time, start with ["Getting started on Windows" in the READ
 | Node.js | 22.13 or later. Chat history is stored with the SQLite built into Node |
 | Terminal | PowerShell or Command Prompt (cmd) |
 | LLM CLI | One of Claude, Codex, or Antigravity (`agy`) |
-| Docker Desktop | Only if you run the DB in Docker. That mode has not been checked on Windows |
+| Docker Desktop | Only if you run the DB in Docker. Checked as far as starting the DB, loading sample data and extracting the tables |
 
 The generated project does not need WSL. For Docker Desktop's own requirements, see the [official page](https://docs.docker.com/desktop/setup/install/windows-install/).
 
@@ -130,4 +130,7 @@ Run `icacls .env` to check that only your account is listed. `chmod` does not ch
 This happens when Node.js is older than 22.13. Upgrade Node.js to 22.13 or later.
 
 ### `npm run seed` fails
-It does not work on Windows yet ([#70](https://github.com/timonPark/database-chat/issues/70)).
+- `docker 명령을 찾지 못했습니다` (docker not found): install Docker Desktop and open a new PowerShell window.
+- `컨테이너 '...' 가 실행 중이지 않습니다` (container not running): start Docker Desktop and run `docker compose -f docker/docker-compose.yml up -d` first.
+- `내려받지 못했습니다` (download failed): check your internet connection and run it again. The MongoDB sample is about 400MB and takes a while.
+- `'bash' is not recognized...` or a WSL error: the project was created with an earlier version. Create the project again.

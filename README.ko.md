@@ -174,8 +174,7 @@ npm.cmd start             # http://localhost:3111 (끝낼 때는 Ctrl+C)
 **알려진 제약**
 
 - PowerShell 의 기본 실행 정책은 `npm`, `npx` 를 막습니다. 위처럼 `npm.cmd` 로 실행하면 정책을 바꾸지 않아도 됩니다.
-- 샘플 데이터(`npm run seed`)는 아직 동작하지 않습니다([#70](https://github.com/timonPark/database-chat/issues/70)).
-- Docker 로 새 DB 를 만드는 방식은 Windows 에서 확인하지 않았습니다. 샘플 데이터가 없으므로 만든 DB 는 비어 있습니다.
+- Docker 로 새 DB 를 만드는 방식은 DB 5종에서 DB 기동과 샘플 데이터(`npm.cmd run seed`), 테이블 추출까지만 확인했습니다. 모든 조합의 전체 확인은 [#75](https://github.com/timonPark/database-chat/issues/75) 에서 합니다.
 
 문제가 생기면 [Windows 환경설정 가이드](./WINDOWS_SETUP.ko.md)를 보세요.
 
@@ -187,7 +186,7 @@ npm.cmd start             # http://localhost:3111 (끝낼 때는 Ctrl+C)
 
 ### Docker 새 DB 모드 (검증 완료)
 
-> Windows 에서는 이 방식을 확인하지 않았습니다.
+> 아래 표는 Mac 의 결과입니다. Windows 에서는 DB 기동과 샘플 데이터, 테이블 추출까지만 확인했습니다.
 
 > **용도**: 맛보기 · 데모. 샘플 데이터가 한 번에 세팅되어, 별도 DB 준비 없이 앱이 어떻게 동작하는지 end-to-end 로 체험해 볼 수 있습니다. 프로덕션 용도는 아닙니다.
 
@@ -213,7 +212,7 @@ npm.cmd start             # http://localhost:3111 (끝낼 때는 Ctrl+C)
 
 ### 샘플 데이터 (`npm run seed`)
 
-> Windows 에서는 `npm run seed` 가 아직 동작하지 않습니다 ([Windows 플랫폼 스펙](./docs/windows-platform-spec.md) 10절).
+> Windows 에서는 Node 와 Docker 만 있으면 됩니다. PowerShell 에서는 `npm.cmd run seed` 로 실행합니다.
 
 프로젝트 생성 시 "샘플 데이터 마이그레이션" 옵션을 선택하면 DB별로 실전 예제 데이터를 자동 적재합니다.
 

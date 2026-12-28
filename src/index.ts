@@ -157,6 +157,14 @@ async function generateSeedScript(targetDir: string, database: string, projectNa
   // 부분 업데이트 시 실제 상태와 어긋난 채로 UI 에 노출되는 사고가 발생한다.
 }
 
+/** Windows 앱의 seed 는 bash 없이 Node 로 돈다 (docs/windows-platform-spec.md §10). */
+async function generateNodeSeedScript(targetDir: string, database: string, projectName: string): Promise<void> {
+  const scriptsDir = path.join(targetDir, 'scripts');
+  const script = await readFile(path.join(SEEDS_DIR, database, 'seed.ts'), 'utf-8');
+  await writeFile(path.join(scriptsDir, 'seed.ts'), script.replaceAll('{{PROJECT_NAME}}', projectName));
+  copyFileSync(path.join(SEEDS_DIR, 'shared', 'docker-seed.ts'), path.join(scriptsDir, 'docker-seed.ts'));
+}
+
 const DB_DOCS_URL: Record<string, string> = {
   mongodb:    'https://www.mongodb.com/ko-kr/docs/',
   mysql:      'https://dev.mysql.com/doc/',
@@ -289,11 +297,11 @@ async function generateEnvExample(targetDir: string, database: string): Promise<
   await writeFile(path.join(targetDir, '.env.example'), content + '\n');
 }
 
-async function addSeedScript(targetDir: string): Promise<void> {
+async function addSeedScript(targetDir: string, command: string): Promise<void> {
   const pkgPath = path.join(targetDir, 'package.json');
   const raw = await readFile(pkgPath, 'utf-8');
   const pkg = JSON.parse(raw) as { scripts?: Record<string, string> };
-  pkg.scripts = { ...pkg.scripts, seed: 'bash scripts/seed.sh' };
+  pkg.scripts = { ...pkg.scripts, seed: command };
   await writeFile(pkgPath, JSON.stringify(pkg, null, 2) + '\n');
 }
 
@@ -1939,7 +1947,7 @@ async function runAutoSetup(
   if (dbMode === 'docker') {
     if (withSeed) {
       steps.push({
-        label: '샘플 데이터 마이그레이션 (seed.sh)',
+        label: '샘플 데이터 마이그레이션 (seed)',
         fn: () => {
           const result = run(pm, ['run', 'seed'], { cwd: targetDir, stdio: 'inherit' });
           if (result.status !== 0) {
@@ -2264,10 +2272,13 @@ async function main(): Promise<void> {
     await generateDockerCompose(targetDir, database, projectName);
   }
 
-  // 샘플 데이터: seed.sh 복사 + package.json에 seed 스크립트 추가
-  if (withSeed) {
+  // 샘플 데이터: seed 스크립트 복사 + package.json에 seed 스크립트 추가
+  if (withSeed && isWindowsTemplate) {
+    await generateNodeSeedScript(targetDir, database, projectName);
+    await addSeedScript(targetDir, 'tsx scripts/seed.ts');
+  } else if (withSeed) {
     await generateSeedScript(targetDir, database, projectName);
-    await addSeedScript(targetDir);
+    await addSeedScript(targetDir, 'bash scripts/seed.sh');
   }
 
   // 스키마 생성 스크립트 — extract-schema.ts / generate-index.ts 등 공용 파일은 항상 복사.

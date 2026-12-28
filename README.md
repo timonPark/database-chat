@@ -174,8 +174,7 @@ Instead of `npm.cmd run schema` and `npm.cmd start` you can double-click `schema
 **Known limitations**
 
 - PowerShell's default execution policy blocks `npm` and `npx`. Running `npm.cmd` as above works without changing the policy.
-- Sample data (`npm run seed`) does not work yet ([#70](https://github.com/timonPark/database-chat/issues/70)).
-- Creating a new DB with Docker has not been checked on Windows. Without sample data, the new DB is empty.
+- For creating a new DB with Docker, only starting the DB, loading sample data (`npm.cmd run seed`) and extracting the tables have been checked, for all 5 DBs. Checking every combination end to end is tracked in [#75](https://github.com/timonPark/database-chat/issues/75).
 
 If something goes wrong, see the [Windows Setup Guide](./WINDOWS_SETUP.md).
 
@@ -187,7 +186,7 @@ When creating a project you choose between **"Create a new DB with Docker"** and
 
 ### Docker-new-DB mode (verified)
 
-> This mode has not been checked on Windows.
+> The table below shows the results on Mac. On Windows, only starting the DB, loading sample data and extracting the tables have been checked.
 
 > **Purpose**: quick trial. Sample data is loaded in one shot so you can see how the app works end-to-end without preparing your own database. Not intended for production use.
 
@@ -213,7 +212,7 @@ When creating a project you choose between **"Create a new DB with Docker"** and
 
 ### Sample data (`npm run seed`)
 
-> `npm run seed` does not work on Windows yet (see section 10 of the [Windows platform spec](./docs/windows-platform-spec.md)).
+> On Windows you only need Node and Docker. In PowerShell, run it as `npm.cmd run seed`.
 
 If you enable "sample data migration" during project creation, realistic example data is loaded automatically per DB.
 

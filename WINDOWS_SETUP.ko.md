@@ -12,7 +12,7 @@
 | Node.js | 22.13 이상. 채팅 기록을 Node 에 들어 있는 SQLite 로 저장합니다 |
 | 터미널 | PowerShell 또는 명령 프롬프트(cmd) |
 | LLM CLI | Claude, Codex, Antigravity(`agy`) 중 하나 |
-| Docker Desktop | DB 를 Docker 로 띄울 때만. 이 방식은 Windows 에서 확인하지 않았습니다 |
+| Docker Desktop | DB 를 Docker 로 띄울 때만. DB 기동과 샘플 데이터 넣기, 테이블 추출까지 확인했습니다 |
 
 만들어진 프로젝트에는 WSL 이 필요하지 않습니다. Docker Desktop 의 요구사항은 [공식 안내](https://docs.docker.com/desktop/setup/install/windows-install/)를 보세요.
 
@@ -130,4 +130,7 @@ icacls .env /inheritance:r /grant:r "${env:USERNAME}:F"
 Node.js 가 22.13 보다 낮으면 생깁니다. Node.js 를 22.13 이상으로 올리세요.
 
 ### `npm run seed` 가 실패함
-Windows 에서는 아직 동작하지 않습니다([#70](https://github.com/timonPark/database-chat/issues/70)).
+- `docker 명령을 찾지 못했습니다`: Docker Desktop 을 설치하고 PowerShell 창을 새로 엽니다.
+- `컨테이너 '...' 가 실행 중이지 않습니다`: Docker Desktop 을 켜고 `docker compose -f docker/docker-compose.yml up -d` 를 먼저 실행합니다.
+- `내려받지 못했습니다`: 인터넷 연결을 확인하고 다시 실행합니다. MongoDB 의 샘플은 약 400MB 라 오래 걸립니다.
+- `'bash' 는 내부 또는 외부 명령...` 이나 WSL 오류: 예전에 만든 프로젝트입니다. 프로젝트를 새로 만드세요.

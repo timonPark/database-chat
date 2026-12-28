@@ -117,7 +117,34 @@ function fileRows({ entity, entityDir, mappingFile }: Schema): Row[] {
   ];
 }
 
-function dockerGuide(database: string, withSeed: boolean, { entity }: Schema): string {
+/** 샘플 데이터를 고르지 않았을 때: 빈 DB 의 계정 */
+function emptyDatabaseGuide(database: string, { entity }: Schema): string {
+  return `\`.env\` 의 계정은 \`docker\\docker-compose.yml\` 에 있는 값입니다.
+
+\`\`\`env
+${DATABASES[database].dockerAccount}
+\`\`\`
+
+새 DB 는 비어 있습니다. ${entity}을 만든 뒤 스키마 인덱스를 생성하세요.`;
+}
+
+/** seed 가 계정과 비밀번호까지 채우는 DB 가 아니면 비밀번호는 직접 넣어야 한다 */
+function sampleDataGuide(database: string): string {
+  const password = DATABASES[database].dockerAccount.split('\n').find((line) => line.startsWith('DB_USER_PASSWORD='));
+  const filled = ['mysql', 'oracle'].includes(database)
+    ? '`.env` 의 접속 정보는 모두 채워집니다.'
+    : `\`.env\` 의 \`DB_DATABASE\` 가 채워집니다. 비밀번호는 \`${password}\` 로 직접 바꿉니다.`;
+  return `DB 가 뜨면 샘플 데이터를 넣습니다. 처음에는 인터넷에서 내려받습니다.
+
+\`\`\`powershell
+copy .env.example .env    # .env 가 이미 있으면 건너뜁니다
+npm.cmd run seed
+\`\`\`
+
+${filled}`;
+}
+
+function dockerGuide(database: string, withSeed: boolean, schema: Schema): string {
   return `
 ### Docker 로 만든 DB
 
@@ -127,14 +154,8 @@ function dockerGuide(database: string, withSeed: boolean, { entity }: Schema): s
 docker compose -f docker/docker-compose.yml up -d
 \`\`\`
 
-\`.env\` 의 계정은 \`docker\\docker-compose.yml\` 에 있는 값입니다.
-
-\`\`\`env
-${DATABASES[database].dockerAccount}
-\`\`\`
-
-새 DB 는 비어 있습니다. ${entity}을 만든 뒤 스키마 인덱스를 생성하세요.
-${withSeed ? '\n> `npm run seed` 는 Windows 에서 아직 동작하지 않습니다. 샘플 데이터 대신 직접 만든 데이터를 넣으세요.\n' : ''}`;
+${withSeed ? sampleDataGuide(database) : emptyDatabaseGuide(database, schema)}
+`;
 }
 
 export function buildWindowsReadme({ projectName, provider, database, dbMode, withSeed }: ReadmeOptions): string {

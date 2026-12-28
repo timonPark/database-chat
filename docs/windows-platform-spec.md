@@ -268,11 +268,24 @@ grep -n "spawn" seeds/<db>/*.ts
 
 ---
 
-## 10. 미해결 — 샘플 데이터(seed) 의 Windows 대응
+## 10. 샘플 데이터(seed) — bash 스크립트를 Node.js 로 대체
 
-Docker 모드 + 샘플 데이터 선택 시 스캐폴더가 `addSeedScript()` 로 `"seed": "bash scripts/seed.sh"` 를 설정한다. Windows 에서는 §5 와 같은 이유(WSL bash) 로 실패한다. `seeds/mongodb/seed.ts` 가 존재하지만 사용되지 않으며 데이터 경로(`data/sample.json`) 도 현재 구조와 맞지 않는다.
+### 특성
+Mac 앱의 `npm run seed` 는 `bash scripts/seed.sh` 다. bash 말고도 curl, unzip, openssl, sed, awk 와 Oracle 은 git 이 필요하다. Windows 에서는 §5 와 같은 이유(WSL bash)로 실패한다.
 
-규칙 확정 전까지는 Windows 에서 seed 를 쓰지 않는다. 대응 방향 (미결정): Windows 템플릿에 Node 기반 `scripts/seed.ts` 를 포함하고 `hasNodeSeedScript()` 로 §5 와 같은 방식 적용.
+### 규칙
+- Windows 템플릿이면 스캐폴더가 `seeds/<db>/seed.ts` 와 `seeds/shared/docker-seed.ts` 를 `scripts/` 에 복사하고 `"seed": "tsx scripts/seed.ts"` 를 넣는다. `seed.sh` 는 넣지 않는다.
+- 스크립트는 Node 와 Docker CLI 만 쓴다. `docker` 는 `docker.exe` 라 `shell: false` 로 바로 실행된다. 컨테이너 안의 명령도 `bash -c` 를 거치지 않고 인자 배열로 준다. 따옴표를 cmd 에 맞춰 바꿀 일이 없다.
+- SQL 은 표준 입력으로 넘긴다. 만든 비밀번호를 명령줄과 화면에 내지 않는다.
+- `.env` 는 있는 항목의 값만 바꾸고 CRLF 를 그대로 둔다. 데이터를 넣다 실패하면 바꾸지 않는다.
+- OS 분기가 없다. Mac 앱은 #403 에서 바꾼다.
+
+### 레퍼런스 구현
+`seeds/shared/docker-seed.ts`, `src/index.ts` 의 `generateNodeSeedScript()`
+
+### 검증 방법
+- `node --import tsx --test scripts/tests/windows-seed.test.mjs`: 가짜 docker 와 가짜 내려받기로 돌린다. PATH 에는 가짜 docker 만 있다
+- 진짜로는 Docker 와 샘플 데이터를 골라 만든 앱에서 `docker compose -f docker/docker-compose.yml up -d`, `copy .env.example .env`, `npm.cmd run seed` 를 차례로 실행한다
 
 ---
 

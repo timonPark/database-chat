@@ -16,14 +16,14 @@ const REFUSAL = '죄송합니다. 도와드릴 수 없습니다.';
 const folderOf = (database) => (database === 'mongodb' ? 'collections' : 'tables');
 const numbered = (count) => Array.from({ length: count }, (_, index) => `t${String(index + 1).padStart(2, '0')}`);
 
-/** DB 에는 names 가 있고, 그 상세 파일이 모두 예전 내용으로 있는 앱을 만든다. */
+/** DB 에는 names 가 있고, 그 상세 파일이 예전 내용으로 있는 앱을 만든다. : 가 든 이름은 Windows 의 파일 이름이 될 수 없어 파일이 없다. */
 async function createApp({ database, combo }, name, names) {
   const project = await createProject(combo, name);
   const tag = database === 'mongodb' ? 'COLLECTION' : 'TABLE';
   const schema = names.map((entity) => `[${tag}] ${entity} | 1건\n- id: int`).join('\n');
   fs.writeFileSync(path.join(project, 'scripts/extract-schema.ts'), `console.log(${JSON.stringify(schema)});\n`);
   fs.writeFileSync(path.join(project, 'db-collections.json'), JSON.stringify(names.map((entity) => ({ name: entity, type: 'collection' }))));
-  for (const entity of names) fs.writeFileSync(path.join(project, folderOf(database), `${entity}.md`), `# 예전 ${entity}\n`);
+  for (const entity of names.filter((name) => !name.includes(':'))) fs.writeFileSync(path.join(project, folderOf(database), `${entity}.md`), `# 예전 ${entity}\n`);
   return project;
 }
 
@@ -92,6 +92,20 @@ describe('Windows Claude · Codex 앱의 있던 상세 파일', { skip: SKIP, co
       });
     }
 
+    test(`${combo}: 대소문자만 다른 이름이 뒤 배치의 답에 빠져도, 앞 배치가 쓴 파일을 지우지 않는다`, async () => {
+      const answered = ['Log', ...numbered(10)];
+      const project = await createApp(app, 'same-file', [...answered.slice(0, 10), 'log', 't10']);
+      const { output } = await generateSchema(app, project, { answer: answerFor(database, answered) });
+      assert.deepEqual(detailsOf(app, project), newDetails(answered), output);
+    });
+
+    test(`${combo}: 답에 있는 것이 파일로 쓸 수 없는 이름뿐이면 그대로 둔다`, async () => {
+      const project = await createApp(app, 'unwritable', ['a:b', 'users']);
+      const { output } = await generateSchema(app, project, { answer: answerFor(database, ['a:b']) });
+      assert.deepEqual(detailsOf(app, project), oldDetails(['users']), output);
+      assert.match(output, /a:b\.md 저장 실패/);
+    });
+
     test(`${combo}: 다른 프로그램이 연 파일이 있어도 나머지는 새로 쓰고, 못 쓴 것을 알린다`, async () => {
       const names = ['aaa', 'locked', 'zzz'];
       const project = await createApp(app, 'locked', names);
@@ -114,6 +128,14 @@ describe('Windows Claude · Codex 앱의 있던 상세 파일', { skip: SKIP, co
       const { output } = await generateSchema(app, project, { answer: REFUSAL });
       assert.deepEqual(detailsOf(app, project), oldDetails(['dropped', 'users']));
       assert.match(output, /지운 컬렉션.*남겨.*: users$/m);
+    });
+
+    test(`${combo}: 파일로 쓸 수 없는 이름의 컬렉션이 있으면 DB 에서 지운 컬렉션을 정리하지 않는다`, async () => {
+      const project = await createApp(app, 'colon', ['a:b', 'users']);
+      fs.writeFileSync(path.join(project, 'collections/dropped.md'), '# 예전 dropped\n');
+      const { output } = await generateSchema(app, project, { answer: answerFor(database, ['a:b', 'users']) });
+      assert.deepEqual(detailsOf(app, project), { ...oldDetails(['dropped']), ...newDetails(['users']) }, output);
+      assert.match(output, /지운 컬렉션.*남겨.*: a:b$/m);
     });
 
     test(`${combo}: DB 에서 이름의 대소문자만 바뀌었으면 새 이름의 파일이 된다`, async () => {

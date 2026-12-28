@@ -96,3 +96,19 @@
 - 진짜 CLI 와 진짜 MSSQL(`AdventureWorksLT2022`, 조회만)로 새로 만든 claude-mssql, codex-mssql: 옛 상세 파일 12개가 있는 채 전체 업데이트를 돌려 둘 다 종료 코드 0, 파일 12개, 옛 내용이 남은 파일 0개. 이어 없는 모델(`no-such-model-392`)로 돌려 둘 다 `배치 1 오류` 와 종료 코드 1, 파일 12개의 내용이 그대로다.
 - `run-cases.mjs`: claude-mssql 29건(직접 16, 자연어 13) 통과. codex-mssql 직접 16건과 `TC-01` 통과. codex 의 나머지 자연어 12건은 채팅을 고치지 않아 돌리지 않았다.
 - 진짜 DB 로 확인하지 못함: MySQL, PostgreSQL, Oracle, MongoDB 앱(흉내로만 봄).
+
+### 2026-12-28 11:56 after 1. 테스트·검사와 검토
+
+검토: 서브에이전트(Claude Opus 5.6), 커밋 f2dadbc1826f5dd6ce2e2e064394d01f63eb0750, 약 6분 28초. 지적 3건. 완료 기준 다섯 개는 채웠다고 했다.
+
+| 지적한 도구 | 곳 | 내용 | 판정 | 확인한 것 / 부적합 이유 |
+|---|---|---|---|---|
+| 서브에이전트 | `run-claude.ts`, `run-codex.ts` 의 옛 파일 지우기 | 대소문자만 다른 이름이 다른 배치에 있고 뒤의 것이 답에 빠지면, 앞 배치가 쓴 새 파일을 지운다 | 적합, 반영 | `main` 보다 나빠진 것이다. 테스트가 claude-mysql, codex-mysql 에서 실패했다: `Log` 가 없다 |
+| 서브에이전트 | `codex-mongodb/scripts/generate-schema.ts` | 이름에 `:` 가 있으면 숨은 스트림에 써지고도 만든 것으로 세어 #379 의 정리가 돈다 | 적합, 반영 | `main` 과 달라진 것이다. codex-mongodb 의 테스트가 실패했다: `dropped` 가 없다. `run-codex.ts` 에 `run-claude.ts` 와 같은 `:` 검사를 넣었다 |
+| 서브에이전트 | 옛 파일 지우기 | 답에 있는 것이 쓸 수 없는 이름뿐이어도 옛 파일을 지운다 | 적합, 반영 | 고치기 전에도 잃던 것이다. 테스트가 claude-mysql, codex-mysql 에서 실패했다: `users` 가 없다 |
+
+반영: 답을 받으면 파일마다 옛것을 지우고 쓴 다음, 하나라도 썼을 때만 빠진 파일의 옛것을 지운다. 이번 실행에서 쓴 파일은(대소문자를 가리지 않고) 지우지 않는다. 인자 이름은 `replaceOld` 에서 `removeOld` 로 바꿨다. `fs.rmSync` 를 쓰기 앞에 두어 목록과 ERD 파일도 지운 뒤 쓰지만 결과는 같다.
+
+더한 테스트는 6개다. 고치기 전에 5개가 실패했고, 1개(claude-mongodb 의 `:`)는 이미 맞게 동작해 통과했다. 대소문자 테스트는 처음에 두 번째 배치의 답이 비어 지우는 길을 타지 않아 통과했고, 답이 있는 테이블을 더해 실패를 봤다.
+
+다시 돌린 것(2026-12-28, 건너뜀 0): `windows-keep-details` 55, `windows-dropped-collections` 21, `windows-env-block` 89, `windows-gemini-model` 13, `windows-mssql-host` 9, `windows-history` 30, `find-cli` 62, `compose-template` 10건 통과. `scripts/check.sh` 와 `scripts/check.sh templates`(Windows 템플릿 10개) 통과. 진짜 CLI 와 MSSQL 로 claude-mssql, codex-mssql 의 성공과 실패를 다시 돌려 앞과 같은 결과를 얻었다. `run-cases.mjs` 는 서버가 쓰는 코드가 바뀌지 않아 다시 돌리지 않았다.

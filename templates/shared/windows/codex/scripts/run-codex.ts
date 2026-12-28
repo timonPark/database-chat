@@ -73,32 +73,40 @@ function runCodex(model: string, prompt: string, env: NodeJS.ProcessEnv): Promis
   });
 }
 
-// 먼저 모두 지워야 답에 빠진 파일의 옛 내용과, 대소문자만 바뀐 옛 이름이 남지 않는다.
-// 답에 쓸 파일이 하나도 없으면(거절, 빈 답) 지우지 않는다.
-function removeOldFiles(answer: string, files: string[]): void {
-  if (!files.some((file) => contentOf(answer, file))) return;
-  for (const file of files) {
-    try {
-      fs.rmSync(file, { force: true });
-    } catch { /* 다른 프로그램이 연 파일. 쓸 때도 실패해 거기서 알린다 */ }
+// 이번 실행에서 쓴 파일을 모은다. 대소문자만 다른 테이블은 Windows 에서 같은 파일이라, 하나가 답에 빠졌다고 지우면 다른 것이 쓴 파일을 잃는다.
+const writtenFiles = new Set<string>();
+
+function writeAnswer(answer: string, file: string): boolean {
+  const content = contentOf(answer, file);
+  if (!content) return false;
+  try {
+    if (file.includes(':')) throw new Error('Windows 의 파일 이름에는 : 를 쓸 수 없습니다'); // 오류 없이 다른 파일의 숨은 스트림에 써진다
+    fs.rmSync(file, { force: true }); // 그대로 덮어쓰면 대소문자만 바뀐 옛 이름이 남는다
+    fs.writeFileSync(file, `${content}\n`, 'utf-8');
+    writtenFiles.add(file.toLowerCase());
+    return true;
+  } catch (err) { // 이름에 / 나 ? 가 있어 Windows 의 파일 이름이 될 수 없는 테이블. 나머지는 계속 쓴다
+    console.log(`  ⚠  ${file} 저장 실패: ${(err as Error).message}`);
+    return false;
   }
 }
 
-/** codex 의 답을 받아 부탁한 파일(프로젝트 폴더 기준 상대 경로)만 쓴다. 쓴 파일을 돌려준다. replaceOld 면 답을 받은 뒤에 그 파일들의 옛것을 지운다. */
+// 답에 빠져 쓰지 못한 파일의 옛것을 지운다. 하나도 쓰지 못했으면(거절, 빈 답) 남긴다.
+function removeSkipped(files: string[], written: string[]): void {
+  if (written.length === 0) return;
+  for (const file of files.filter((name) => !writtenFiles.has(name.toLowerCase()))) {
+    try {
+      fs.rmSync(file, { force: true });
+    } catch { /* 다른 프로그램이 연 파일은 지울 수 없다. 만들지 못했다는 것은 부른 쪽이 알린다 */ }
+  }
+}
+
+/** codex 의 답을 받아 부탁한 파일(프로젝트 폴더 기준 상대 경로)만 쓴다. 쓴 파일을 돌려준다. removeOld 면 답에 빠진 파일의 옛것을 지운다. */
 export async function writeFilesWithCodex(
-  model: string, prompt: string, files: string[], env: NodeJS.ProcessEnv, replaceOld = false,
+  model: string, prompt: string, files: string[], env: NodeJS.ProcessEnv, removeOld = false,
 ): Promise<string[]> {
   const answer = await runCodex(model, prompt + answerRules(files), env);
-  if (replaceOld) removeOldFiles(answer, files);
-  return files.filter((file) => {
-    const content = contentOf(answer, file);
-    if (!content) return false;
-    try {
-      fs.writeFileSync(file, `${content}\n`, 'utf-8');
-      return true;
-    } catch (err) { // 이름에 / 나 ? 가 있어 Windows 의 파일 이름이 될 수 없는 테이블. 나머지는 계속 쓴다
-      console.log(`  ⚠  ${file} 저장 실패: ${(err as Error).message}`);
-      return false;
-    }
-  });
+  const written = files.filter((file) => writeAnswer(answer, file));
+  if (removeOld) removeSkipped(files, written);
+  return written;
 }

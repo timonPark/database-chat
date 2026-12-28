@@ -101,3 +101,19 @@ Google 가격표의 값은 둘이 같다($1.50 / $7.50). Hydrogen 의 MongoDB 5�
 - `.env` 를 `gemini-3.8-flash-medium` 으로 바꾸면 두 앱의 채팅과 스키마 생성이 모두 안내를 보인다.
 - `models.md` 의 Gemini 목록을 `agy models` 와 `diff` 로 견줘 같았다.
 - MySQL, PostgreSQL, MSSQL 앱은 흉내 CLI 와 DB 로만 봤다.
+
+### 2026-12-28 10:02 after 1. 테스트·검사와 검토
+
+검토한 커밋 `17adbc2`. 도구: Claude Code 서브에이전트(Claude Opus 5.6). 지적 6건, 반영 3건.
+
+| # | 지적 | 판정 |
+|---|---|---|
+| 1 | LLM 을 부르기 전에 문서를 지우는 코드가 Windows claude 5개, codex 5개에 남아 있다 | 사실, 범위 밖. `grep` 으로 10개를 확인했다. PR 확인에서 알린다. 앞에 "보지 않았다"고 적은 것을 이것으로 바로잡는다 |
+| 2 | `gemini-mongodb` 의 `generate-index.ts` 가 LLM 을 부르기 전에 `index.md`, `collection-mapping.md` 를 뼈대로 덮어쓴다 | 사실, 범위 밖. 전부터 그렇고, 모델이 없을 때 `npm run schema` 는 그 앞에서 멈춘다. PR 확인에서 알린다 |
+| 3 | 전체 업데이트가 중간에 실패하면 옛 문서가 남아 "없는 것만 만들기"로 이어 할 수 없다 | 적합. PR 의 위험에 적는다 |
+| 4 | Hydrogen 을 고른 이유가 없다 | 적합. `models.md` 와 PR 에 적었다: 정확도와 가격이 같고 속도가 DB 에 따라 엇갈려(두 DB 의 합 164.3초와 163.8초) 비교의 기준을 두었다 |
+| 5 | 스키마 생성에서 모델을 직접 잘못 입력해도 `.env` 를 고치라고 한다 | 부적합. 이슈가 정한 문구이고 모델 이름과 `agy models` 가 함께 나온다 |
+| 6 | 스키마 생성은 셸에서 준 `GEMINI_MODEL` 을 쓰지 않는다 | 적합. `env.md` 에 적었다 |
+
+뒤에 바뀐 것은 문서 두 줄과 기록뿐이라 직접 다시 읽었다. 테스트와 검사는 다시 돌리지 않았다.
+내놓는 것: 새 기본 모델 이름 `gemini-4-hydrogen-low`.

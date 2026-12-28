@@ -38,7 +38,7 @@
 | **정확도 우선** | `gemini-4-neon-medium` (견줘 보지 않음) |
 
 - [Google 가격표](https://aistudio.google.com/docs/pricing)(2026-12-28)에서 Hydrogen 과 Helium 은 100만 토큰당 입력 $1.50 · 출력 $7.50 으로 같고, Neon($3.00 · $15.00)과 Carbon($4.00 · $20.00)은 더 비쌉니다. 더 싼 Flash-Lite 는 `agy models` 에 없습니다.
-- 자연어 케이스(Oracle 13개, MongoDB 8개)를 `gemini-4-hydrogen-low` 는 Oracle 5번 · MongoDB 4번, `gemini-helium-low` 는 5번씩 돌려 모두 통과했고 걸린 시간도 비슷했습니다(#377).
+- 자연어 케이스(Oracle 13개, MongoDB 8개)를 `gemini-4-hydrogen-low` 는 Oracle 5번 · MongoDB 4번, `gemini-helium-low` 는 5번씩 돌려 모두 통과했고 걸린 시간도 비슷했습니다. 차이가 없어 비교의 기준이던 Hydrogen 을 기본으로 두었습니다(#377).
 - 더 무거운 모델은 케이스별 오버라이드. `.env`의 `GEMINI_MODEL`만 바꿔 선택적으로 사용하세요.
 
 서버 코드 폴백:

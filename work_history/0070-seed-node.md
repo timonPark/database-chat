@@ -7,7 +7,7 @@
 | 이슈 카테고리 | FEAT |
 | 시작 시간 | 2026-12-28 14:39 |
 | 완료 시간 | |
-| PR | |
+| PR | https://github.com/timonPark/database-chat/pull/404 |
 
 ## 중단
 
@@ -156,3 +156,7 @@ FEAT. 붙어 있던 공통코드 라벨이 없어 `FEAT` 를 붙였다.
 - 연결이 거부되면 이유가 빈 괄호로 나온다: 테스트를 더해 실패(1개)를 보고 고쳤다. `windows-seed` 35 통과.
 
 첫 검토 뒤 진짜 Docker 로 PostgreSQL, MSSQL, MongoDB 도 다시 돌려 seed 와 추출이 성공했다.
+
+### 2026-12-28 16:15 after 2. 커밋 · 푸시 · PR
+
+https://github.com/timonPark/database-chat/pull/404 . 라벨 `risk:medium`(파급 범위, 민감도).

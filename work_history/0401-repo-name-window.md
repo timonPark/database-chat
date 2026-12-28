@@ -1,0 +1,83 @@
+# #401 CLAUDE.md 와 Windows 규격 문서에 저장소 이름과 터미널 창을 찾는 방법 적기
+
+| 항목 | 값 |
+|---|---|
+| 이슈 | https://github.com/timonPark/database-chat/issues/401 |
+| 브랜치 | issue/401-repo-name-window |
+| 이슈 카테고리 | DOCS |
+| 시작 시간 | 2026-12-28 13:23 |
+| 완료 시간 | |
+| PR | |
+
+## 중단
+
+| 중단 시간 | 중단 사유 | 재개 시간 |
+|---|---|---|
+
+## 이력
+
+### 2026-12-28 13:23 before 1. 이슈 식별자 받기
+
+#401. 사용자: "회고 적절한 건은 이슈로 등록하시고 바로 작업진행해주세요". #392 의 회고 제안 2건을 에픽 #400 과 이 이슈로 등록하고 이어서 시작했다.
+
+### 2026-12-28 13:23 before 2. 이슈 읽기
+
+라벨 `DOCS`, `platform:windows`. 막는 이슈 없음, 댓글 없음, 마일스톤 없음. 에픽 #400. 회고에서 나온 이슈다.
+
+### 2026-12-28 13:23 before 3. 브랜치 생성
+
+`origin/main`(7a8fa859301d55a50b0202e4d45673c4e09cc075)에서 `issue/401-repo-name-window` 와 worktree `../database-chat-401-repo-name-window` 를 만들었다. 원래 폴더는 `C:/Project/database-chat`.
+
+### 2026-12-28 13:23 before 4. worktree 로 들어가기
+
+준비 명령(`npm ci` 와 옛 기록 복사)이 성공했고 `git status --short` 에 아무것도 없다.
+
+### 2026-12-28 13:23 before 5. 이슈 기록 생성 · 진행 표시
+
+이 기록을 만들었다. 이슈 주소는 `gh issue view 401 --json url` 의 값을 썼다. GitHub 프로젝트는 쓰지 않는다.
+
+### 2026-12-28 13:23 before 6. 브레인스토밍
+
+되짚기: 이슈 주소를 짐작해 적는 일과 시연 터미널 창을 찾지 못하는 일이 되풀이된다. 늘 읽는 문서와 Windows 규격 문서에 답을 적는다. 화면은 바뀌지 않는다.
+
+- 만들 것: `CLAUDE.md` "Git과 GitHub" 절에 저장소 이름 한 줄, `docs/windows-platform-spec.md` 12절 "검증 방법"의 `.bat` 부르는 줄 뒤에 창을 찾는 방법 한 항목. 내놓는 것 없음.
+- 만들지 않을 것: 시연 창을 띄우는 스크립트, 시연 창을 두는 시간, 앞선 기록의 틀린 주소.
+- 완료 기준: 이슈의 여섯 가지 그대로.
+- 확인 수단: 창 찾기는 이 PC 에서 `npm` 을 돌리는 터미널 창으로 세 방법(창 핸들, 제목, 자식 프로세스)을 견준다. 문구는 독립 검토의 1부에서 네 상황으로 확인한다. 줄 수는 `wc -l`, 바뀐 파일은 `git diff --stat`.
+- 이슈 카테고리: `DOCS`. 문서만 바꾼다.
+
+어긋남: "가려진 창 규칙"은 `CLAUDE.md` "소통"의 브라우저 시연 줄에 있다. 터미널에도 같은 규칙을 쓴다고 가리키면 된다. 여쭐 것은 없다.
+
+### 2026-12-28 13:23 before 7. 이슈 카테고리 확정
+
+`DOCS`. 이슈에 붙은 라벨과 같다.
+
+### 2026-12-28 13:23 before 8. 과거 기록 확인
+
+- `0392-keep-schema-files.md`: 제안이 나온 기록. 창을 찾은 방법이 있다.
+- `0369-next-steps-env-order.md`: 같은 원인으로 창을 두 번 찾지 못했다(실수 문제집 120번).
+- `0395-bat-from-agent-shell.md`: 같은 절에 `.bat` 부르는 줄을 더했다. 적기 전에 셸에서 네 방법을 견준 절차를 따른다.
+- `0378-mssql-ip-host.md`, `0076-windows-docs.md`, `0072-windows-cli-lookup.md`: 이슈 주소의 저장소 이름을 틀렸다.
+
+### 2026-12-28 13:23 before 9. 플랜 작성
+
+1. 이 PC 에서 `npm` 을 돌리는 터미널 창을 띄워 세 방법을 견준다 → 창 핸들과 제목은 실패하고 자식 프로세스는 찾는지 출력으로 본다. 창은 바로 닫는다.
+2. 두 문서를 고친다 → `git diff` 로 두 파일만 바뀌었는지, `wc -l` 로 200줄 이하인지 본다.
+3. `scripts/check.sh`, `scripts/check.sh templates` → 통과.
+4. 독립 검토 → 네 상황의 답과 지적.
+
+### 2026-12-28 13:25 DOCS 1. 문서 작성
+
+2026-12-28, Windows 11 에서 `npm run schema` 를 돌리는 터미널 창을 `conhost.exe` 로 띄워 견줬다. node 가 `npm` 을 부르는 창과 `cmd` 가 부르는 창 두 가지다.
+
+| 찾는 법 | 결과(두 창 모두) |
+|---|---|
+| conhost 의 `MainWindowHandle` | 0 |
+| 띄울 때 정한 창 제목 | 0개. 제목이 `npm run schema` 로 바뀌었다 |
+| `EnumWindows` 에서 PID 가 conhost 인 창 | 0개 |
+| `EnumWindows` 에서 PID 가 자식 프로세스인 창 | 1개 |
+| 자식 프로세스의 `MainWindowHandle` | 0 이 아니다 |
+
+이슈의 문구는 `EnumWindows` 로 찾으라고 했지만, 자식 프로세스의 `MainWindowHandle` 이면 되므로 더 단순한 쪽으로 적었다. 적은 방법 그대로 다시 띄워 창이 맨 앞에 온 것을 봤다(`front=True`). 띄운 창은 모두 스스로 닫혔다. 다른 창에 가려져 올라오지 않는 경우는 만들어 보지 않았다.
+
+`CLAUDE.md` 와 `docs/windows-platform-spec.md` 에 한 줄씩 더했다. `CLAUDE.md` 와 `CLAUDE-snippet.md` 는 합쳐 165줄이다. `scripts/check.sh` 통과(Windows 라 첫 질문과 실행 권한은 확인하지 못함), `scripts/check.sh templates` 는 달라진 템플릿이 없어 돌린 것이 없다.

@@ -330,6 +330,7 @@ Git Bash 에서 `npm run build` 뒤 빈 폴더로 가서 `: | node <저장소>/d
 - 새로 복제한 폴더에서 `git ls-files --eol '*.sh' '*.bat'`: `.sh` 는 `w/lf`, `.bat` 은 `w/crlf`
 - `.bat` 을 자동으로 돌려 볼 때는 콘솔이 있어야 한다. Node 의 `spawn` 에 `detached: true` 를 주면 콘솔 없이 떠서 `chcp 65001` 이 듣지 않고, CRLF 인 파일도 깨져 보인다.
 - 에이전트(Claude Code)의 셸에서는 `.bat` 을 `.\start.bat` 이나 전체 경로로 부른다(Git Bash 에서는 `'.\start.bat'` 처럼 따옴표로 감싼다. 감싸지 않으면 `\` 가 사라진다). 그 셸에는 환경변수 `NoDefaultCurrentDirectoryInExePath` 가 있어, `cmd` 가 이름만 적은 `start.bat` 과 `call start.bat` 을 현재 폴더에 파일이 있어도 찾지 못한다(거기서 띄운 `.bat` 안의 `call` 도 같다). 앱의 문제가 아니며, 이 변수가 없는 사용자의 터미널에서는 이름만 적어도 된다.
+- 터미널 창을 시연하며 맨 앞에 보이는지 확인할 때는 `conhost.exe <명령>` 으로 띄우고, 그 conhost 의 자식 프로세스(`ParentProcessId` 가 conhost 의 PID 인 것)의 `MainWindowHandle` 을 쓴다. 창의 주인은 자식이라 conhost 의 `MainWindowHandle` 은 0 이고, `npm` 이 창 제목을 바꾸므로 제목으로도 찾지 못한다. `ShowWindow(핸들, 3)` 으로 화면 가득 키우고 `SetForegroundWindow` 로 올린 뒤, `GetForegroundWindow` 가 그 핸들인지 본다. 올라오지 않으면 `CLAUDE.md` "소통"에서 브라우저가 가려졌을 때처럼 한다: 다른 창 위에 고정하지 않고 어디를 누르면 보이는지 알린다.
 
 ---
 

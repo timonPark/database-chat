@@ -124,3 +124,13 @@
 | 서브에이전트 | 이 기록의 앞 항목 | "목록과 ERD 파일도 지운 뒤 쓰지만 결과는 같다"는 사실이 아니다 | 적합, 반영 | 이제 목록과 ERD 파일은 지우지 않고 전처럼 덮어쓴다 |
 
 다시 돌린 것(2026-12-28, 건너뜀 0): `windows-keep-details` 59, `windows-dropped-collections` 21, `windows-env-block` 89, `windows-gemini-model` 13, `windows-mssql-host` 9, `windows-history` 30, `find-cli` 62, `compose-template` 10건 통과. `scripts/check.sh` 와 `scripts/check.sh templates`(Windows 템플릿 10개) 통과. 진짜 CLI 로 성공하는 전체 업데이트는 이 반영 뒤에 다시 돌리지 않았다.
+
+### 2026-12-28 12:06 after 1. 테스트·검사와 검토
+
+뒤에 바뀐 것의 확인 2: 새 서브에이전트(Claude Opus 5.6), 커밋 c2d1510. 앞의 지적 3건은 말한 경로에서 고쳐졌고, 더한 테스트 4개는 고치기 전 코드에서 모두 실패한다고 했다. 새 지적 1건.
+
+| 지적한 도구 | 곳 | 내용 | 판정 | 확인한 것 / 부적합 이유 |
+|---|---|---|---|---|
+| 서브에이전트 | `run-claude.ts`, `run-codex.ts` 의 `removeSkipped` | 앞 배치에서 `Log` 가 잠겨 저장되지 않고, 잠금이 풀린 뒤 뒤 배치의 답에 `log` 가 빠지면 옛 `Log.md` 를 지운다 | 적합, 반영하지 않음 | 두 번째 확인에서 나온 것이라 고치지 않고 PR 확인에서 알린다. 대소문자만 다른 이름, 잠금, 배치 사이의 잠금 해제, 답 누락이 모두 겹쳐야 한다 |
+
+`run-cases.mjs` 는 첫 커밋의 코드로 돌린 것이 마지막이다. 그 뒤로 서버가 쓰는 코드는 바뀌지 않았다.

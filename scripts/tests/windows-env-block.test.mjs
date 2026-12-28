@@ -6,7 +6,7 @@ import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { after, before, describe, test } from 'node:test';
-import { COMBOS, DATABASES, PROVIDERS, assertBlocked, callsOf, createProject, envFileOf, envFor, setUp, startServer, tearDown } from './windows-app.mjs';
+import { COMBOS, DATABASES, PROVIDERS, assertBlocked, callsOf, chat, createProject, envFileOf, runScript, setUp, tearDown } from './windows-app.mjs';
 
 const SKIP = process.platform !== 'win32' && 'Windows 의 CLI 실행 방법으로 시험한다';
 const entityOf = (database) => (database === 'mongodb' ? 'collections' : 'tables');
@@ -15,26 +15,6 @@ const mappingOf = (database) => (database === 'mongodb' ? 'collection-mapping.md
 function assertOutdated(provider, output, project) {
   assert.ok(output.includes(PROVIDERS[provider].update), output);
   assert.equal(callsOf(project).length, 1); // 막지 않은 채로 다시 부르지 않는다
-}
-
-function runScript(combo, project, script, reply = {}) {
-  return new Promise((resolve) => {
-    const child = spawn(process.execPath, ['--import', 'tsx', `scripts/${script}`], { cwd: project, env: envFor(combo, project, reply), windowsHide: true });
-    let output = '';
-    for (const stream of [child.stdout, child.stderr]) stream.on('data', (chunk) => { output += chunk; });
-    child.on('close', (code) => resolve({ code, output }));
-    child.stdin.end('\n\n');
-  });
-}
-
-async function chat(combo, project, { message = '사용자 보여줘', ...reply } = {}) {
-  const server = await startServer(combo, project, reply);
-  try {
-    const response = await fetch(`${server.url}/chat`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ message }) });
-    return await response.text();
-  } finally {
-    await server.stop();
-  }
 }
 
 describe('.env 를 막는 인자', { skip: SKIP }, () => {

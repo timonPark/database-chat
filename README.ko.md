@@ -285,11 +285,11 @@ my-app/
 | `CLAUDE_CLI_PATH` | Claude CLI 경로 — 자동으로 찾지 못할 때 지정 (Windows 의 Claude 전용) | — |
 | `CODEX_MODEL` | 사용할 Codex 모델 (Codex 전용) | `gpt-5.6-luna` |
 | `CODEX_CLI_PATH` | Codex CLI 바이너리 경로 — `PATH`에 없을 때 지정 (Codex 전용) | — |
-| `GEMINI_MODEL` | 사용할 Gemini 모델 (Gemini 전용) | `gemini-3.8-flash-medium` |
+| `GEMINI_MODEL` | 사용할 Gemini 모델 (Gemini 전용) | Windows `gemini-4-hydrogen-low`, macOS `gemini-3.8-flash-medium` |
 | `GEMINI_PRINT_TIMEOUT` | `agy --print-timeout` 값 (Gemini 전용) | `5m` |
 | `AGY_CLI_PATH` | Antigravity CLI(`agy`) 바이너리 경로 — `PATH`에 없을 때 지정 (Gemini 전용) | — |
 
-> `npm run schema` 는 실행 시점에 지원 모델을 실시간 조회합니다 — Claude 는 `docs.anthropic.com` (현재 지원 섹션), Gemini 는 `agy models`, Codex 는 `~/.codex/models_cache.json` 사용. 위 `*_MODEL` 은 채팅 서버가 쓰는 모델입니다.
+> `npm run schema` 는 실행 시점에 지원 모델을 실시간 조회합니다 — Claude 는 `docs.anthropic.com` (현재 지원 섹션), Gemini 는 `agy models`, Codex 는 `~/.codex/models_cache.json` 사용. 위 `*_MODEL` 은 채팅 서버가 쓰는 모델입니다. Windows 의 Gemini 는 `npm run schema` 의 기본 선택도 `GEMINI_MODEL` 입니다.
 
 ### DB별 차이
 

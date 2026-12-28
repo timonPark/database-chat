@@ -36,7 +36,7 @@ const PROVIDERS: Record<string, { label: string; cli: string; install: string; l
     install: 'irm https://antigravity.google/cli/install.ps1 | iex',
     login: 'agy login',
     settings: [
-      ['GEMINI_MODEL', 'Gemini 모델 (`agy models` 로 목록 확인)', 'gemini-3.8-flash-medium'],
+      ['GEMINI_MODEL', 'Gemini 모델 (`agy models` 로 목록 확인)', 'gemini-4-hydrogen-low'],
       ['GEMINI_PRINT_TIMEOUT', 'agy 응답 제한 시간', '5m'],
       ['AGY_CLI_PATH', 'agy CLI 경로. 자동으로 찾지 못할 때만, 따옴표 없이', '(선택)'],
     ],

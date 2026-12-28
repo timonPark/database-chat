@@ -7,7 +7,7 @@
 | 이슈 카테고리 | DOCS |
 | 시작 시간 | 2026-12-28 11:03 |
 | 완료 시간 | |
-| PR | |
+| PR | https://github.com/timonPark/database-chat/pull/397 |
 
 ## 중단
 
@@ -105,3 +105,7 @@ origin/main(f626328)에서 `issue/395-bat-from-agent-shell` 과 worktree 를 만
 | 지적한 도구 | 곳 | 내용 | 판정 | 확인한 것 / 부적합 이유 |
 |---|---|---|---|---|
 | Claude Code | 이 기록의 바로 앞 after 1 항목 | 같은 일은 #309 에서도 확인된다 | 적합. 두 번째 확인이라 더 고치지 않고 PR 확인에서 알림 | `mistakes.md` 39번에 있다. 이슈 본문이 든 #309, #245, #378 은 모두 기록과 맞고, 고친 문서에는 영향이 없다 |
+
+### 2026-12-28 11:09 after 2. 커밋 · 푸시 · PR
+
+커밋을 푸시하고 PR 을 만들었다: https://github.com/timonPark/database-chat/pull/397 . 위험도 기준에 해당하는 것이 없어 `risk` 라벨은 붙이지 않았다.

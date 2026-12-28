@@ -7,7 +7,7 @@
 | 이슈 카테고리 | FIX |
 | 시작 시간 | 2026-12-28 09:22 |
 | 완료 시간 | |
-| PR | |
+| PR | https://github.com/timonPark/database-chat/pull/387 |
 
 ## 중단
 
@@ -117,3 +117,7 @@ Google 가격표의 값은 둘이 같다($1.50 / $7.50). Hydrogen 의 MongoDB 5�
 
 뒤에 바뀐 것은 문서 두 줄과 기록뿐이라 직접 다시 읽었다. 테스트와 검사는 다시 돌리지 않았다.
 내놓는 것: 새 기본 모델 이름 `gemini-4-hydrogen-low`.
+
+### 2026-12-28 10:02 after 2. 커밋 · 푸시 · PR
+
+https://github.com/timonPark/database-chat/pull/387 (`risk:low`: 파급 범위 하나)

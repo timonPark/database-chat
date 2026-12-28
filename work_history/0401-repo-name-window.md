@@ -81,3 +81,16 @@
 이슈의 문구는 `EnumWindows` 로 찾으라고 했지만, 자식 프로세스의 `MainWindowHandle` 이면 되므로 더 단순한 쪽으로 적었다. 적은 방법 그대로 다시 띄워 창이 맨 앞에 온 것을 봤다(`front=True`). 띄운 창은 모두 스스로 닫혔다. 다른 창에 가려져 올라오지 않는 경우는 만들어 보지 않았다.
 
 `CLAUDE.md` 와 `docs/windows-platform-spec.md` 에 한 줄씩 더했다. `CLAUDE.md` 와 `CLAUDE-snippet.md` 는 합쳐 165줄이다. `scripts/check.sh` 통과(Windows 라 첫 질문과 실행 권한은 확인하지 못함), `scripts/check.sh templates` 는 달라진 템플릿이 없어 돌린 것이 없다.
+
+### 2026-12-28 13:27 after 1. 테스트·검사와 검토
+
+검토: 새 서브에이전트(Claude Opus 5.6, claude-opus-5-6), 커밋 ec475fd0c9ce53d51f938d769433b54738397e3a, 약 1분 38초. 네 상황의 답은 이슈의 "확인 방법"과 같았고, 3번에서 `<명령>` 에 `npm` 을 바로 넣어도 되는지 짐작해야 했다. 지적 4건: 중간 1, 낮음 3.
+
+| 지적한 도구 | 곳 | 내용 | 판정 | 확인한 것 / 부적합 이유 |
+|---|---|---|---|---|
+| 서브에이전트 | `docs/windows-platform-spec.md:333` | `conhost.exe npm run schema` 로 읽히는데 그러면 시작되지 않는다 | 적합, 반영 | `conhost.exe --headless npm --version` 은 종료 코드 0x80070002, `cmd /c` 를 거치면 0 이다. `conhost.exe cmd /c npm run schema` 로 적고 이유를 더했다 |
+| 서브에이전트 | `CLAUDE.md:76` | `--json url` 의 출력은 JSON 이라 그대로 옮길 수 없다 | 적합, 반영 | `{"url":"..."}` 가 나온다. `--jq .url` 을 붙이면 주소만 나온다 |
+| 서브에이전트 | `docs/windows-platform-spec.md:333` | 항상 위로 고정된 창이 덮으면 `GetForegroundWindow` 가 맞아도 보이지 않을 수 있다 | 사실로 보임, 반영하지 않음 | 만들어 보지 않았고 겪은 일도 없다. PR 확인에서 알린다 |
+| 서브에이전트 | 이 기록의 before 1~9 | 시각이 모두 13:23 이다 | 적합, 반영하지 않음 | 1~5 는 기록이 5단계에서 생겨 함께 적히지만 6~9 는 몰아 적은 것이다. 지난 시각은 고치지 않고 회고에서 다룬다 |
+
+다시 돌린 것(2026-12-28): 고친 문구 그대로 `conhost.exe cmd /c npm run schema` 를 띄워 자식의 `MainWindowHandle` 로 창을 찾았고 맨 앞에 왔다(`front=True`). 창은 스스로 닫혔다. `scripts/check.sh` 통과(Windows 라 첫 질문과 실행 권한은 확인하지 못함), `scripts/check.sh templates` 는 달라진 템플릿이 없다. 합쳐 165줄이다.

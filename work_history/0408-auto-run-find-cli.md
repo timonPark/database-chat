@@ -7,7 +7,7 @@
 | 이슈 카테고리 | FIX |
 | 시작 시간 | 2027-01-01 18:41 |
 | 완료 시간 | |
-| PR | |
+| PR | https://github.com/timonPark/database-chat/pull/411 |
 
 ## 중단
 
@@ -127,3 +127,7 @@ FIX. 이슈에 붙은 라벨과 같다.
 
 뒤에 바뀐 것의 확인: Claude Code 서브에이전트(새 컨텍스트), Claude Opus 5.6(`claude-opus-5-6`). `e1d90cd` 뒤의 `aee6de7` 을 봤다. 지적 없음. 걸린 시간은 알림에 나오지 않았다.
 바로잡음: 앞 항목의 검토는 7분 47초 걸렸다(알림의 467093ms). 바뀐 문서는 README 둘, WINDOWS_SETUP 둘, `docs/windows-platform-spec.md` 로 다섯이다.
+
+### 2027-01-01 19:02 after 2. 커밋 · 푸시 · PR
+
+PR: https://github.com/timonPark/database-chat/pull/411 (`risk:low`. 근거: 파급 범위 하나, Claude · Codex 조합 10개의 Windows 자동 실행).

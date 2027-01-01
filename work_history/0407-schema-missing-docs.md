@@ -154,3 +154,9 @@ PR: https://github.com/timonPark/database-chat/pull/412 (`risk:low`: 파급 범�
 
 시연: claude-mssql 의 `npm run schema` 를 터미널 창에 띄웠다. 진짜 Claude 의 첫 답은 끝 표시를 모두, 둘째 묶음의 두 답은 마지막 문서의 것만 망가뜨렸다. 10개를 다시 부탁해 만들었고 `dbo.ErrorLog` 는 마지막에 이름과 방법이 나왔다. 안내대로 3번에 넣어 만들어지는 것은 창 없이 확인했다. 끝났을 때 창이 다른 앱에 가려져 한 번 올렸지만 올라오지 않아 그대로 두었다. 그래서 codex-mssql 은 아직 띄우지 않았다.
 단계가 끝나지 않음.
+
+### 2027-01-01 19:27 after 1. 테스트·검사와 검토
+
+PR 을 만든 직후 `CONFLICTING` 이었다. 먼저 머지된 #408(PR #411)이 README 둘의 "알려진 제약"에서 이 이슈가 고친 줄의 바로 위 줄을 지웠다. `origin/main`(41f800e)을 합쳐(43b57d860d01c4901a3668b02e9eee096cbb337c) #408 이 지운 줄은 지운 대로, 이 이슈가 고친 줄은 고친 대로 두었다.
+- 합친 코드에서 다시 돌린 것: `windows-keep-details` 130건 통과, 건너뜀 0. `scripts/check.sh`, `scripts/check.sh templates`(Windows 템플릿 10개) 통과.
+- 해결한 부분의 확인: 새 서브에이전트(Claude Opus 5.6), 지적 없음. 그 뒤 들어온 #409 는 이 브랜치가 고친 파일과 겹치지 않는다고 했다.

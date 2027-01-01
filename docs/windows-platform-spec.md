@@ -93,11 +93,13 @@ CLI 를 띄우는 곳은 모두 `scripts/find-cli.ts` 의 `findCli('<이름>')` 
 
 `.env` 의 경로는 따옴표 없이 적는다. dotenv 는 큰따옴표 안의 `\n` 과 `\r` 을 줄바꿈으로 바꿔 `"C:\...\npm\codex.cmd"` 같은 경로를 망가뜨린다.
 
+프로젝트를 만들 때의 자동 실행도 만들어진 앱의 `find-cli.ts` 를 불러 CLI 를 확인한다(`src/windows-cli-check.ts`). 찾는 코드를 `src/` 에 따로 두지 않는다.
+
 ### 레퍼런스 구현
 `templates/shared/windows/common/scripts/find-cli.ts`
 
 ### 검증 방법
-`node --import tsx --test scripts/tests/find-cli.test.mjs`
+`node --import tsx --test scripts/tests/find-cli.test.mjs`, 자동 실행은 `node --test scripts/tests/windows-auto-run-cli.test.mjs`
 
 ---
 
@@ -259,7 +261,7 @@ grep -n "spawn" seeds/<db>/*.ts
 
 ### 규칙
 - 파일 복사·삭제·권한 변경은 셸 명령 대신 Node API (`fs.copyFileSync` · `fs.rmSync` · `fs.chmodSync`) 를 쓴다. OS 분기 불필요.
-- 패키지 매니저 · CLI 실행은 `run(cmd, args, opts)` 헬퍼를 쓴다. Mac/Linux 는 `spawnSync(cmd, args)`, Windows 는 고정 인자만 이어붙인 문자열을 `shell: true` 로 실행 (DEP0190 회피). **개행·사용자 입력이 들어가는 인자(긴 프롬프트 등) 에는 쓰지 말 것** — 그런 경우는 stdin 으로 전달.
+- 패키지 매니저 · docker 실행은 `run(cmd, args, opts)` 헬퍼를 쓴다. Mac/Linux 는 `spawnSync(cmd, args)`, Windows 는 고정 인자만 이어붙인 문자열을 `shell: true` 로 실행 (DEP0190 회피). **개행·사용자 입력이 들어가는 인자(긴 프롬프트 등) 에는 쓰지 말 것** — 그런 경우는 stdin 으로 전달.
 - 사용자에게 보여주는 안내 명령은 플랫폼에 맞춘다 (`ENV_COPY_CMD`: Windows `copy .env.example .env` — cmd.exe · PowerShell 양쪽 동작).
 - 스캐폴더 안의 플랫폼 분기는 허용된다 (템플릿 선택과 같은 레벨). 금지 대상은 **템플릿 파일 내부** 분기다.
 

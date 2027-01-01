@@ -80,3 +80,14 @@ DOCS. 붙은 라벨과 같다.
 
 `scripts/check.sh` 통과(Windows 라서 첫 질문과 실행 권한은 확인하지 못함), `scripts/check.sh templates` 통과(달라진 템플릿이 없음). 건너뛴 시험은 없다. 이 커밋을 검토에 맡긴다.
 단계가 끝나지 않음.
+
+### 2027-01-01 19:30 after 1. 리뷰 검증과 반영
+
+검토: Claude Code 서브에이전트(새 컨텍스트), Claude Opus 5.6(`claude-opus-5-6`), 1분 8초. 커밋 `6ca092e`. 문서만 읽고 이슈의 두 상황에 바르게 답했다. 지적 2건, 모두 낮음.
+
+| 지적한 도구 | 곳 | 내용 | 판정 | 확인한 것 / 부적합 이유 |
+|---|---|---|---|---|
+| 서브에이전트 | `docs/windows-platform-spec.md` 시연 항목 | 크기를 읽은 뒤에 불러도, 잘리는 것은 .NET 의 `Screen` 으로 먼저 읽었을 때뿐이다 | 적합, 고침 | 직접 재니 `Screen` 으로 먼저 읽으면 부른 뒤에도 1280, `GetSystemMetrics` 로 먼저 읽으면 둘 다 1920 이었다. 그 까닭을 문장에 넣었다 |
+| 서브에이전트 | 이 기록의 DOCS 1 | 무엇으로 크기를 읽고 찍었는지가 없다 | 적합, 여기서 적음 | 크기는 `System.Windows.Forms.Screen` 의 `PrimaryScreen.Bounds`, 찍기는 `System.Drawing.Graphics` 의 `CopyFromScreen` 으로 했다 |
+
+반영한 뒤 `scripts/check.sh`, `scripts/check.sh templates` 통과.

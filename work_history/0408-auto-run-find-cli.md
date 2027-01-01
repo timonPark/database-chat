@@ -107,3 +107,18 @@ FIX. 이슈에 붙은 라벨과 같다.
 - claude, MySQL 을 Docker 로 새로 만들고 샘플 데이터를 넣는 방식: `설정이 완료됐습니다!` 까지 감(152초). 테이블 16개를 추출했고 `index.md`, `table-mapping.md`, ERD 가 만들어졌다. 상세 문서는 6/16 이다. 첫 묶음의 10개가 모두 `⚠ … 가 생성되지 않았습니다` 였고 둘째 묶음 6개는 만들어졌다. #407 의 증상과 같다. 그 묶음의 답은 저장하지 않아 원인은 확인하지 못했다.
 
 확인하지 못함: Mac 에서의 실행, codex 의 Docker 방식, pnpm 과 yarn.
+
+### 2027-01-01 18:58 after 1. 테스트·검사와 검토
+
+`scripts/check.sh`, `scripts/check.sh templates` 통과. 시험 결과는 FIX 3 항목과 같다. 지우거나 이름을 바꾼 기존 파일과 함수는 없다. 내놓는 것(CLI 확인, 시험, 문서 넷)이 모두 있다. 커밋 `e1d90cd` 를 검토에 맡겼다.
+
+검토: Claude Code 서브에이전트(새 컨텍스트), Claude Opus 5.6(`claude-opus-5-6`). 걸린 시간은 재지 않았다. 지적 3건, 모두 낮음. 검토가 시험과 검사를 다시 돌려 기록의 숫자와 같다고 확인했다. 진짜 CLI 로 돌린 세 번은 다시 확인하지 않았다.
+
+| 지적한 도구 | 곳 | 내용 | 판정 | 확인한 것 / 부적합 이유 |
+|---|---|---|---|---|
+| 서브에이전트 | `src/windows-cli-check.ts` `lookUpCli` | yarn 4 는 `node_modules` 를 만들지 않아(PnP) `tsx` 를 찾지 못하고 CLI 확인에서 멈춘다. 고치기 전에는 기존 DB 방식이 `.env` 생성까지 갔다 | 적합, 반영하지 않음. PR 확인에서 알린다 | 검토가 yarn 4.19.0 으로 재현했고 직접 다시 돌리지는 않았다. 그 앱은 `yarn run schema` 도 `npx --no-install tsx` 에서 실패해 이 확인만 고쳐도 쓸 수 없다. pnpm 10 과 yarn 1.22.22 는 검토가 돌려 통과했다 |
+| 서브에이전트 | 없을 때의 안내 문구 | `.env` 에 적으라고 하지만 이때는 `.env` 가 아직 없다 | 부적합 | 이슈가 앱과 같은 안내를 정했다. 바로 아래 나오는 Next steps 가 `.env` 를 만들고, 거기 적은 경로는 직접 실행할 때 쓰인다. WINDOWS_SETUP 4번에도 적혀 있다 |
+| 서브에이전트 | `src/windows-cli-check.ts` 의 `findAppCli`, `appDir` | 용어집이 피하라는 App 을 이름에 썼다. 다른 코드는 `targetDir` 로 부른다 | 적합, 고침 | `lookUpCli`, `targetDir` 로 바꿨다 |
+
+반영한 뒤 다시 돌린 것: `scripts/check.sh`, `scripts/check.sh templates` 통과, `windows-auto-run-cli` 12 통과, 건너뜀 0.
+앞 항목 FIX 3 의 "확인하지 못함: pnpm 과 yarn"은 위의 결과로 바로잡는다.

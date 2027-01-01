@@ -15,20 +15,20 @@ const notFoundMessage = scriptErrorMessage(name, Object.assign(new Error(), { co
 console.log(JSON.stringify({ ...findCli(name), notFoundMessage }));
 `;
 
-function findAppCli(appDir: string, name: string): FoundCli {
+function lookUpCli(targetDir: string, name: string): FoundCli {
   const { status, stdout } = spawnSync(
     process.execPath,
     ['--import', 'tsx', '--input-type=module', '--eval', LOOKUP, name],
-    { cwd: appDir, encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'] },
+    { cwd: targetDir, encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'] },
   );
   if (status !== 0) throw new Error('앱의 scripts/find-cli.ts 를 실행하지 못했습니다.');
   return JSON.parse(stdout) as FoundCli;
 }
 
 /** CLI 를 찾아 버전을 출력한다. 없거나 실행되지 않으면 알릴 문구를 담아 던진다. */
-export function checkWindowsCli(appDir: string, name: string): void {
-  const { cmd, prefixArgs, notFoundMessage } = findAppCli(appDir, name);
-  const { error, status } = spawnSync(cmd, [...prefixArgs, '--version'], { cwd: appDir, stdio: ['ignore', 'inherit', 'inherit'] });
+export function checkWindowsCli(targetDir: string, name: string): void {
+  const { cmd, prefixArgs, notFoundMessage } = lookUpCli(targetDir, name);
+  const { error, status } = spawnSync(cmd, [...prefixArgs, '--version'], { cwd: targetDir, stdio: ['ignore', 'inherit', 'inherit'] });
   if (error) throw (error as NodeJS.ErrnoException).code === 'ENOENT' ? new Error(notFoundMessage) : error;
   if (status !== 0) throw new Error(`${[cmd, ...prefixArgs].join(' ')} --version 이 실패했습니다 (종료 코드 ${status}).`);
 }

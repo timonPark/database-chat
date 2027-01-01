@@ -12,7 +12,7 @@ If this is your first time, start with ["Getting started on Windows" in the READ
 | Node.js | 22.13 or later. Chat history is stored with the SQLite built into Node |
 | Terminal | PowerShell or Command Prompt (cmd) |
 | LLM CLI | One of Claude, Codex, or Antigravity (`agy`) |
-| Docker Desktop | Only if you run the DB in Docker. Checked as far as starting the DB, loading sample data and extracting the tables |
+| Docker Desktop | Only if you run the DB in Docker. All 15 combinations were checked from starting the DB to loading sample data, building the schema and asking questions |
 
 The generated project does not need WSL. For Docker Desktop's own requirements, see the [official page](https://docs.docker.com/desktop/setup/install/windows-install/).
 
@@ -110,6 +110,7 @@ Run `npm.cmd` instead ([section 2](#2-powershell-execution-policy)).
 1. Open a new PowerShell window and check that `claude --version` works (same for `codex` and `agy`).
 2. Run `where.exe claude` to see where it is installed.
 3. If it is still not found, set the path in `.env` ([section 3](#3-installing-and-logging-in-to-an-llm-cli)) and restart the server.
+4. If the automatic setup stopped with "CLI를 찾을 수 없습니다" (CLI not found) while creating the project, `.env` does not help. [Run the steps yourself](./README.md#getting-started-on-windows) in the created folder.
 
 ### The LLM reports a login error
 Make sure you logged in with the Windows account that runs the server, then run the login command in section 3 again.

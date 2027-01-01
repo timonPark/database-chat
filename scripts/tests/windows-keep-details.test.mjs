@@ -251,6 +251,8 @@ describe('Windows Claude · Codex 앱의 있던 상세 파일', { skip: SKIP, co
       'cut-off': `${answerFor(database, ['users'])}\n<<<FILE tables/orders.md>>>\n# 새 or`,
       'no-end': both.replace('<<<END_FILE>>>\n', ''),
       'odd-start': both.replace('<<<END_FILE>>>\n<<<FILE ', `${BAD_END}\n>>>FILE `),
+      'space-end': both.replace('<<<END_FILE>>>\n<<<FILE ', '<<<END FILE>>>\n<FILE '),
+      'slash-end': both.replace('<<<END_FILE>>>\n<<<FILE ', '<<</FILE>>>\n### FILE '),
     };
     for (const [reason, answer] of Object.entries(broken)) {
       test(`${combo}: 끊기거나 다음 파일이 섞인 답(${reason})은 저장하지 않는다`, async () => {
@@ -261,6 +263,23 @@ describe('Windows Claude · Codex 앱의 있던 상세 파일', { skip: SKIP, co
         assert.match(output, /생성되지 않은 테이블 \d개: /);
       });
     }
+
+    test(`${combo}: 본문에 FILE 로 시작하는 이름이 있는 온전한 답은 다시 부탁하지 않고 저장한다`, async () => {
+      const project = await createApp(app, 'file-names', ['users']);
+      const body = '# 새 users\n- USER_ID >> FILE_MASTER.USER_ID\n- USER_ID >> FILE.USER_ID';
+      const { code, output } = await generateSchema(app, project, { answers: [`<<<FILE tables/users.md>>>\n${body}\n<<<END_FILE>>>`] });
+      assert.equal(code, 0, output);
+      assert.deepEqual(detailsOf(app, project), { users: `${body}\n` }, output);
+      assert.equal(callsOf(project).length, 2);
+    });
+
+    test(`${combo}: 뒤 묶음에서 CLI 가 실패해도 앞 묶음에서 빠진 이름을 마지막에 알린다`, async () => {
+      const names = numbered(11);
+      const project = await createApp(app, 'batch-failed', names);
+      const { code, output } = await generateSchema(app, project, { error: NOT_LOGGED_IN, okCalls: 2, answers: [answerFor(database, names.slice(1, 10)), ''] });
+      assert.equal(code, 1, output);
+      assert.match(output, /배치 2 오류[^]*생성되지 않은 테이블 1개: t01\r?\n.*\s*$/);
+    });
 
     test(`${combo}: 다시 부탁하다 CLI 가 실패하면 바로 실패로 끝난다`, async () => {
       const project = await createApp(app, 'retry-failed', ['users', 'orders']);

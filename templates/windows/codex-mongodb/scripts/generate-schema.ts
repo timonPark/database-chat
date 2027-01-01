@@ -239,6 +239,7 @@ async function main(): Promise<void> {
       await runBatch(model, dbName, batch, progress);
     } catch (err) {
       console.log(`\n배치 ${i + 1} 오류: ${(err as Error).message}`);
+      reportMissing(progress.missing);
       process.exit(1);
     }
   }

@@ -299,6 +299,7 @@ async function main(): Promise<void> {
     } catch (err) {
       console.log(`\n배치 ${i + 1} 오류:`);
       console.log((err as Error).message);
+      reportMissing(progress.missing);
       process.exit(1);
     }
   }

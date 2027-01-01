@@ -31,7 +31,7 @@ docs/test-cases/
 | MSSQL | AdventureWorksLT2022 | Microsoft 공식 .bak 복원, 업무 테이블은 `SalesLT` 스키마 | [cases/mssql.md](cases/mssql.md) |
 | MongoDB | Atlas Sample Datasets (23 collections, 케이스는 `mflix_*`) | MongoDB Atlas `sampledata.archive` 를 한 DB 로 통합 복원 (컬렉션명 `<원본DB>_<컬렉션>`), `DB_DATABASE=sample_data` | [cases/mongodb.md](cases/mongodb.md) |
 
-`npm run seed` 는 `bash scripts/seed.sh` 를 실행합니다 (Docker 컨테이너 대상). Windows 에서는 Git Bash 와 Docker Desktop 이 필요합니다.
+`npm run seed` 는 Docker 컨테이너에 데이터를 넣습니다. Mac 에서 만든 앱은 `bash scripts/seed.sh`, Windows 에서 만든 앱은 `tsx scripts/seed.ts` 를 실행합니다. Windows 에서는 Docker Desktop 만 있으면 됩니다.
 
 ## 2. 판정 기준
 

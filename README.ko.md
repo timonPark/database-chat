@@ -174,8 +174,7 @@ npm.cmd start             # http://localhost:3111 (끝낼 때는 Ctrl+C)
 **알려진 제약**
 
 - PowerShell 의 기본 실행 정책은 `npm`, `npx` 를 막습니다. 위처럼 `npm.cmd` 로 실행하면 정책을 바꾸지 않아도 됩니다.
-- 샘플 데이터(`npm run seed`)는 아직 동작하지 않습니다([#70](https://github.com/timonPark/database-chat/issues/70)).
-- Docker 로 새 DB 를 만드는 방식은 Windows 에서 확인하지 않았습니다. 샘플 데이터가 없으므로 만든 DB 는 비어 있습니다.
+- Docker 로 새 DB 를 만드는 방식은 DB 5종에서 DB 기동과 샘플 데이터(`npm.cmd run seed`), 테이블 추출까지만 확인했습니다. 모든 조합의 전체 확인은 [#75](https://github.com/timonPark/database-chat/issues/75) 에서 합니다.
 
 문제가 생기면 [Windows 환경설정 가이드](./WINDOWS_SETUP.ko.md)를 보세요.
 
@@ -187,7 +186,7 @@ npm.cmd start             # http://localhost:3111 (끝낼 때는 Ctrl+C)
 
 ### Docker 새 DB 모드 (검증 완료)
 
-> Windows 에서는 이 방식을 확인하지 않았습니다.
+> 아래 표는 Mac 의 결과입니다. Windows 에서는 DB 기동과 샘플 데이터, 테이블 추출까지만 확인했습니다.
 
 > **용도**: 맛보기 · 데모. 샘플 데이터가 한 번에 세팅되어, 별도 DB 준비 없이 앱이 어떻게 동작하는지 end-to-end 로 체험해 볼 수 있습니다. 프로덕션 용도는 아닙니다.
 
@@ -213,7 +212,7 @@ npm.cmd start             # http://localhost:3111 (끝낼 때는 Ctrl+C)
 
 ### 샘플 데이터 (`npm run seed`)
 
-> Windows 에서는 `npm run seed` 가 아직 동작하지 않습니다 ([Windows 플랫폼 스펙](./docs/windows-platform-spec.md) 10절).
+> Windows 에서는 Node 와 Docker 만 있으면 됩니다. PowerShell 에서는 `npm.cmd run seed` 로 실행합니다.
 
 프로젝트 생성 시 "샘플 데이터 마이그레이션" 옵션을 선택하면 DB별로 실전 예제 데이터를 자동 적재합니다.
 
@@ -325,7 +324,7 @@ SQL DB 의 `npm run erd` 는 LLM 을 부르지 않습니다.
 ### 한계
 
 - **macOS, Linux 의 Claude 에서 `npm run schema` 와 MongoDB 의 `npm run erd`**: Claude 가 셸로 파일을 저장하므로 셸이 켜져 있습니다. `cat .env` 같은 명령은 거부되지만, `grep -r` 처럼 `.env` 를 이름으로 적지 않는 명령이나 `node` 같은 프로그램으로는 읽힙니다. `node` 로는 고칠 수도 있습니다. 비밀번호가 있는 다른 파일(예: `docker/docker-compose.yml`, PostgreSQL 이 아닌 DB 에서 샘플 데이터를 골랐을 때의 `scripts/seed.sh`, MySQL 의 `.credentials`)은 거부 규칙에 없습니다. 스크립트가 그렇게 시키지는 않지만 막는 장치는 없습니다.
-- **Claude 채팅의 `@파일`**: 질문에 `@docker/docker-compose.yml` 처럼 적으면 Claude Code 가 그 파일의 내용을 붙여 LLM 에 보냅니다. `@.env` 는 거부 규칙이 막지만, 비밀번호가 있는 위의 다른 파일은 막지 않습니다.
+- **Claude 채팅의 `@파일`**: 질문에 `@docker/docker-compose.yml` 처럼 적으면 Claude Code 가 그 파일의 내용을 붙여 LLM 에 보냅니다. `@.env` 는 거부 규칙이 막지만, 비밀번호가 있는 위의 다른 파일은 막지 않습니다(Windows 에서는 `scripts/seed.sh` 대신 `scripts/seed.ts`).
 - **macOS, Linux 의 Claude 사용자 설정**: `~/.claude/settings.json` 에서 `Bash` 를 허용해 두었으면 채팅에서도 LLM 이 `.env` 를 고치거나 다른 파일로 옮길 수 있습니다. 셸과 사용자 설정에 관한 두 가지는 2026-12-27 에 Windows 11, Claude Code 2.1.356 에서 macOS 와 같은 인자로 확인했습니다. macOS 와 Linux 에서는 실행해 보지 않았습니다.
 - **직접 실행한 CLI**: 위의 방법은 프로젝트가 LLM 을 부를 때의 것입니다. 프로젝트 폴더에서 `claude`, `codex`, `agy` 를 직접 실행하면 `.env` 를 읽을 수 있습니다. `claude` 에는 거부 규칙이 적용되지만 위와 같이 다 막지 못합니다.
 - **전에 만든 프로젝트**: Codex 와 Gemini 의 도구를 막는 것은 2026-12-26 에, Windows 의 Claude 는 2026-12-27 에 들어갔습니다. 그 전에 만든 프로젝트는 새로 만들어야 막힙니다.

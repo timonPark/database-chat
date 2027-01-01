@@ -9,6 +9,7 @@ Object.defineProperty(process, 'platform', { value: platform });
 export const intro = () => {};
 export const isCancel = () => false;
 export const select = async () => answers.shift();
+export const confirm = async () => answers.shift();
 export const spinner = () => ({ start() {}, stop(message) { if (message === 'Template files copied.') process.exit(0); } });
 `;
 

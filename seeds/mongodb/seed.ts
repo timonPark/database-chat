@@ -1,47 +1,24 @@
-import 'dotenv/config';
-import { MongoClient } from 'mongodb';
-import { readFileSync } from 'fs';
-import path from 'path';
+// MongoDB Atlas Sample Datasets 를 DB 하나로 모아 넣는다. 컬렉션 이름은 <원본 DB>_<컬렉션> (예: mflix_movies)
+import { docker, dockerOutput, download, printTables, runSeed, updateEnv, waitUntilReady } from './docker-seed.js';
 
-const DB_HOST     = process.env.DB_HOST     ?? 'localhost';
-const DB_PORT     = process.env.DB_PORT     ?? '27017';
-const DB_DATABASE = process.env.DB_DATABASE ?? 'mydb';
-const DB_USER     = process.env.DB_USER_NAME     ?? 'root';
-const DB_PASS     = process.env.DB_USER_PASSWORD ?? 'changeme';
+const CONTAINER = '{{PROJECT_NAME}}-mongodb';
+const DATABASE = 'sample_data';
+const ARCHIVE_URL = 'https://atlas-education.s3.amazonaws.com/sampledata.archive';
+const ARCHIVE_IN_CONTAINER = '/tmp/sampledata.archive';
+const LOGIN = ['--username', 'root', '--password', 'changeme', '--authenticationDatabase', 'admin'];
+const SOURCES = ['airbnb', 'analytics', 'geospatial', 'guides', 'mflix', 'restaurants', 'supplies', 'training', 'weatherdata'];
 
-const MONGO_URI = `mongodb://${DB_USER}:${DB_PASS}@${DB_HOST}:${DB_PORT}/${DB_DATABASE}?authSource=admin`;
+const mongosh = (script: string): string[] => ['mongosh', '--quiet', ...LOGIN, '--eval', script];
 
-interface SampleData {
-  users:    Record<string, unknown>[];
-  products: Record<string, unknown>[];
-  orders:   Record<string, unknown>[];
-}
+await runSeed('MongoDB Atlas Sample Datasets', CONTAINER, async () => {
+  await waitUntilReady(CONTAINER, mongosh('db.adminCommand({ ping: 1 })'));
+  docker('cp', await download(ARCHIVE_URL), `${CONTAINER}:${ARCHIVE_IN_CONTAINER}`);
 
-async function seed(): Promise<void> {
-  const client = new MongoClient(MONGO_URI);
-  await client.connect();
-  const db = client.db(DB_DATABASE);
+  console.log('🔄 mongorestore 실행 중... (시간이 걸릴 수 있습니다)');
+  const renames = SOURCES.flatMap((name) => ['--nsFrom', `sample_${name}.*`, '--nsTo', `${DATABASE}.${name}_*`]);
+  docker('exec', CONTAINER, 'mongorestore', ...LOGIN, `--archive=${ARCHIVE_IN_CONTAINER}`, '--drop', ...renames);
 
-  const dataPath = path.resolve(import.meta.dirname, '..', 'data', 'sample.json');
-  const { users, products, orders } = JSON.parse(readFileSync(dataPath, 'utf-8')) as SampleData;
-
-  const collections: Array<{ name: string; docs: Record<string, unknown>[] }> = [
-    { name: 'users',    docs: users    },
-    { name: 'products', docs: products },
-    { name: 'orders',   docs: orders   },
-  ];
-
-  for (const { name, docs } of collections) {
-    await db.collection(name).drop().catch(() => { /* 없으면 무시 */ });
-    await db.collection(name).insertMany(docs);
-    console.log(`✔  ${name}: ${docs.length}건 삽입 완료`);
-  }
-
-  console.log('\n샘플 데이터 마이그레이션 완료.');
-  await client.close();
-}
-
-seed().catch((err: unknown) => {
-  console.error('마이그레이션 실패:', err instanceof Error ? err.message : String(err));
-  process.exit(1);
+  updateEnv({ DB_DATABASE: DATABASE });
+  const list = `db.getSiblingDB('${DATABASE}').getCollectionNames().sort().forEach((name) => print(name))`;
+  printTables(dockerOutput(['exec', CONTAINER, ...mongosh(list)]));
 });

@@ -174,8 +174,7 @@ Instead of `npm.cmd run schema` and `npm.cmd start` you can double-click `schema
 **Known limitations**
 
 - PowerShell's default execution policy blocks `npm` and `npx`. Running `npm.cmd` as above works without changing the policy.
-- Sample data (`npm run seed`) does not work yet ([#70](https://github.com/timonPark/database-chat/issues/70)).
-- Creating a new DB with Docker has not been checked on Windows. Without sample data, the new DB is empty.
+- For creating a new DB with Docker, only starting the DB, loading sample data (`npm.cmd run seed`) and extracting the tables have been checked, for all 5 DBs. Checking every combination end to end is tracked in [#75](https://github.com/timonPark/database-chat/issues/75).
 
 If something goes wrong, see the [Windows Setup Guide](./WINDOWS_SETUP.md).
 
@@ -187,7 +186,7 @@ When creating a project you choose between **"Create a new DB with Docker"** and
 
 ### Docker-new-DB mode (verified)
 
-> This mode has not been checked on Windows.
+> The table below shows the results on Mac. On Windows, only starting the DB, loading sample data and extracting the tables have been checked.
 
 > **Purpose**: quick trial. Sample data is loaded in one shot so you can see how the app works end-to-end without preparing your own database. Not intended for production use.
 
@@ -213,7 +212,7 @@ When creating a project you choose between **"Create a new DB with Docker"** and
 
 ### Sample data (`npm run seed`)
 
-> `npm run seed` does not work on Windows yet (see section 10 of the [Windows platform spec](./docs/windows-platform-spec.md)).
+> On Windows you only need Node and Docker. In PowerShell, run it as `npm.cmd run seed`.
 
 If you enable "sample data migration" during project creation, realistic example data is loaded automatically per DB.
 
@@ -325,7 +324,7 @@ The generated project does not put the DB host, user, or password in the text it
 ### Limits
 
 - **`npm run schema`, and `npm run erd` for MongoDB, with Claude on macOS and Linux**: Claude saves the files through the shell, so the shell stays on. Commands such as `cat .env` are denied, but commands that do not name `.env`, such as `grep -r`, and programs such as `node` can still read it. `node` can also change it. The deny rules do not cover the other files that hold passwords (for example `docker/docker-compose.yml`, `scripts/seed.sh` if you chose sample data for a database other than PostgreSQL, and `.credentials` for MySQL). The scripts never ask for this, but nothing prevents it.
-- **`@file` in Claude chat**: if a question contains something like `@docker/docker-compose.yml`, Claude Code attaches the content of that file and sends it to the LLM. The deny rules block `@.env`, but not the other files above that hold passwords.
+- **`@file` in Claude chat**: if a question contains something like `@docker/docker-compose.yml`, Claude Code attaches the content of that file and sends it to the LLM. The deny rules block `@.env`, but not the other files above that hold passwords (on Windows, `scripts/seed.ts` instead of `scripts/seed.sh`).
 - **Claude user settings on macOS and Linux**: if you allow `Bash` in `~/.claude/settings.json`, the LLM can change `.env` or copy it to another file from chat too. The two points about the shell and user settings were confirmed on 2026-12-27 with Windows 11 and Claude Code 2.1.356, using the same arguments as macOS. They were not run on macOS or Linux.
 - **CLIs you run yourself**: the measures above are for when the project calls the LLM. If you run `claude`, `codex`, or `agy` yourself in the project folder, it can read `.env`. The deny rules apply to `claude`, but as described above they do not block everything.
 - **Projects created earlier**: blocking the Codex and Gemini tools was added on 2026-12-26, and the Claude tools on Windows on 2026-12-27. Projects created before that must be created again to be protected.

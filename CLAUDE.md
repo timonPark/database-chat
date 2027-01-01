@@ -29,7 +29,7 @@
 | 먼저 읽을 문서 | `README.ko.md`, `docs/test-cases/README.md`. Windows 이슈면 `docs/windows-platform-spec.md`, provider 나 DB 를 다루면 `1. llm_provider/`, `2. database/` 의 해당 폴더도 |
 | 용어집 | `GLOSSARY.md` (하네스의 `_피할 말_` 은 이 문서의 `_Avoid_`) |
 | 결정 기록 | `docs/adr/` |
-| 확인하지 못한 사실 | `docs/windows-platform-spec.md` 의 "10. 미해결" |
+| 확인하지 못한 사실 | `없음` |
 | worktree 준비 | `npm ci && find "<원래 폴더>/work_history" -maxdepth 1 -name '[0-9][0-9][0-9]-*.md' -exec cp {} work_history/ \;` |
 | 실행과 검사 | `scripts/check.sh && scripts/check.sh templates` |
 | 확인용 서버 | `scripts/dev-servers.sh start <llm>-<db>` / `scripts/dev-servers.sh stop`. Mac 템플릿만 띄운다. worktree 를 지우기 전에 `stop` 한다 |

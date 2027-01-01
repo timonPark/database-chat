@@ -84,7 +84,7 @@ Mac 템플릿에 적용했습니다 (#358). 서버와 `generate-schema.sh`, Mong
 - **셸이 꼭 필요하면** [권한 프로필](https://developers.openai.com/codex/permissions.md)(Beta)을 씁니다. `--sandbox`를 함께 주면 프로필이 무시됩니다.
   - `[permissions.<이름>.filesystem.":workspace_roots"]`의 `"**/.env" = "deny"`는 **작업 폴더 안의 `.env`만** 막습니다. `:workspace`나 `:read-only`를 이어받으면 작업 폴더 밖의 `.env`는 절대 경로로 읽힙니다.
   - 밖까지 막으려면 이어받지 않고 `":minimal" = "read"`와 작업 폴더만 허용합니다. `/private/tmp`는 `:minimal`에 들어 있어 읽힙니다.
-  - `.env.local`, `.credentials`처럼 이름이 다른 파일은 이 규칙에 걸리지 않으므로 따로 적습니다. Docker로 만든 앱은 `docker/docker-compose.yml`과 `scripts/seed.sh`에도 같은 비밀번호가 있고 `data/`에는 조회한 데이터가 있어 빠뜨리기 쉽습니다. 그래서 템플릿은 이 방법을 쓰지 않습니다.
+  - `.env.local`, `.credentials`처럼 이름이 다른 파일은 이 규칙에 걸리지 않으므로 따로 적습니다. Docker로 만든 앱은 `docker/docker-compose.yml`과 `scripts/seed.sh`(Windows 는 `scripts/seed.ts`)에도 같은 비밀번호가 있고 `data/`에는 조회한 데이터가 있어 빠뜨리기 쉽습니다. 그래서 템플릿은 이 방법을 쓰지 않습니다.
   - Windows 에서는 읽을 폴더를 좁힌 프로필로 실행되지 않는 PC 가 있습니다 ([이유](../../docs/windows-platform-spec.md#13-cli-의-기본-제한은-env-읽기를-막지-않는다)).
 - 작업 폴더의 `.env`를 스스로 읽지는 않습니다.
 

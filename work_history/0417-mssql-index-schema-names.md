@@ -7,12 +7,13 @@
 | 이슈 카테고리 | FIX |
 | 시작 시간 | 2027-01-01 19:52 |
 | 완료 시간 | |
-| PR | |
+| PR | https://github.com/timonPark/database-chat/pull/421 |
 
 ## 중단
 
 | 중단 시간 | 중단 사유 | 재개 시간 |
 |---|---|---|
+| 2027-01-01 20:03 | PR 확인 대기 | |
 
 ## 이력
 
@@ -56,3 +57,12 @@
 ### 2027-01-01 20:02 after 1. 뒤에 바뀐 것의 확인
 
 뒤에 바뀐 것의 확인: 새 서브에이전트(Claude Opus 5.6), 커밋 77fff66639f1a15b9aaa1d3f5e791e707cf07df3, 약 32초. 지적 없음.
+
+### 2027-01-01 20:03 after 2. 커밋 · 푸시 · PR
+
+PR: https://github.com/timonPark/database-chat/pull/421 (`risk:low`: 파급 범위만 해당)
+
+### 2027-01-01 20:03 after 3. PR 확인
+
+시연: claude-mssql, codex-mssql, gemini-mssql 의 `npm run schema` 를 터미널 창에 하나씩 띄웠다. DB 는 진짜이고 AI 의 답은 진짜 Claude 가 쓴 목록에서 스키마를 뺀 것이다. 셋 다 두 파일에서 12개를 바로잡았다는 줄과 `SalesLT.` 이 붙은 목록이 나왔고, 창이 맨 앞에 있는 것을 사진으로 확인한 뒤 닫았다. 시험용 컨테이너와 볼륨을 지웠다.
+단계가 끝나지 않음.

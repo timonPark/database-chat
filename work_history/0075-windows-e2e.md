@@ -167,3 +167,14 @@ RESEARCH. 붙어 있던 공통코드 라벨이 없어 `RESEARCH` 를 붙였다.
 | Claude Code | WINDOWS_SETUP 둘 6절 | `.env` 의 경로는 자동 실행에 듣지 않는다 | 범위 밖, 여기서 고침 | 직접 실행하라는 4번을 더했다 |
 | Claude Code | 기록의 도구와 환경 | `.env` 비밀번호를 넣은 것과 Docker, agy 버전이 없다 | 적합, 반영 | `e2e.mjs` 가 PowerShell, .bat 방식의 PostgreSQL, MSSQL, MongoDB 앱에서 앱 README 가 시키는 `DB_USER_PASSWORD` 를 대신 적었다. Docker Desktop 4.103.0, agy 1.6.7. 각각 최신인지는 확인하지 않았다 |
 | Claude Code | 기록의 "돌리면서" | 프로세스 11개는 규칙의 10개를 넘는다 | 적합, 고칠 것 없음 | 이미 사실대로 적혀 있다 |
+
+### 2027-01-01 16:38 after 1. 뒤에 바뀐 것의 확인
+
+Claude Code 서브에이전트 1개, 모델 claude-opus-5-6, 1분 6초. `git diff 153f30fc19ddbc625cf24b7e315b12224ad63073 48b3966c2dfaa6a04d7fd0b8557dfb622f05ada2`. 낮음 2건.
+
+| 지적한 도구 | 곳 | 내용 | 판정 | 확인한 것 / 부적합 이유 |
+|---|---|---|---|---|
+| Claude Code | README 둘:177 | Codex 는 `CODEX_CLI_PATH` 가 있으면 PATH 에 없어도 멈추지 않는다 | 적합, 반영 | `codex` 를 PATH 에서 빼고 `CODEX_CLI_PATH` 에 `codex.cmd` 의 경로를 주어 자동 실행을 돌렸다 → `codex-cli 0.180.0`, `[2/2] .env 파일 생성 완료` |
+| Claude Code | README 둘:178 | 예전 문서가 남아 있으면 2번은 대상이 없다고 끝난다 | 적합, 반영 | `run-claude.ts` 117줄이 하나도 쓰지 못한 묶음의 옛 파일을 남긴다. 3번은 이름으로 고르므로 이 경우에도 된다(코드로 확인, 돌려 보지는 않음) |
+
+반영 뒤 `scripts/check.sh`, `scripts/check.sh templates` 종료 0.

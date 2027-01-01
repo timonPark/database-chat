@@ -5,6 +5,7 @@ import readline from 'readline';
 import { spawnSync } from 'child_process';
 import { writeDetailsWithCodex, writeFilesWithCodex } from './run-codex.js';
 import { fillMissingNames } from './fill-index.js';
+import { restoreSchemaNames } from './restore-schema-names.js';
 
 const DB_DISPLAY_NAME = 'MSSQL';
 const DB_ENV_KEY = 'DB_DATABASE';
@@ -63,6 +64,11 @@ function splitBlocks(schema: string): string[][] {
 
 function nameOf(block: string[]): string {
   return block[0].slice(TAG.length).split('|')[0].replace(/ /g, '');
+}
+
+// nameOf 는 이름 안의 공백도 뺀다. 목록에는 DB 의 이름 그대로 적는다
+function dbNameOf(block: string[]): string {
+  return block[0].slice(TAG.length).split('|')[0].trim();
 }
 
 function fetchModelsFromCache(): string[] {
@@ -301,6 +307,7 @@ async function main(): Promise<void> {
   console.log('');
   for (const file of finalFiles) {
     if (updated.includes(file)) {
+      restoreSchemaNames(file, blocks.map(dbNameOf));
       fillMissingNames(file, blocks.map(nameOf));
       console.log(`  ✔ ${file} 생성 완료`);
     } else console.log(`  ⚠  ${file} 가 갱신되지 않았습니다. schema.bat 를 다시 실행하세요.`);

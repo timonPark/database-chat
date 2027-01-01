@@ -5,6 +5,7 @@ import readline from 'readline';
 import { spawnSync } from 'child_process';
 import { writeDetailsWithClaude, writeFilesWithClaude } from './run-claude.js';
 import { fillMissingNames } from './fill-index.js';
+import { restoreSchemaNames } from './restore-schema-names.js';
 
 const DB_DISPLAY_NAME = 'MSSQL';
 const DB_ENV_KEY = 'DB_DATABASE';
@@ -63,6 +64,11 @@ function splitBlocks(schema: string): string[][] {
 
 function nameOf(block: string[]): string {
   return block[0].slice(TAG.length).split('|')[0].replace(/ /g, '');
+}
+
+// nameOf 는 이름 안의 공백도 뺀다. 목록에는 DB 의 이름 그대로 적는다
+function dbNameOf(block: string[]): string {
+  return block[0].slice(TAG.length).split('|')[0].trim();
 }
 
 async function fetchModels(): Promise<string[]> {
@@ -339,7 +345,10 @@ async function main(): Promise<void> {
   }
 
   console.log('');
-  for (const file of ['index.md', MAPPING_FILE]) fillMissingNames(file, blocks.map(nameOf));
+  for (const file of ['index.md', MAPPING_FILE]) {
+    restoreSchemaNames(file, blocks.map(dbNameOf));
+    fillMissingNames(file, blocks.map(nameOf));
+  }
   if (fs.existsSync('index.md')) console.log('  ✔ index.md 생성 완료');
   if (fs.existsSync(MAPPING_FILE)) console.log(`  ✔ ${MAPPING_FILE} 생성 완료`);
   if (fs.existsSync(ENTITY_DIR)) console.log(`  ✔ ${ENTITY_DIR}/ 생성 완료 (${progress.done}개)`);

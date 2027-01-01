@@ -7,6 +7,7 @@ import { parse } from 'dotenv';
 import { findCli, type CliCommand } from './find-cli.js';
 import { runAgy } from './run-agy.js';
 import { fillMissingNames } from './fill-index.js';
+import { restoreSchemaNames } from './restore-schema-names.js';
 
 const DB_DISPLAY_NAME = 'MSSQL';
 const DB_ENV_KEY = 'DB_DATABASE';
@@ -66,6 +67,11 @@ function splitBlocks(schema: string): string[][] {
 
 function nameOf(block: string[]): string {
   return block[0].slice(TAG.length).split('|')[0].replace(/ /g, '');
+}
+
+// nameOf 는 이름 안의 공백도 뺀다. 목록에는 DB 의 이름 그대로 적는다
+function dbNameOf(block: string[]): string {
+  return block[0].slice(TAG.length).split('|')[0].trim();
 }
 
 function fetchAgyModels(agy: CliCommand): string[] {
@@ -312,7 +318,10 @@ async function main(): Promise<void> {
   if (finalParsed.mapping) fs.writeFileSync(MAPPING_FILE, String(finalParsed.mapping), 'utf-8');
 
   console.log('');
-  for (const file of ['index.md', MAPPING_FILE]) fillMissingNames(file, blocks.map(nameOf));
+  for (const file of ['index.md', MAPPING_FILE]) {
+    restoreSchemaNames(file, blocks.map(dbNameOf));
+    fillMissingNames(file, blocks.map(nameOf));
+  }
   if (fs.existsSync('index.md')) console.log('  ✔ index.md 생성 완료');
   if (fs.existsSync(MAPPING_FILE)) console.log(`  ✔ ${MAPPING_FILE} 생성 완료`);
   if (fs.existsSync(ENTITY_DIR)) console.log(`  ✔ ${ENTITY_DIR}/ 생성 완료 (${done}개)`);

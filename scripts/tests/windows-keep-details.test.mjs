@@ -253,6 +253,8 @@ describe('Windows Claude · Codex 앱의 있던 상세 파일', { skip: SKIP, co
       'odd-start': both.replace('<<<END_FILE>>>\n<<<FILE ', `${BAD_END}\n>>>FILE `),
       'space-end': both.replace('<<<END_FILE>>>\n<<<FILE ', '<<<END FILE>>>\n<FILE '),
       'slash-end': both.replace('<<<END_FILE>>>\n<<<FILE ', '<<</FILE>>>\n### FILE '),
+      'same-line-end': both.replace('\n<<<END_FILE>>>\n<<<FILE ', `${BAD_END}\n### FILE `),
+      'word-order': both.replace('<<<END_FILE>>>\n<<<FILE ', '<<<FILE_END>>>\n<<<FILE_START '),
     };
     for (const [reason, answer] of Object.entries(broken)) {
       test(`${combo}: 끊기거나 다음 파일이 섞인 답(${reason})은 저장하지 않는다`, async () => {
@@ -278,7 +280,7 @@ describe('Windows Claude · Codex 앱의 있던 상세 파일', { skip: SKIP, co
       const project = await createApp(app, 'batch-failed', names);
       const { code, output } = await generateSchema(app, project, { error: NOT_LOGGED_IN, okCalls: 2, answers: [answerFor(database, names.slice(1, 10)), ''] });
       assert.equal(code, 1, output);
-      assert.match(output, /배치 2 오류[^]*생성되지 않은 테이블 1개: t01\r?\n.*\s*$/);
+      assert.match(output, /배치 2 오류[^]*앞 배치에서 생성되지 않은 테이블 1개: t01\. 배치 2부터는 끝내지 못했으니 .*npm\.cmd run schema.*\s*$/);
     });
 
     test(`${combo}: 다시 부탁하다 CLI 가 실패하면 바로 실패로 끝난다`, async () => {

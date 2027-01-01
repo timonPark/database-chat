@@ -44,7 +44,7 @@ function contentOf(answer: string, file: string): string | undefined {
   const end = answer.indexOf('<<<END_FILE>>>', start);
   if (start === -1 || end === -1) return undefined;
   const text = answer.slice(start + begin.length, end).trim();
-  if (/<<<FILE |^\s*[<>]{2,}\s*\/?(?:END[_ ])?FILE\b/m.test(text)) return undefined; // 끝 표시가 빠지거나 틀려(>>>END_FILE>>>) 다음 파일까지 들어왔다
+  if (/[<>]{3}\s*\/?(?:END[_ ])?FILE|^\s*[<>]{2}\s*\/?(?:END[_ ])?FILE\b/m.test(text)) return undefined; // 끝 표시가 빠지거나 틀려(>>>END_FILE>>>) 다음 파일까지 들어왔다
   return text.replace(/^```(?:markdown|md|mermaid)?\r?\n([\s\S]*)\n```$/, '$1').trim() || undefined;
 }
 

@@ -273,7 +273,7 @@ async function main(): Promise<void> {
       await runBatch(model, dbName, batch, progress);
     } catch (err) {
       console.log(`\n배치 ${i + 1} 오류: ${(err as Error).message}`);
-      reportMissing(progress.missing);
+      if (progress.missing.length > 0) console.log(`\n  ⚠  앞 배치에서 생성되지 않은 테이블 ${progress.missing.length}개: ${progress.missing.join(', ')}. 배치 ${i + 1}부터는 끝내지 못했으니 오류를 해결하고 npm.cmd run schema 를 같은 범위로 다시 실행하세요.`);
       process.exit(1);
     }
   }

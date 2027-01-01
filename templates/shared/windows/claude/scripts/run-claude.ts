@@ -53,7 +53,7 @@ function contentOf(answer: string, file: string): string | undefined {
   const end = answer.indexOf('<<<END_FILE>>>', start);
   if (start === -1 || end === -1) return undefined;
   const text = answer.slice(start + begin.length, end).trim();
-  if (text.includes('<<<FILE ')) return undefined; // 끝 표시가 빠져 다음 파일까지 들어왔다
+  if (/[<>]{3}\s*\/?(?:END[_ ])?FILE|^\s*[<>]{2}\s*\/?(?:END[_ ])?FILE\b/m.test(text)) return undefined; // 끝 표시가 빠지거나 틀려(>>>END_FILE>>>) 다음 파일까지 들어왔다
   if (text.startsWith('|')) return undefined; // 시작 표시만 다시 쓰고 표의 나머지를 이어 써서 앞부분이 없다
   return text.replace(/^```(?:markdown|md|mermaid)?\r?\n([\s\S]*)\n```$/, '$1').trim() || undefined;
 }
@@ -104,16 +104,34 @@ function writeAnswer(answer: string, file: string, removeOld: boolean): boolean 
 }
 
 // 답에 빠진 파일의 옛것을 지운다. 답에 있는데 저장하지 못한 파일은 남긴다.
-function removeSkipped(answer: string, files: string[]): void {
-  files.filter((file) => !contentOf(answer, file) && !writtenFiles.has(file.toLowerCase())).forEach(removeOldFile);
+function removeSkipped(unread: string[]): void {
+  unread.filter((file) => !writtenFiles.has(file.toLowerCase())).forEach(removeOldFile);
 }
 
-/** claude 의 답을 받아 부탁한 파일(프로젝트 폴더 기준 상대 경로)만 쓴다. 쓴 파일과 답을 돌려준다. removeOld 면 옛 파일을 지우고 쓰며, 답에 빠진 파일의 옛것도 지운다. */
-export async function writeFilesWithClaude(
-  model: string, prompt: string, files: string[], env: NodeJS.ProcessEnv, removeOld = false,
-): Promise<{ written: string[]; answer: string }> {
+/** unread 는 답에서 읽지 못한 파일이다. 읽었지만 저장하지 못한 파일은 written 에도 unread 에도 없다. */
+interface Written { written: string[]; unread: string[]; answer: string }
+
+// removeOld 면 옛 파일을 지우고 쓰며, 답에 빠진 파일의 옛것도 지운다.
+async function requestFiles(model: string, prompt: string, files: string[], env: NodeJS.ProcessEnv, removeOld: boolean): Promise<Written> {
   const answer = await runClaude(model, prompt + answerRules(files), env);
+  const unread = files.filter((file) => !contentOf(answer, file));
   const written = files.filter((file) => writeAnswer(answer, file, removeOld));
-  if (removeOld && written.length > 0) removeSkipped(answer, files); // 하나도 쓰지 못했으면(거절, 빈 답) 남긴다
-  return { written, answer };
+  if (removeOld && written.length > 0) removeSkipped(unread); // 하나도 쓰지 못했으면(거절, 빈 답) 남긴다
+  return { written, unread, answer };
+}
+
+/** claude 의 답을 받아 부탁한 파일(프로젝트 폴더 기준 상대 경로)만 쓴다. 쓴 파일과 답을 돌려준다. */
+export async function writeFilesWithClaude(model: string, prompt: string, files: string[], env: NodeJS.ProcessEnv): Promise<Written> {
+  return requestFiles(model, prompt, files, env, false);
+}
+
+/** 상세 파일을 새로 쓴다. 답에서 읽지 못한 것은 그것만 promptFor 로 다시 만든 프롬프트로 한 번 더 부탁한다. answer 는 마지막 답이다. */
+export async function writeDetailsWithClaude(
+  model: string, promptFor: (files: string[]) => string, files: string[], env: NodeJS.ProcessEnv,
+): Promise<Written> {
+  const first = await requestFiles(model, promptFor(files), files, env, true);
+  if (first.unread.length === 0) return first;
+  console.log(`      ⚠ 답에서 읽지 못한 파일 ${first.unread.length}개를 한 번 더 부탁합니다: ${first.unread.join(', ')}`);
+  const second = await requestFiles(model, promptFor(first.unread), first.unread, env, true);
+  return { ...second, written: [...first.written, ...second.written] };
 }

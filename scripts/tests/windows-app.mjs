@@ -20,7 +20,8 @@ const CODEX_OFF = ['shell_tool', 'view_image', 'apps', 'plugins', 'multi_agent',
   'image_generation', 'in_app_browser', 'tool_suggest', 'hooks', 'goals'];
 const AGY_DENY = ['read_file(*)', 'write_file(*)', 'command(*)', 'read_url(*)', 'execute_url(*)', 'download_url(*)', 'mcp(*)'];
 
-// 부른 인자를 적고, 프롬프트가 달라는 것이나 FAKE_CLI_ANSWER 를 답한다. FAKE_CLI_ERROR 가 있으면 FAKE_CLI_OK_CALLS 번 답한 뒤부터 그 오류로 끝난다
+// 부른 인자를 적고, 프롬프트가 달라는 것이나 FAKE_CLI_ANSWER 를 답한다. FAKE_CLI_ERROR 가 있으면 FAKE_CLI_OK_CALLS 번 답한 뒤부터 그 오류로 끝난다.
+// FAKE_CLI_ANSWERS 는 부르는 차례대로의 답이다. null 이거나 답이 모자라면 프롬프트가 달라는 것을 답한다
 export const FAKE_CLI = `const fs = require('node:fs');
 const args = process.argv.slice(2);
 const codex = args[0] === 'exec';
@@ -47,7 +48,7 @@ if (wanted.length) {
 else if (prompt.includes('<<<INDEX_MD>>>')) answer = '<<<INDEX_MD>>>\\n# index.md\\n<<<END_INDEX_MD>>>\\n<<<MAPPING_MD>>>\\n# collection-mapping.md\\n<<<END_MAPPING_MD>>>';
 else if (/"(tables|collections)": \\{/.test(prompt)) answer = JSON.stringify({ [prompt.includes('MongoDB') ? 'collections' : 'tables']: { users: '# users' } });
 else if (prompt.includes('"mapping":')) answer = JSON.stringify({ index: '# index.md', mapping: '# table-mapping.md' });
-answer = process.env.FAKE_CLI_ANSWER ?? answer;
+answer = JSON.parse(process.env.FAKE_CLI_ANSWERS ?? '[]')[calls - 1] ?? process.env.FAKE_CLI_ANSWER ?? answer;
 if (prompt.includes('세션 이름으로 요약')) answer = '가짜가 지은 이름';
 else if (fs.existsSync(process.env.FAKE_CLI_LOG + '.answer')) answer = fs.readFileSync(process.env.FAKE_CLI_LOG + '.answer', 'utf8');
 if (codex) fs.writeFileSync(args[args.indexOf('--output-last-message') + 1], answer);
@@ -90,14 +91,15 @@ export async function createProject(combo, name) {
   return project;
 }
 
-export function envFor(combo, project, { error, okCalls, answer }) {
+export function envFor(combo, project, { error, okCalls, answer, answers }) {
   return {
-    ...SHELL_ENV, Path: `${path.join(work, 'bin')};${process.env.PATH}`, FAKE_CLI_LOG: path.join(project, 'cli.log'), FAKE_DB_ROWS: path.join(project, 'rows.json'), FAKE_DB_COLLECTIONS: path.join(project, 'db-collections.json'), ...(error && { FAKE_CLI_ERROR: error }), ...(okCalls && { FAKE_CLI_OK_CALLS: String(okCalls) }), ...(answer && { FAKE_CLI_ANSWER: answer }),
+    ...SHELL_ENV, Path: `${path.join(work, 'bin')};${process.env.PATH}`, FAKE_CLI_LOG: path.join(project, 'cli.log'), FAKE_DB_ROWS: path.join(project, 'rows.json'), FAKE_DB_COLLECTIONS: path.join(project, 'db-collections.json'), ...(error && { FAKE_CLI_ERROR: error }), ...(okCalls && { FAKE_CLI_OK_CALLS: String(okCalls) }), ...(answer && { FAKE_CLI_ANSWER: answer }), ...(answers && { FAKE_CLI_ANSWERS: JSON.stringify(answers) }),
     [PROVIDERS[combo.split('-')[0]].cliPath]: path.join(work, 'fake-cli.js'),
   };
 }
 
 export const callsOf = (project) => fs.readFileSync(path.join(project, 'cli.log'), 'utf8').trim().split('\n').map((line) => JSON.parse(line));
+export const promptsOf = (project) => fs.readFileSync(path.join(project, 'cli.log.prompts'), 'utf8').trim().split('\n').map((line) => JSON.parse(line));
 
 export function assertBlocked(provider, project) {
   for (const { args, cwd, files, denied, secrets } of callsOf(project)) {

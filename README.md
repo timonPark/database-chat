@@ -174,7 +174,7 @@ Instead of `npm.cmd run schema` and `npm.cmd start` you can double-click `schema
 **Known limitations**
 
 - PowerShell's default execution policy blocks `npm` and `npx`. Running `npm.cmd` as above works without changing the policy.
-- In an app that uses Claude, `npm.cmd run schema` sometimes skips the document of some tables. If you see `⚠ … 가 생성되지 않았습니다` ("was not created"), run `npm.cmd run schema` again and choose 2 for the update scope. It creates only the missing ones. If an older document is still there and option 2 finds nothing to do, choose 3 and enter the table names.
+- In an app that uses Claude or Codex, if the AI's answer leaves out the document of some tables, `npm.cmd run schema` asks for those once more. If some are still missing, their names appear at the end of the output. Run `npm.cmd run schema` again, choose 3 for the update scope, and enter those names.
 
 If something goes wrong, see the [Windows Setup Guide](./WINDOWS_SETUP.md).
 

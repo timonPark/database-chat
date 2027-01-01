@@ -174,7 +174,7 @@ npm.cmd start             # http://localhost:3111 (끝낼 때는 Ctrl+C)
 **알려진 제약**
 
 - PowerShell 의 기본 실행 정책은 `npm`, `npx` 를 막습니다. 위처럼 `npm.cmd` 로 실행하면 정책을 바꾸지 않아도 됩니다.
-- Claude 를 고른 앱은 `npm.cmd run schema` 에서 일부 테이블의 문서가 빠질 때가 있습니다. `⚠ … 가 생성되지 않았습니다` 가 나오면 `npm.cmd run schema` 를 다시 실행하고 업데이트 범위에서 2번을 고르세요. 빠진 것만 다시 만듭니다. 예전 문서가 남아 있어 2번에 대상이 없다고 나오면 3번을 고르고 그 테이블 이름을 적으세요.
+- Claude 나 Codex 를 고른 앱의 `npm.cmd run schema` 는 AI 의 답에서 일부 테이블의 문서가 빠지면 그것만 한 번 더 부탁합니다. 그래도 빠진 것이 있으면 마지막에 그 이름이 나옵니다. `npm.cmd run schema` 를 다시 실행하고 업데이트 범위에서 3번을 골라 그 이름을 적으세요.
 
 문제가 생기면 [Windows 환경설정 가이드](./WINDOWS_SETUP.ko.md)를 보세요.
 

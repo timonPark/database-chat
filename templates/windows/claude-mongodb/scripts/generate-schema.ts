@@ -17,7 +17,7 @@ import path from 'path';
 import readline from 'readline';
 import { spawnSync } from 'child_process';
 import { ENTITY_DIR } from './detail-files.js';
-import { writeFilesWithClaude } from './run-claude.js';
+import { writeDetailsWithClaude } from './run-claude.js';
 
 const DEFAULT_MODEL = 'claude-haiku-4-5-20251001';
 const DOCS_URL = 'https://docs.anthropic.com/en/docs/about-claude/models';
@@ -139,12 +139,19 @@ ${names.map((n) => `- ${ENTITY_DIR}/${n}.md`).join('\n')}
 `;
 }
 
+/** 배치를 돌며 모으는 진행 상황이라 바꿔 가며 쓴다 */
+interface Progress { done: number; total: number; missing: string[]; unreadAnswer?: string }
+
 // 배치 하나를 Claude CLI 로 처리하고 collections/*.md 생성 결과를 출력
-async function runBatch(
-  model: string, prompt: string, names: string[], progress: { done: number; total: number; missing: string[] },
-): Promise<void> {
+async function runBatch(model: string, dbName: string, batch: string[][], progress: Progress): Promise<void> {
   const fileOf = (name: string): string => `${ENTITY_DIR}/${name}.md`;
-  const { written } = await writeFilesWithClaude(model, prompt, names.map(fileOf), CLAUDE_CHILD_ENV, true);
+  const promptFor = (files: string[]): string => {
+    const wanted = batch.filter((block) => files.includes(fileOf(nameOf(block))));
+    return buildBatchPrompt(dbName, wanted.map((b) => b.join('\n')).join('\n'), wanted.map(nameOf));
+  };
+  const names = batch.map(nameOf);
+  const { written, unread, answer } = await writeDetailsWithClaude(model, promptFor, names.map(fileOf), CLAUDE_CHILD_ENV);
+  if (unread.length > 0) progress.unreadAnswer = answer;
   for (const name of names.filter((n) => written.includes(fileOf(n)))) {
     progress.done += 1;
     console.log(`      [${progress.done}/${progress.total}] ${name} 완료`);
@@ -154,6 +161,24 @@ async function runBatch(
     progress.missing.push(name);
     console.log(`      ⚠ ${fileOf(name)} 가 생성되지 않았습니다`);
   }
+}
+
+// 만들지 못한 상세 파일의 이름과 다시 만드는 방법을 알린다
+function reportMissing(missing: string[]): void {
+  if (missing.length === 0) return;
+  console.log(`\n  ⚠  파일이 생성되지 않은 컬렉션 ${missing.length}개: ${missing.join(', ')}`);
+  console.log('     npm.cmd run schema (또는 schema.bat) 를 다시 실행해 "3) 부분 업데이트 — 직접 지정한 컬렉션만" 에 위 이름을 넣으세요.');
+}
+
+// 상세 파일을 하나도 만들지 못했으면 이유를 알리고 끝낸다. unreadAnswer 는 읽지 못한 답이고, 없으면 읽었지만 저장하지 못한 것이다
+function exitIfNothingMade(progress: Progress): void {
+  if (progress.done > 0 || progress.missing.length === 0) return;
+  const reason = progress.unreadAnswer === undefined
+    ? '저장하지 못한 이유는 위에 있습니다.'
+    : `LLM 의 답에서 읽을 수 없었습니다. 마지막 답: ${progress.unreadAnswer.trim().slice(0, 500) || '(빈 답)'}`;
+  console.log(`  ✖ 상세 파일을 하나도 만들지 못했습니다. ${reason}`);
+  reportMissing(progress.missing);
+  process.exit(1);
 }
 
 // DB 에서 지운 컬렉션의 상세 파일을 지운다. DB 의 컬렉션을 읽지 못했거나 만들지 못한 상세 파일이 있으면 남긴다.
@@ -253,20 +278,21 @@ async function main(): Promise<void> {
 
   // ── [3/3] 배치별 LLM 호출 ──────────────────────────────────────────────────
   console.log(`[3/3] LLM 호출 시작 (모델: ${model})`);
-  const progress = { done: 0, total: blocks.length, missing: [] };
+  const progress: Progress = { done: 0, total: blocks.length, missing: [] };
   for (let i = 0; i < batches.length; i++) {
     const batch = batches[i];
     console.log(`  ── 배치 ${i + 1}/${batches.length} (${batch.length}개 컬렉션) ──`);
-    const prompt = buildBatchPrompt(dbName, batch.map((b) => b.join('\n')).join('\n'), batch.map(nameOf));
     try {
-      await runBatch(model, prompt, batch.map(nameOf), progress);
+      await runBatch(model, dbName, batch, progress);
     } catch (err) {
       console.log(`\n배치 ${i + 1} 오류:`);
       console.log((err as Error).message);
+      if (progress.missing.length > 0) console.log(`\n  ⚠  앞 배치에서 생성되지 않은 컬렉션 ${progress.missing.length}개: ${progress.missing.join(', ')}. 배치 ${i + 1}부터는 끝내지 못했으니 오류를 해결하고 npm.cmd run schema 를 같은 범위로 다시 실행하세요.`);
       process.exit(1);
     }
   }
   console.log('');
+  exitIfNothingMade(progress);
 
   if (mode !== 'full') {
     console.log(`  ✔ collections/ 부분 갱신 완료 (${progress.done}개)`);
@@ -284,6 +310,7 @@ async function main(): Promise<void> {
     if (fs.existsSync('collection-mapping.md')) console.log('  ✔ collection-mapping.md 생성 완료');
     if (fs.existsSync(ENTITY_DIR)) console.log(`  ✔ collections/ 생성 완료 (${progress.done}개)`);
   }
+  reportMissing(progress.missing);
 }
 
 main().catch((err) => {

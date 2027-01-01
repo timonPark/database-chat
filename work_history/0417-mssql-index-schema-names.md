@@ -52,3 +52,7 @@
 | 서브에이전트 | `restore-schema-names.ts:11` | 바르게 쓴 `Foo.Bar` 를 `dbo.Foo.Bar` 로 바꿀 수 있다 | 적합, 반영 | DB 의 이름과 같으면 그대로 둔다. 테스트가 고치기 전 앱 셋에서 실패했다 |
 
 반영 뒤 `windows-mssql-index-names` 15건 통과, 건너뜀 0. `scripts/check.sh templates` 통과.
+
+### 2027-01-01 20:02 after 1. 뒤에 바뀐 것의 확인
+
+뒤에 바뀐 것의 확인: 새 서브에이전트(Claude Opus 5.6), 커밋 77fff66639f1a15b9aaa1d3f5e791e707cf07df3, 약 32초. 지적 없음.

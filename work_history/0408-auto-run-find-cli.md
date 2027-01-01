@@ -122,3 +122,8 @@ FIX. 이슈에 붙은 라벨과 같다.
 
 반영한 뒤 다시 돌린 것: `scripts/check.sh`, `scripts/check.sh templates` 통과, `windows-auto-run-cli` 12 통과, 건너뜀 0.
 앞 항목 FIX 3 의 "확인하지 못함: pnpm 과 yarn"은 위의 결과로 바로잡는다.
+
+### 2027-01-01 19:01 after 1. 뒤에 바뀐 것의 확인
+
+뒤에 바뀐 것의 확인: Claude Code 서브에이전트(새 컨텍스트), Claude Opus 5.6(`claude-opus-5-6`). `e1d90cd` 뒤의 `aee6de7` 을 봤다. 지적 없음. 걸린 시간은 알림에 나오지 않았다.
+바로잡음: 앞 항목의 검토는 7분 47초 걸렸다(알림의 467093ms). 바뀐 문서는 README 둘, WINDOWS_SETUP 둘, `docs/windows-platform-spec.md` 로 다섯이다.

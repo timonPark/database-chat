@@ -149,3 +149,21 @@ RESEARCH. 붙어 있던 공통코드 라벨이 없어 `RESEARCH` 를 붙였다.
 ### 2027-01-01 16:32 RESEARCH 2. 완료 확인
 
 사용자: "네". 조사를 완료로 보고 PR 을 올린다.
+
+### 2027-01-01 16:36 after 1. 테스트·검사와 검토
+
+검사: `scripts/check.sh`, `scripts/check.sh templates` 종료 0(템플릿은 달라진 것이 없음). 검토 전과 반영 뒤에 한 번씩 돌렸다.
+
+검토: Claude Code 서브에이전트 1개, 모델 claude-opus-5-6, 2분 25초, 커밋 153f30fc19ddbc625cf24b7e315b12224ad63073. 중간 2건, 낮음 7건.
+
+| 지적한 도구 | 곳 | 내용 | 판정 | 확인한 것 / 부적합 이유 |
+|---|---|---|---|---|
+| Claude Code | README 둘:189, WINDOWS_SETUP 둘:15 | claude-mssql 은 상세 10/12 인데 제약에 그 문제가 없다 | 적합, 반영 | 제약에 경고 문구와 2번 메뉴를 적었다. `generate-schema.ts` 의 `partial-missing` 이 `.md` 없는 것만 고르는 것을 mssql, mongodb 코드에서 봤다. 돌려 보지는 않았다 |
+| Claude Code | 기록의 찾은 문제 1, 2 | 원래 출력이 남아 있지 않다 | 적합, 반영 | 되풀이 12번째 답(`raw-12.txt`)과 `nopath.mjs` 의 출력은 화면에서 봤고, 앞의 것은 앱과 함께 지웠고 뒤의 것은 저장하지 않았다. 처음 빠졌을 때의 답은 없어 같은 원인이라는 것은 추정이다. 댓글에 적었다 |
+| Claude Code | 기록의 찾은 문제 3 | "넣을 때마다 달라진다"는 지나치다 | 적합, 반영 | 같은 컨테이너의 seed 4~12 는 배치가 같았다. "달라질 수 있다"가 맞다. 댓글을 고쳤다 |
+| Claude Code | `cases/oracle.json` | D-04, D-06, D-11, D-12 도 정렬 없이 특정 값을 기대한다 | 사실, 범위 밖 | 케이스에서 확인했다. mysql, postgresql, mssql 에도 같은 모양이 있으나 실패한 적은 없다. 댓글과 PR 확인에 적는다 |
+| Claude Code | 기록의 "돌리면서" | 번호만 고르는 쿼리로 확인한 것은 두 번이 아니라 세 번이다 | 적합, 반영 | 4번, 12번, 새 컨테이너 5번으로 세 번이다. 그 뒤 `SELECT *` 를 감싼 쿼리로 6번 더 했고 그때도 차이가 없었다 |
+| Claude Code | README 둘:177 | Codex 는 `CODEX_CLI_PATH` 도 본다 | 적합, 반영 | `src/index.ts` 1880줄. "표준 설치 위치에서 찾지 않는다"로 바꿨다 |
+| Claude Code | WINDOWS_SETUP 둘 6절 | `.env` 의 경로는 자동 실행에 듣지 않는다 | 범위 밖, 여기서 고침 | 직접 실행하라는 4번을 더했다 |
+| Claude Code | 기록의 도구와 환경 | `.env` 비밀번호를 넣은 것과 Docker, agy 버전이 없다 | 적합, 반영 | `e2e.mjs` 가 PowerShell, .bat 방식의 PostgreSQL, MSSQL, MongoDB 앱에서 앱 README 가 시키는 `DB_USER_PASSWORD` 를 대신 적었다. Docker Desktop 4.103.0, agy 1.6.7. 각각 최신인지는 확인하지 않았다 |
+| Claude Code | 기록의 "돌리면서" | 프로세스 11개는 규칙의 10개를 넘는다 | 적합, 고칠 것 없음 | 이미 사실대로 적혀 있다 |

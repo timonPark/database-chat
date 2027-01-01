@@ -110,6 +110,7 @@ Run `npm.cmd` instead ([section 2](#2-powershell-execution-policy)).
 1. Open a new PowerShell window and check that `claude --version` works (same for `codex` and `agy`).
 2. Run `where.exe claude` to see where it is installed.
 3. If it is still not found, set the path in `.env` ([section 3](#3-installing-and-logging-in-to-an-llm-cli)) and restart the server.
+4. If the automatic setup stopped with "CLI를 찾을 수 없습니다" (CLI not found) while creating the project, `.env` does not help. [Run the steps yourself](./README.md#getting-started-on-windows) in the created folder.
 
 ### The LLM reports a login error
 Make sure you logged in with the Windows account that runs the server, then run the login command in section 3 again.

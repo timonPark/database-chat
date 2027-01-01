@@ -174,7 +174,8 @@ Instead of `npm.cmd run schema` and `npm.cmd start` you can double-click `schema
 **Known limitations**
 
 - PowerShell's default execution policy blocks `npm` and `npx`. Running `npm.cmd` as above works without changing the policy.
-- The automatic setup looks for the Claude and Codex CLIs on PATH only. If the CLI is only in its standard install location, the automatic setup stops. If you run the steps yourself as above, the app also finds the CLI there.
+- The automatic setup does not look for the Claude and Codex CLIs in their standard install locations. If the CLI is not on PATH, the automatic setup stops. If you run the steps yourself as above, the app also finds the CLI there.
+- In an app that uses Claude, `npm.cmd run schema` sometimes skips the document of some tables. If you see `⚠ … 가 생성되지 않았습니다` ("was not created"), run `npm.cmd run schema` again and choose 2 for the update scope. It creates only the missing ones.
 
 If something goes wrong, see the [Windows Setup Guide](./WINDOWS_SETUP.md).
 

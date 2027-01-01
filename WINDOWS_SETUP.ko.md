@@ -110,6 +110,7 @@ npm.cmd uninstall -g create-database-chat
 1. PowerShell 창을 새로 열고 `claude --version`(`codex`, `agy` 도 같음)이 되는지 봅니다.
 2. `where.exe claude` 로 설치 위치를 봅니다.
 3. 그래도 찾지 못하면 `.env` 에 경로를 적고([3절](#3-llm-cli-설치와-로그인)) 서버를 다시 시작합니다.
+4. 프로젝트를 만들 때의 자동 실행이 "CLI를 찾을 수 없습니다"로 멈췄다면 `.env` 로는 풀리지 않습니다. 만들어진 폴더에서 [직접 실행](./README.ko.md#windows-에서-시작하기)하세요.
 
 ### LLM 이 로그인 오류를 냄
 서버를 실행하는 Windows 계정에서 로그인했는지 확인하고, 3절의 로그인 명령을 다시 실행합니다.

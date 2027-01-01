@@ -174,7 +174,8 @@ npm.cmd start             # http://localhost:3111 (끝낼 때는 Ctrl+C)
 **알려진 제약**
 
 - PowerShell 의 기본 실행 정책은 `npm`, `npx` 를 막습니다. 위처럼 `npm.cmd` 로 실행하면 정책을 바꾸지 않아도 됩니다.
-- 자동 실행은 Claude 와 Codex 의 CLI 를 PATH 에서만 찾습니다. CLI 가 표준 설치 위치에만 있으면 자동 실행이 멈춥니다. 위처럼 직접 실행하면 앱이 그 위치에서도 찾습니다.
+- 자동 실행은 Claude 와 Codex 의 CLI 를 표준 설치 위치에서 찾지 않습니다. CLI 가 PATH 에 없으면 자동 실행이 멈춥니다. 위처럼 직접 실행하면 앱이 그 위치에서도 찾습니다.
+- Claude 를 고른 앱은 `npm.cmd run schema` 에서 일부 테이블의 문서가 빠질 때가 있습니다. `⚠ … 가 생성되지 않았습니다` 가 나오면 `npm.cmd run schema` 를 다시 실행하고 업데이트 범위에서 2번을 고르세요. 빠진 것만 다시 만듭니다.
 
 문제가 생기면 [Windows 환경설정 가이드](./WINDOWS_SETUP.ko.md)를 보세요.
 

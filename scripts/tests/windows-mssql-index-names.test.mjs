@@ -60,8 +60,13 @@ describe('Windows MSSQL 앱의 테이블 목록에 적힌 이름', { skip: SKIP,
       assert.doesNotMatch(output, /바로잡았습니다/);
     });
 
+    test(`${combo}: 추출에 여러 번 나온 테이블(파티션)도 바로잡는다`, async () => {
+      const result = await generate(combo, 'partitioned', ['dbo.Orders', 'dbo.Orders'], ['Orders']);
+      assertListed(result, ['dbo.Orders']);
+    });
+
     test(`${combo}: 바르게 쓴 목록은 그대로다`, async () => {
-      const tables = ['SalesLT.Product', 'dbo.ErrorLog'];
+      const tables = ['SalesLT.Product', 'dbo.ErrorLog', 'Foo.Bar', 'dbo.Foo.Bar'];
       const result = await generate(combo, 'correct', tables, tables);
       assertListed(result, tables);
       assert.doesNotMatch(result.output, /바로잡았습니다|빠진 이름/);

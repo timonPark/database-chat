@@ -32,3 +32,23 @@
 ### 2027-01-01 19:52 FIX 2. 코드 수정
 
 `restore-schema-names.ts` 를 더하고 MSSQL 앱 셋의 `generate-schema.ts` 가 부른다. 같은 테스트 12건 통과, 건너뜀 0.
+
+### 2027-01-01 20:00 FIX 3. 테스트·검사 통과
+
+모두 2027-01-01, Windows 11, Node.js 26.15.0. 아래 진짜 앱 확인은 검토 지적을 고친 뒤의 코드다.
+- `scripts/check.sh` 통과(Windows 라 첫 질문과 실행 권한은 확인하지 못함). `scripts/check.sh templates`: MSSQL 앱 셋의 타입 검사 통과.
+- 첫 커밋(9e429eb516a6712cb481d08a69f9560ad9a638d6)에서 `windows-keep-details`, `windows-env-block`, `windows-dropped-collections`, `compose-template`, `windows-mssql-host` 259건 통과, 건너뜀 0.
+- 진짜 Claude 와 Docker 의 MSSQL 로 새로 만든 claude-mssql: `npm.cmd run schema` 종료 코드 0, 두 파일의 이름 12개가 DB 와 같다. 이번에는 AI 가 스키마를 빼지 않아 바로잡은 줄은 없다. 그 두 파일에서 스키마를 뺀 사본을 바로잡으니 원래 파일과 글자까지 같아졌다.
+- `run-cases.mjs`: 직접 쿼리 16/16, 자연어 13/13. `TC-04` 는 네 번 더 보내 모두 5/5.
+- 확인하지 못함: 진짜 Codex 와 Gemini 로 만든 MSSQL 앱(흉내로만 봄).
+
+### 2027-01-01 20:00 after 1. 테스트·검사와 검토
+
+검토: 서브에이전트(Claude Opus 5.6), 커밋 9e429eb516a6712cb481d08a69f9560ad9a638d6, 약 1분. 지적 2건.
+
+| 지적한 도구 | 곳 | 내용 | 판정 | 확인한 것 / 부적합 이유 |
+|---|---|---|---|---|
+| 서브에이전트 | `restore-schema-names.ts:12` | 파티션을 나눈 테이블은 이름이 여러 번 추출돼 "둘 이상에 맞음"으로 보고 바로잡지 않는다 | 적합, 반영 | 중복을 없애고 견준다. 더한 테스트가 고치기 전 앱 셋에서 실패했다 |
+| 서브에이전트 | `restore-schema-names.ts:11` | 바르게 쓴 `Foo.Bar` 를 `dbo.Foo.Bar` 로 바꿀 수 있다 | 적합, 반영 | DB 의 이름과 같으면 그대로 둔다. 테스트가 고치기 전 앱 셋에서 실패했다 |
+
+반영 뒤 `windows-mssql-index-names` 15건 통과, 건너뜀 0. `scripts/check.sh templates` 통과.

@@ -7,12 +7,13 @@
 | 이슈 카테고리 | FIX |
 | 시작 시간 | 2027-01-01 18:41 |
 | 완료 시간 | |
-| PR | |
+| PR | https://github.com/timonPark/database-chat/pull/412 |
 
 ## 중단
 
 | 중단 시간 | 중단 사유 | 재개 시간 |
 |---|---|---|
+| 2027-01-01 19:24 | PR 확인 대기 | |
 
 ## 이력
 
@@ -142,3 +143,14 @@
 | 서브에이전트 | `run-claude.ts:56`, `run-codex.ts:47` | 본문에 `>>> FILE_MASTER` 처럼 꺾쇠 셋 뒤에 `FILE` 로 시작하는 이름이 오면 온전한 문서도 버린다 | 적합, PR 확인에서 여쭘 | 정규식의 꺾쇠 셋 쪽에 낱말 경계가 없다. 문서에 `>>>` 를 쓰는 일은 드물고, 버려지면 이름을 알린다 |
 
 `windows-env-block`, `windows-dropped-collections` 를 마지막 코드로 다시 돌려 110건 통과, 건너뜀 0. 모든 시험은 2027-01-01 에 돌렸다.
+
+### 2027-01-01 19:24 after 2. 커밋 · 푸시 · PR
+
+PR: https://github.com/timonPark/database-chat/pull/412 (`risk:low`: 파급 범위만 해당)
+
+마지막 코드로 다시 확인한 것(진짜 AI, Docker 의 MSSQL): claude-mssql, codex-mssql 의 `schema` 가 종료 코드 0, 상세 문서 12/12, 옛 내용이 남은 파일 0, 다시 부탁한 횟수 0.
+
+### 2027-01-01 19:24 after 3. PR 확인
+
+시연: claude-mssql 의 `npm run schema` 를 터미널 창에 띄웠다. 진짜 Claude 의 첫 답은 끝 표시를 모두, 둘째 묶음의 두 답은 마지막 문서의 것만 망가뜨렸다. 10개를 다시 부탁해 만들었고 `dbo.ErrorLog` 는 마지막에 이름과 방법이 나왔다. 안내대로 3번에 넣어 만들어지는 것은 창 없이 확인했다. 끝났을 때 창이 다른 앱에 가려져 한 번 올렸지만 올라오지 않아 그대로 두었다. 그래서 codex-mssql 은 아직 띄우지 않았다.
+단계가 끝나지 않음.

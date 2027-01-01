@@ -10,6 +10,7 @@ import { composeTemplate, TEMPLATES_DIR, type Platform } from './compose-templat
 import { toCrlf, toLf, writeTemplateBatFiles } from './line-endings.js';
 import { nextSteps } from './next-steps.js';
 import { securityNotice } from './security-notice.js';
+import { checkWindowsCli } from './windows-cli-check.js';
 import { buildWindowsReadme } from './windows-readme.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -50,7 +51,7 @@ const ENV_COPY_CMD = IS_WINDOWS ? 'copy .env.example .env' : 'cp .env.example .e
 
 /**
  * 크로스플랫폼 spawnSync.
- * Why: Windows 에서 npm/pnpm/yarn/claude(npm 설치) 등은 .cmd 래퍼라 shell 없이 실행하면
+ * Why: Windows 에서 npm/pnpm/yarn 등은 .cmd 래퍼라 shell 없이 실행하면
  * ENOENT/EINVAL 로 실패한다. 반대로 shell:true 에 args 배열을 넘기면 DEP0190 경고가 난다.
  * 그래서 Windows 에서는 명령 문자열을 직접 조립해 shell 로 실행한다.
  * (args 에 개행이 들어가는 긴 프롬프트에는 사용하지 말 것 — cmd.exe 인용 규칙상 깨진다)
@@ -1875,6 +1876,7 @@ async function runAutoSetup(
     steps.push({
       label: `${provider === 'claude' ? 'Claude' : 'Codex'} CLI 확인`,
       fn: () => {
+        if (IS_WINDOWS) return checkWindowsCli(targetDir, provider);
         const command = provider === 'claude'
           ? 'claude'
           : process.env.CODEX_CLI_PATH

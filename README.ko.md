@@ -155,7 +155,7 @@ npm.cmd run build
 node dist/index.js my-app
 ```
 
-질문에 답하면 `my-app` 폴더가 생기고 패키지가 설치됩니다. 자동으로 실행할지 묻는 마지막 질문에는 "No" 를 고르고 3단계로 가세요. 화면에 나오는 `npm` 명령은 `npm.cmd` 로 바꿔 실행합니다. DB 연동 방식은 "기존 DB 연동"을 권합니다. Docker 를 골랐다면 샘플 데이터는 "No" 를 고르세요(아래 제약 참고).
+질문에 답하면 `my-app` 폴더가 생기고 패키지가 설치됩니다. 자동으로 실행할지 묻는 마지막 질문에는 "No" 를 고르고 3단계로 가세요. 화면에 나오는 `npm` 명령은 `npm.cmd` 로 바꿔 실행합니다. DB 연동 방식은 "기존 DB 연동"을 권합니다. Docker 를 골랐다면 3단계 대신 `my-app` 폴더의 `README.md` 를 따르세요. DB 를 띄우고 샘플 데이터를 넣는 순서가 들어 있습니다.
 
 **3. 설정하고 실행합니다.**
 
@@ -174,7 +174,7 @@ npm.cmd start             # http://localhost:3111 (끝낼 때는 Ctrl+C)
 **알려진 제약**
 
 - PowerShell 의 기본 실행 정책은 `npm`, `npx` 를 막습니다. 위처럼 `npm.cmd` 로 실행하면 정책을 바꾸지 않아도 됩니다.
-- Docker 로 새 DB 를 만드는 방식은 DB 5종에서 DB 기동과 샘플 데이터(`npm.cmd run seed`), 테이블 추출까지만 확인했습니다. 모든 조합의 전체 확인은 [#75](https://github.com/timonPark/database-chat/issues/75) 에서 합니다.
+- 자동 실행은 Claude 와 Codex 의 CLI 를 PATH 에서만 찾습니다. CLI 가 표준 설치 위치에만 있으면 자동 실행이 멈춥니다. 위처럼 직접 실행하면 앱이 그 위치에서도 찾습니다.
 
 문제가 생기면 [Windows 환경설정 가이드](./WINDOWS_SETUP.ko.md)를 보세요.
 
@@ -186,7 +186,7 @@ npm.cmd start             # http://localhost:3111 (끝낼 때는 Ctrl+C)
 
 ### Docker 새 DB 모드 (검증 완료)
 
-> 아래 표는 Mac 의 결과입니다. Windows 에서는 DB 기동과 샘플 데이터, 테이블 추출까지만 확인했습니다.
+> 아래 표는 Mac 과 Windows 11 의 결과입니다. Windows 11 에서는 2027-01-01 에 조합마다 샘플 데이터를 넣고 스키마를 만든 뒤 질문 2개까지 확인했습니다(#75).
 
 > **용도**: 맛보기 · 데모. 샘플 데이터가 한 번에 세팅되어, 별도 DB 준비 없이 앱이 어떻게 동작하는지 end-to-end 로 체험해 볼 수 있습니다. 프로덕션 용도는 아닙니다.
 

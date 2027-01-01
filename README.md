@@ -155,7 +155,7 @@ npm.cmd run build
 node dist/index.js my-app
 ```
 
-Answer the prompts and the `my-app` folder is created with its packages installed. At the last question, which offers to run the setup automatically, answer "No" and go on to step 3. Run the `npm` commands shown on screen as `npm.cmd`. For the DB connection mode we recommend "기존 DB 연동" (connect to an existing DB). If you choose Docker, answer "No" to sample data (see the limitations below).
+Answer the prompts and the `my-app` folder is created with its packages installed. At the last question, which offers to run the setup automatically, answer "No" and go on to step 3. Run the `npm` commands shown on screen as `npm.cmd`. For the DB connection mode we recommend "기존 DB 연동" (connect to an existing DB). If you choose Docker, follow `README.md` in the `my-app` folder (in Korean) instead of step 3. It covers starting the DB and loading sample data.
 
 **3. Configure and run.**
 
@@ -174,7 +174,7 @@ Instead of `npm.cmd run schema` and `npm.cmd start` you can double-click `schema
 **Known limitations**
 
 - PowerShell's default execution policy blocks `npm` and `npx`. Running `npm.cmd` as above works without changing the policy.
-- For creating a new DB with Docker, only starting the DB, loading sample data (`npm.cmd run seed`) and extracting the tables have been checked, for all 5 DBs. Checking every combination end to end is tracked in [#75](https://github.com/timonPark/database-chat/issues/75).
+- The automatic setup looks for the Claude and Codex CLIs on PATH only. If the CLI is only in its standard install location, the automatic setup stops. If you run the steps yourself as above, the app also finds the CLI there.
 
 If something goes wrong, see the [Windows Setup Guide](./WINDOWS_SETUP.md).
 
@@ -186,7 +186,7 @@ When creating a project you choose between **"Create a new DB with Docker"** and
 
 ### Docker-new-DB mode (verified)
 
-> The table below shows the results on Mac. On Windows, only starting the DB, loading sample data and extracting the tables have been checked.
+> The table below shows the results on Mac and Windows 11. On Windows 11, every combination was checked on 2027-01-01 from loading sample data and building the schema to asking two questions (#75).
 
 > **Purpose**: quick trial. Sample data is loaded in one shot so you can see how the app works end-to-end without preparing your own database. Not intended for production use.
 

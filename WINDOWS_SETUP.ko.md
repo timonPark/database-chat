@@ -12,7 +12,7 @@
 | Node.js | 22.13 이상. 채팅 기록을 Node 에 들어 있는 SQLite 로 저장합니다 |
 | 터미널 | PowerShell 또는 명령 프롬프트(cmd) |
 | LLM CLI | Claude, Codex, Antigravity(`agy`) 중 하나 |
-| Docker Desktop | DB 를 Docker 로 띄울 때만. DB 기동과 샘플 데이터 넣기, 테이블 추출까지 확인했습니다 |
+| Docker Desktop | DB 를 Docker 로 띄울 때만. 15개 조합 모두 DB 기동부터 샘플 데이터, 스키마 생성, 질문까지 확인했습니다 |
 
 만들어진 프로젝트에는 WSL 이 필요하지 않습니다. Docker Desktop 의 요구사항은 [공식 안내](https://docs.docker.com/desktop/setup/install/windows-install/)를 보세요.
 

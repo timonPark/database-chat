@@ -12,7 +12,7 @@ If this is your first time, start with ["Getting started on Windows" in the READ
 | Node.js | 22.13 or later. Chat history is stored with the SQLite built into Node |
 | Terminal | PowerShell or Command Prompt (cmd) |
 | LLM CLI | One of Claude, Codex, or Antigravity (`agy`) |
-| Docker Desktop | Only if you run the DB in Docker. Checked as far as starting the DB, loading sample data and extracting the tables |
+| Docker Desktop | Only if you run the DB in Docker. All 15 combinations were checked from starting the DB to loading sample data, building the schema and asking questions |
 
 The generated project does not need WSL. For Docker Desktop's own requirements, see the [official page](https://docs.docker.com/desktop/setup/install/windows-install/).
 

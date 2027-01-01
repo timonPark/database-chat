@@ -14,6 +14,7 @@
 | 중단 시간 | 중단 사유 | 재개 시간 |
 |---|---|---|
 | 2026-12-28 14:40 | 질문의 답 대기: Mac 앱의 seed 도 함께 Node 로 바꿀지 | 2026-12-28 15:49 |
+| 2026-12-28 16:16 | PR 확인 대기: #404 를 머지할지 | 2027-01-01 15:22 |
 
 ## 이력
 
@@ -160,3 +161,19 @@ FEAT. 붙어 있던 공통코드 라벨이 없어 `FEAT` 를 붙였다.
 ### 2026-12-28 16:15 after 2. 커밋 · 푸시 · PR
 
 https://github.com/timonPark/database-chat/pull/404 . 라벨 `risk:medium`(파급 범위, 민감도).
+
+### 2026-12-28 16:16 after 3. PR 확인
+
+마지막 확인(서브에이전트, Claude Opus 5.6): 지적 없음. CI `check` 통과. 터미널 창에서 claude-mysql 앱의 `npm run seed` 를 시연했고 창은 닫혔다. 단계가 끝나지 않음.
+
+### 2027-01-01 15:18 after 3. PR 확인
+
+사용자: "해당 이슈 시연 가능해요?". 새로 스캐폴드한 Windows 앱 5개를 진짜 Docker 로 띄우고 터미널 창에서 `npm.cmd run seed` 를 하나씩 시연했다(DB 마다 seed 파일이 달라 다섯. claude-mysql, codex-postgresql, gemini-oracle, claude-mssql, codex-mongodb).
+
+- 네 앱은 종료 코드 0. claude-mysql 은 시연 스크립트의 실수로 종료 코드를 남기지 못해, DB 에서 `film` 1000행과 `dbuser` 의 SELECT 권한을 확인했다.
+- 받아 둔 샘플 파일을 썼다. 내려받기는 이번에 다시 보이지 않았다.
+- 창은 닫았고 컨테이너, 볼륨, 임시 폴더는 지웠다. 단계가 끝나지 않음: 머지할지 답을 기다린다.
+
+### 2027-01-01 15:22 after 3. PR 확인
+
+사용자: "머지해주세요". 머지 승인.

@@ -178,3 +178,7 @@ Claude Code 서브에이전트 1개, 모델 claude-opus-5-6, 1분 6초. `git dif
 | Claude Code | README 둘:178 | 예전 문서가 남아 있으면 2번은 대상이 없다고 끝난다 | 적합, 반영 | `run-claude.ts` 117줄이 하나도 쓰지 못한 묶음의 옛 파일을 남긴다. 3번은 이름으로 고르므로 이 경우에도 된다(코드로 확인, 돌려 보지는 않음) |
 
 반영 뒤 `scripts/check.sh`, `scripts/check.sh templates` 종료 0.
+
+### 2027-01-01 16:38 after 1. 뒤에 바뀐 것의 확인
+
+두 번째 확인. Claude Code 서브에이전트 1개, 모델 claude-opus-5-6. `git diff 48b3966c2dfaa6a04d7fd0b8557dfb622f05ada2 7b886c6d254d5c28818a40cba6d653e00d13b684`. 지적 없음.

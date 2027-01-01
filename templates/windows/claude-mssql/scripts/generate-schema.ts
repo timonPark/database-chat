@@ -3,7 +3,7 @@ import fs from 'fs';
 import path from 'path';
 import readline from 'readline';
 import { spawnSync } from 'child_process';
-import { writeFilesWithClaude } from './run-claude.js';
+import { writeDetailsWithClaude, writeFilesWithClaude } from './run-claude.js';
 import { fillMissingNames } from './fill-index.js';
 
 const DB_DISPLAY_NAME = 'MSSQL';
@@ -168,18 +168,45 @@ ${ENTITY_DIR}/ 디렉토리에는 이미 각 테이블별 상세 .md 파일이 �
 `;
 }
 
-async function runBatch(
-  model: string, prompt: string, names: string[], progress: { done: number; total: number },
-): Promise<void> {
+/** 배치를 돌며 모으는 진행 상황이라 바꿔 가며 쓴다 */
+interface Progress { done: number; total: number; missing: string[]; unreadAnswer?: string }
+
+async function runBatch(model: string, dbName: string, batch: string[][], progress: Progress): Promise<void> {
   const fileOf = (name: string): string => `${ENTITY_DIR}/${name}.md`;
-  const { written } = await writeFilesWithClaude(model, prompt, names.map(fileOf), CLAUDE_CHILD_ENV, true);
+  const promptFor = (files: string[]): string => {
+    const wanted = batch.filter((block) => files.includes(fileOf(nameOf(block))));
+    return buildBatchPrompt(dbName, wanted.map((b) => b.join('\n')).join('\n'), wanted.map(nameOf));
+  };
+  const names = batch.map(nameOf);
+  const { written, unread, answer } = await writeDetailsWithClaude(model, promptFor, names.map(fileOf), CLAUDE_CHILD_ENV);
+  if (unread.length > 0) progress.unreadAnswer = answer;
   for (const name of names.filter((n) => written.includes(fileOf(n)))) {
     progress.done += 1;
     console.log(`      [${progress.done}/${progress.total}] ${name} 완료`);
   }
   for (const name of names) {
-    if (!written.includes(fileOf(name))) console.log(`      ⚠ ${fileOf(name)} 가 생성되지 않았습니다`);
+    if (written.includes(fileOf(name))) continue;
+    progress.missing.push(name);
+    console.log(`      ⚠ ${fileOf(name)} 가 생성되지 않았습니다`);
   }
+}
+
+// 만들지 못한 상세 파일의 이름과 다시 만드는 방법을 알린다
+function reportMissing(missing: string[]): void {
+  if (missing.length === 0) return;
+  console.log(`\n  ⚠  파일이 생성되지 않은 테이블 ${missing.length}개: ${missing.join(', ')}`);
+  console.log('     npm.cmd run schema (또는 schema.bat) 를 다시 실행해 "3) 부분 업데이트 — 직접 지정한 테이블만" 에 위 이름을 넣으세요.');
+}
+
+// 상세 파일을 하나도 만들지 못했으면 이유를 알리고 끝낸다. unreadAnswer 는 읽지 못한 답이고, 없으면 읽었지만 저장하지 못한 것이다
+function exitIfNothingMade(progress: Progress): void {
+  if (progress.done > 0 || progress.missing.length === 0) return;
+  const reason = progress.unreadAnswer === undefined
+    ? '저장하지 못한 이유는 위에 있습니다.'
+    : `LLM 의 답에서 읽을 수 없었습니다. 마지막 답: ${progress.unreadAnswer.trim().slice(0, 500) || '(빈 답)'}`;
+  console.log(`  ✖ 상세 파일을 하나도 만들지 못했습니다. ${reason}`);
+  reportMissing(progress.missing);
+  process.exit(1);
 }
 
 async function main(): Promise<void> {
@@ -263,13 +290,12 @@ async function main(): Promise<void> {
   console.log(`[2/3] 배치 분할: 전체 ${batches.length}개 (배치당 최대 ${BATCH_SIZE}개)\n`);
 
   console.log(`[3/3] LLM 호출 시작 (모델: ${model})`);
-  const progress = { done: 0, total: blocks.length };
+  const progress: Progress = { done: 0, total: blocks.length, missing: [] };
   for (let i = 0; i < batches.length; i++) {
     const batch = batches[i];
     console.log(`  ── 배치 ${i + 1}/${batches.length} (${batch.length}개 테이블) ──`);
-    const prompt = buildBatchPrompt(dbName, batch.map((b) => b.join('\n')).join('\n'), batch.map(nameOf));
     try {
-      await runBatch(model, prompt, batch.map(nameOf), progress);
+      await runBatch(model, dbName, batch, progress);
     } catch (err) {
       console.log(`\n배치 ${i + 1} 오류:`);
       console.log((err as Error).message);
@@ -277,10 +303,12 @@ async function main(): Promise<void> {
     }
   }
   console.log('');
+  exitIfNothingMade(progress);
 
   if (mode !== 'full') {
     console.log(`  ✔ ${ENTITY_DIR}/ 부분 갱신 완료 (${progress.done}개)`);
     console.log('  ℹ  부분 업데이트 모드 — index.md · table-mapping.md 는 건드리지 않았습니다.');
+    reportMissing(progress.missing);
     return;
   }
 
@@ -296,6 +324,7 @@ async function main(): Promise<void> {
     } catch (err) {
       console.log('\n최종 단계 오류:');
       console.log((err as Error).message);
+      reportMissing(progress.missing);
       process.exit(1);
     }
     if (finalOk()) break;
@@ -304,6 +333,7 @@ async function main(): Promise<void> {
   if (!finalOk()) {
     console.log(`\n최종 단계 오류: index.md · ${MAPPING_FILE} 가 생성되지 않았습니다. Claude 응답:`);
     console.log(finalAnswer);
+    reportMissing(progress.missing);
     process.exit(1);
   }
 
@@ -312,6 +342,7 @@ async function main(): Promise<void> {
   if (fs.existsSync('index.md')) console.log('  ✔ index.md 생성 완료');
   if (fs.existsSync(MAPPING_FILE)) console.log(`  ✔ ${MAPPING_FILE} 생성 완료`);
   if (fs.existsSync(ENTITY_DIR)) console.log(`  ✔ ${ENTITY_DIR}/ 생성 완료 (${progress.done}개)`);
+  reportMissing(progress.missing);
 }
 
 main().catch((err) => {

@@ -1,0 +1,104 @@
+# #407 [Windows] Claude·Codex 앱의 스키마 생성에서 테이블 문서가 빠지는 문제 고치기
+
+| 항목 | 값 |
+|---|---|
+| 이슈 | https://github.com/timonPark/database-chat/issues/407 |
+| 브랜치 | issue/407-schema-missing-docs |
+| 이슈 카테고리 | FIX |
+| 시작 시간 | 2027-01-01 18:41 |
+| 완료 시간 | |
+| PR | |
+
+## 중단
+
+| 중단 시간 | 중단 사유 | 재개 시간 |
+|---|---|---|
+
+## 이력
+
+### 2027-01-01 18:44 before 1. 이슈 식별자 받기
+
+#407. 세션에 넘겨받은 브리핑(`.claude/issue-briefs/issue-407.md`)으로 시작했다. 같은 에픽의 #408, #409 는 다른 세션이 함께 처리한다.
+
+### 2027-01-01 18:44 before 2. 이슈 읽기
+
+라벨 `FIX`, `platform:windows`. 막는 이슈 없음, 댓글 없음, 마일스톤 없음. 에픽 #406 을 읽었다. 이 PC 는 Windows 라 그대로 진행한다.
+
+### 2027-01-01 18:44 before 3. 브랜치 생성
+
+`origin/main`(7634fdc)에서 `issue/407-schema-missing-docs` 와 worktree `../database-chat-407-schema-missing-docs` 를 만들었다. 원래 폴더는 `C:/Project/database-chat`.
+
+### 2027-01-01 18:44 before 4. worktree 로 들어가기
+
+준비 명령(`npm ci` 와 옛 기록 복사)이 성공했고 `git status --short` 에 아무것도 없다.
+
+### 2027-01-01 18:44 before 5. 이슈 기록 생성 · 진행 표시
+
+이 기록을 만들었다. GitHub 프로젝트는 쓰지 않는다.
+
+### 2027-01-01 18:44 before 6. 브레인스토밍
+
+되짚기: Windows Claude · Codex 앱 10개의 `npm run schema` 는 LLM 의 답에서 읽지 못한 상세 문서를 경고만 하고 넘긴다. 읽지 못한 것만 한 번 더 부탁하고, 그래도 빠지면 마지막에 이름과 다시 만드는 방법을 알린다.
+
+코드를 읽고 찾은, 이슈에 없는 것:
+- 끝 표시와 다음 파일의 시작 표시가 둘 다 어긋나면(`>>>END_FILE>>>` 다음에 `>>>FILE b>>>`) 지금의 검사(`<<<FILE `)를 지나 두 테이블이 섞인 문서가 저장된다. 에픽의 "이렇게 되면 실패"에 닿고 이 이슈가 고치는 파일이라 함께 고친다.
+- 답에는 있는데 저장하지 못한 문서(이름에 `:`, 다른 프로그램이 연 파일)는 다시 부탁해도 같으므로 다시 부탁하지 않는다. 마지막 알림에는 넣는다.
+- Codex 앱의 알림은 목록 단계 앞에 나와 마지막이 아니다. 끝으로 옮긴다. 목록 단계가 오류로 끝날 때도 이름이 나오게 한다.
+- 상세 문서를 하나도 만들지 못하면 목록 단계를 돌리지 않고 끝낸다. 지금은 목록 단계가 옛 목록을 지우고 LLM 을 더 부른다.
+
+구현 방법: `run-claude.ts`, `run-codex.ts` 에 "부탁하고, 읽지 못한 것만 한 번 더 부탁하는" 함수를 두고 앱 10개가 부른다. 프롬프트는 테이블마다 달라지므로 파일 목록을 받아 프롬프트를 만드는 함수를 넘긴다. 묶음마다 바로 다시 부탁한다.
+- `>>>END_FILE>>>` 은 읽어 들이지 않는다. 다시 부탁하면 채워지고, 표시를 느슨하게 읽으면 잘린 문서를 저장할 틈이 생긴다.
+- 버린 것: 모든 묶음이 끝난 뒤 빠진 것을 모아 부탁하기. 다시 묶음으로 나눠야 하고, 뒤 묶음의 CLI 오류로 끝나면 앞 묶음의 빠진 것을 부탁하지 못한다.
+
+만들 것: 위의 동작, 테스트, README 둘의 한 줄. 이슈에 "주고받는 것"은 없다.
+만들지 않을 것: Mac 앱, Gemini 앱, `index.md` 와 매핑 문서의 재시도, 스키마의 내용과 묶음의 크기.
+완료 기준: 이슈의 여덟 개 그대로. 수치 목표 없음(12/12 는 결과의 개수다).
+확인 수단: 흉내 CLI 와 흉내 DB(`scripts/tests/windows-app.mjs`). 부를 때마다 다른 답을 하는 흉내가 없어 더한다. 진짜 Claude 는 Docker 의 MSSQL 로 본다.
+여쭐 것: 없음. 용어집, 결정 기록과 어긋나는 것 없음.
+판단한 카테고리: `FIX`. 빠진 문서를 두고 성공으로 끝나는 잘못된 동작을 고친다.
+
+### 2027-01-01 18:44 before 7. 이슈 카테고리 확정
+
+`FIX`. 붙어 있던 라벨과 같다.
+
+### 2027-01-01 18:44 before 8. 과거 기록 확인
+
+`grep -ln "writeFilesWith\|contentOf\|keep-details" work_history/0*.md` 로 찾았다.
+- `0392-keep-schema-files.md`: 옛 상세 파일을 지우고 남기는 규칙. 그대로 둔다. 시험 도구와 진짜 MSSQL 로 확인한 방법을 그대로 쓴다.
+- `0367-windows-claude-env-block.md`: `run-claude.ts` 와 답을 읽는 방법을 만들었다.
+- `0075-windows-e2e.md`: 문제를 찾은 기록. Docker 로 claude-mssql 을 띄운 방법.
+
+### 2027-01-01 18:44 before 9. 플랜 작성
+
+1. 흉내 CLI 에 "부를 때마다 다른 답"을 더하고 테스트를 쓴다. 확인: 고치기 전 코드에서 실패한다.
+2. `run-claude.ts`, `run-codex.ts`, `generate-schema.ts` 10개를 고친다. 확인: 새 테스트와 기존 `windows-keep-details`, `windows-dropped-collections` 통과.
+3. README 둘의 "알려진 제약" 한 줄. 확인: 읽어 본다.
+4. `scripts/check.sh`, `scripts/check.sh templates`, 기존 Windows 테스트. 확인: 통과.
+5. 새로 만든 claude-mssql 앱과 Docker 의 MSSQL 로 진짜 `npm.cmd run schema`(12/12)와 `run-cases.mjs`. 확인: 종료 코드, 문서 수, 보고서.
+
+### 2027-01-01 18:55 FIX 1. 버그 재현 대기
+
+20번에 1번쯤 나오는 답이라 화면에서 만들 수 없고, 이슈의 완료 기준이 흉내 CLI 로 재현하게 한다. 그래서 멈추지 않았다.
+흉내 CLI 에 부르는 차례대로의 답(`FAKE_CLI_ANSWERS`)을 더하고 `scripts/tests/windows-keep-details.test.mjs` 에 테스트를 더해 고치기 전 코드에서 돌렸다: 126건 가운데 65 통과, 61 실패, 건너뜀 0.
+- 끝 표시가 `>>>END_FILE>>>` 인 묶음의 문서가 없고, 빈 답만 받아도 종료 코드가 0 이거나 이유가 없었다.
+- 다음 파일이 섞인 답(`odd-start`)도 실패했다.
+
+### 2027-01-01 18:55 FIX 2. 코드 수정
+
+- `run-claude.ts`, `run-codex.ts`: `writeDetailsWith*` 가 상세 파일을 부탁하고, 답에서 읽지 못한 것만 한 번 더 부탁한다. CLI 오류는 그대로 던진다. 답을 읽고 쓰는 부분은 `requestFiles` 로 묶어 목록 · ERD 의 `writeFilesWith*` 와 함께 쓴다. 옛 파일을 지우는 규칙은 그대로다.
+- 답에 어긋난 표시(`>>>END_FILE>>>`, `>>>FILE b>>>`)가 남아 있으면 저장하지 않는다.
+- `generate-schema.ts` 10개: 빠진 이름과 다시 만드는 방법(`npm.cmd run schema`, 3번)을 마지막에 알린다. 목록 단계가 오류로 끝날 때도 알린다. 하나도 만들지 못하면 이유와 마지막 답의 앞 500자를 알리고 1 로 끝나며, 목록 단계는 돌리지 않는다.
+- 기존 테스트 둘을 바꿨다. "옛 파일을 남겼으면 DB 에서 지운 컬렉션도 정리하지 않는다"는 이제 정리 앞에서 1 로 끝나므로 안내 문구 대신 종료 코드를 본다(문구는 이름이 `a:b` 인 테스트와 `windows-dropped-collections` 가 본다). Codex 만 보던 "안내대로 하면" 테스트는 앱 10개를 보는 새 테스트로 바꿨다.
+- README 둘의 "알려진 제약" 한 줄과 `docs/windows-platform-spec.md` 5절을 바뀐 동작에 맞췄다.
+
+### 2027-01-01 19:02 FIX 3. 테스트·검사 통과
+
+모두 2027-01-01, Windows 11, Node.js 26.15.0.
+- `windows-keep-details` 118건 통과, 건너뜀 0. 고치기 전 126건보다 적은 것은 "묶음 전체의 끝 표시가 틀린 답"을 앱 10개 대신 provider 마다 하나(MySQL)에서 보게 줄였기 때문이다. 앱마다의 연결은 "읽지 못한 것만" 테스트가 본다.
+- `windows-dropped-collections`, `windows-env-block`, `find-cli`, `compose-template`, `cli-guard`, `windows-mssql-host`, `windows-gemini-model`, `windows-history` 를 함께 돌려 276건 가운데 234 통과, 0 실패, 42 건너뜀. 건너뛴 것은 모두 `Mac 용 앱의 bash 스크립트를 돌린다` 이고 이번 변경을 다루지 않는다.
+- `scripts/check.sh` 통과(Windows 라 첫 질문과 실행 권한은 확인하지 못함). `scripts/check.sh templates`: 달라진 Windows 템플릿 10개의 타입 검사 통과.
+- 진짜 CLI 와 Docker 의 MSSQL(`AdventureWorksLT2022`)로 새로 만든 claude-mssql, codex-mssql: `npm.cmd run schema` 가 둘 다 종료 코드 0, `tables/*.md` 12개, 추출한 테이블 12개.
+- 같은 두 앱에서 진짜 CLI 의 첫 답만 끝 표시를 `>>>END_FILE>>>` 로 바꿔 전달했다: 둘 다 10개를 한 번 더 부탁해 12/12, 옛 내용이 남은 파일 0, 부른 횟수 4(배치 2, 다시 부탁 1, 목록 1).
+- 고치기 전과 뒤의 `schema` 를 답을 흉내 낸 CLI 로 돌려 비교했다: 부른 횟수 3과 3, 프롬프트가 모두 같다(claude, codex).
+- `run-cases.mjs`: 직접 쿼리는 claude-mssql 16/16, codex-mssql 16/16. 자연어는 claude-mssql 12/13, codex-mssql 은 `TC-01` 만 보내 1/1. claude 의 `TC-04` 가 `dbo.Product` 를 지어내 실패했다. 같은 앱에 여섯 번 더 보내 6번 모두 통과했다. AI 가 쓴 `index.md` 에 스키마 접두사 없이 `Product` 로 적혀 있었다. 목록 문서는 이 이슈의 범위 밖이고 그 프롬프트는 바뀌지 않았다.
+- 진짜 DB 로 확인하지 못함: MySQL, PostgreSQL, Oracle, MongoDB 앱(흉내로만 봄).

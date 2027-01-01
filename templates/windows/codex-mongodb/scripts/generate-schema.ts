@@ -4,7 +4,7 @@ import path from 'path';
 import readline from 'readline';
 import { spawnSync } from 'child_process';
 import { ENTITY_DIR } from './detail-files.js';
-import { writeFilesWithCodex } from './run-codex.js';
+import { writeDetailsWithCodex } from './run-codex.js';
 
 const DEFAULT_MODEL = 'gpt-5.6-luna';
 const TAG = '[COLLECTION]';
@@ -100,6 +100,46 @@ ${batchSchema}
 - 각 필드의 한글 설명은 이름과 타입을 참고해 자연스럽게 작성하세요`;
 }
 
+/** 배치를 돌며 모으는 진행 상황이라 바꿔 가며 쓴다 */
+interface Progress { done: number; total: number; missing: string[]; unreadAnswer?: string }
+
+async function runBatch(model: string, dbName: string, batch: string[][], progress: Progress): Promise<void> {
+  const fileOf = (name: string): string => `${ENTITY_DIR}/${name}.md`;
+  const promptFor = (files: string[]): string => {
+    const wanted = batch.filter((block) => files.includes(fileOf(nameOf(block))));
+    return buildBatchPrompt(dbName, wanted.map((b) => b.join('\n')).join('\n'));
+  };
+  const names = batch.map(nameOf);
+  const { written, unread, answer } = await writeDetailsWithCodex(model, promptFor, names.map(fileOf), CODEX_CHILD_ENV);
+  if (unread.length > 0) progress.unreadAnswer = answer;
+  for (const name of names) {
+    if (!written.includes(fileOf(name))) {
+      progress.missing.push(name);
+      continue;
+    }
+    progress.done += 1;
+    console.log(`      [${progress.done}/${progress.total}] ${name} 완료`);
+  }
+}
+
+// 만들지 못한 상세 파일의 이름과 다시 만드는 방법을 알린다
+function reportMissing(missing: string[]): void {
+  if (missing.length === 0) return;
+  console.log(`\n  ⚠  파일이 생성되지 않은 컬렉션 ${missing.length}개: ${missing.join(', ')}`);
+  console.log('     npm.cmd run schema (또는 schema.bat) 를 다시 실행해 "3) 부분 업데이트 — 직접 지정한 컬렉션만" 에 위 이름을 넣으세요.');
+}
+
+// 상세 파일을 하나도 만들지 못했으면 이유를 알리고 끝낸다. unreadAnswer 는 읽지 못한 답이고, 없으면 읽었지만 저장하지 못한 것이다
+function exitIfNothingMade(progress: Progress): void {
+  if (progress.done > 0 || progress.missing.length === 0) return;
+  const reason = progress.unreadAnswer === undefined
+    ? '저장하지 못한 이유는 위에 있습니다.'
+    : `LLM 의 답에서 읽을 수 없었습니다. 마지막 답: ${progress.unreadAnswer.trim().slice(0, 500) || '(빈 답)'}`;
+  console.log(`  ✖ 상세 파일을 하나도 만들지 못했습니다. ${reason}`);
+  reportMissing(progress.missing);
+  process.exit(1);
+}
+
 // DB 에서 지운 컬렉션의 상세 파일을 지운다. DB 의 컬렉션을 읽지 못했거나 만들지 못한 상세 파일이 있으면 남긴다.
 function removeDropped(names: string[], missing: string[]): void {
   if (names.length === 0) return;
@@ -190,44 +230,25 @@ async function main(): Promise<void> {
   console.log(`[2/3] 배치 분할: 전체 ${batches.length}개 (배치당 최대 ${BATCH_SIZE}개)\n`);
 
   console.log(`[3/3] LLM 호출 시작 (모델: ${model})`);
-  let done = 0;
-  const total = blocks.length;
-  const missing: string[] = [];
+  const progress: Progress = { done: 0, total: blocks.length, missing: [] };
 
   for (let i = 0; i < batches.length; i++) {
     const batch = batches[i];
-    const names = batch.map(nameOf);
     console.log(`  ── 배치 ${i + 1}/${batches.length} (${batch.length}개 컬렉션) ──`);
-
-    const prompt = buildBatchPrompt(dbName, batch.map((b) => b.join('\n')).join('\n'));
-    const fileOf = (name: string): string => `${ENTITY_DIR}/${name}.md`;
-    let written: string[];
     try {
-      written = await writeFilesWithCodex(model, prompt, names.map(fileOf), CODEX_CHILD_ENV, true);
+      await runBatch(model, dbName, batch, progress);
     } catch (err) {
       console.log(`\n배치 ${i + 1} 오류: ${(err as Error).message}`);
       process.exit(1);
     }
-    for (const name of names) {
-      if (!written.includes(fileOf(name))) {
-        missing.push(name);
-        continue;
-      }
-      done += 1;
-      console.log(`      [${done}/${total}] ${name} 완료`);
-    }
   }
   console.log('');
-
-  if (missing.length > 0) {
-    console.log(`  ⚠  파일이 생성되지 않은 컬렉션 ${missing.length}개: ${missing.join(', ')}`);
-    console.log('     schema.bat 를 다시 실행해 "3) 부분 업데이트 — 직접 지정한 컬렉션만" 에 위 이름을 넣어 재시도하세요.\n');
-  }
+  exitIfNothingMade(progress);
 
   if (mode !== 'full') {
-    console.log(`  ✔ collections/ 부분 갱신 완료 (${done}개)`);
+    console.log(`  ✔ collections/ 부분 갱신 완료 (${progress.done}개)`);
   } else {
-    removeDropped(blocks.map(nameOf), missing);
+    removeDropped(blocks.map(nameOf), progress.missing);
     console.log('  ── 최종 단계: index.md · collection-mapping.md 생성 ──');
   }
 
@@ -237,8 +258,9 @@ async function main(): Promise<void> {
     console.log('');
     if (fs.existsSync('index.md')) console.log('  ✔ index.md 생성 완료');
     if (fs.existsSync('collection-mapping.md')) console.log('  ✔ collection-mapping.md 생성 완료');
-    if (fs.existsSync(ENTITY_DIR)) console.log(`  ✔ collections/ 생성 완료 (${done}개)`);
+    if (fs.existsSync(ENTITY_DIR)) console.log(`  ✔ collections/ 생성 완료 (${progress.done}개)`);
   }
+  reportMissing(progress.missing);
 }
 
 main().catch((err) => {

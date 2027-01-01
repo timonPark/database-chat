@@ -1,15 +1,17 @@
-// Windows Claude · Codex 앱에서 스키마를 다시 만들다 LLM 이 실패하거나 쓸 답을 주지 않으면, 있던 상세 파일이 남는지 본다. CLI 와 DB 는 흉내다.
+// Windows Claude · Codex 앱에서 스키마를 다시 만들다 LLM 이 실패하거나 쓸 답을 주지 않으면, 있던 상세 파일이 남는지,
+// 답에서 읽지 못한 상세 파일을 한 번 더 부탁하고 그래도 빠진 것을 알리는지 본다. CLI 와 DB 는 흉내다.
 // 돌리기 (Windows, 저장소 루트에서, npm ci 뒤): node --test scripts/tests/windows-keep-details.test.mjs
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { after, before, describe, test } from 'node:test';
-import { COMBOS, callsOf, createProject, openFile, runScript, setUp, tearDown } from './windows-app.mjs';
+import { COMBOS, callsOf, createProject, openFile, promptsOf, runScript, setUp, tearDown } from './windows-app.mjs';
 
 const SKIP = process.platform !== 'win32' && 'Windows 의 CLI 실행 방법으로 시험한다';
 const APPS = COMBOS.filter(({ provider }) => provider !== 'gemini');
 const FULL = '\n1\n';
 const CHOSEN = '\n3\nusers\n';
+const BAD_END = '>>>END_FILE>>>'; // #75 에서 진짜 Claude 가 쓴 끝 표시
 const NOT_LOGGED_IN = 'not logged in';
 const REFUSAL = '죄송합니다. 도와드릴 수 없습니다.';
 
@@ -35,6 +37,14 @@ function detailsOf({ database }, project) {
   const folder = path.join(project, folderOf(database));
   const files = fs.readdirSync(folder).filter((file) => file.endsWith('.md'));
   return Object.fromEntries(files.map((file) => [path.basename(file, '.md'), fs.readFileSync(path.join(folder, file), 'utf8')]));
+}
+
+const withBadEnd = (answer) => answer.replaceAll('<<<END_FILE>>>', BAD_END);
+
+/** 출력이 알려 준 명령, 메뉴, 이름대로 다시 돌린다. 이름이 다른 안내보다 뒤에 나와야 한다. */
+function followGuide(app, project, output) {
+  const [, names, choice] = output.match(/생성되지 않은 (?:테이블|컬렉션) \d+개: (.+)\r?\n.*npm\.cmd run schema.*"(\d)\) [^\n]*\s*$/) ?? assert.fail(output);
+  return generateSchema(app, project, {}, `\n${choice}\n${names}\n`);
 }
 
 const oldDetails = (names) => Object.fromEntries(names.map((name) => [name, `# 예전 ${name}\n`]));
@@ -136,9 +146,9 @@ describe('Windows Claude · Codex 앱의 있던 상세 파일', { skip: SKIP, co
     test(`${combo}: 옛 파일을 남겼으면 DB 에서 지운 컬렉션도 정리하지 않는다`, async () => {
       const project = await createApp(app, 'dropped', ['users']);
       fs.writeFileSync(path.join(project, 'collections/dropped.md'), '# 예전 dropped\n');
-      const { output } = await generateSchema(app, project, { answer: REFUSAL });
+      const { code, output } = await generateSchema(app, project, { answer: REFUSAL });
+      assert.equal(code, 1, output);
       assert.deepEqual(detailsOf(app, project), oldDetails(['dropped', 'users']));
-      assert.match(output, /지운 컬렉션.*남겨.*: users$/m);
     });
 
     test(`${combo}: 파일로 쓸 수 없는 이름의 컬렉션이 있으면 DB 에서 지운 컬렉션을 정리하지 않는다`, async () => {
@@ -170,13 +180,109 @@ describe('Windows Claude · Codex 앱의 있던 상세 파일', { skip: SKIP, co
     });
   }
 
-  for (const app of APPS.filter(({ provider }) => provider === 'codex')) {
-    test(`${app.combo}: 안내대로 하면 옛 파일을 남긴 것도 다시 만든다`, async () => {
-      const project = await createApp(app, 'retry', ['users']);
-      const { output } = await generateSchema(app, project, { answer: REFUSAL });
-      const choice = output.match(/다시 실행해 "(\d)\)/)?.[1];
-      await generateSchema(app, project, { answer: answerFor(app.database, ['users']) }, `\n${choice}\nusers\n`);
-      assert.deepEqual(detailsOf(app, project), newDetails(['users']), output);
+  for (const app of APPS) {
+    const { database, combo } = app;
+    const folder = folderOf(database);
+    const remade = (name) => ({ [name]: `# ${folder}/${name}.md\n` }); // 흉내 CLI 가 프롬프트를 보고 쓴 내용
+
+    test(`${combo}: 끝 표시가 틀려 읽지 못한 것만 한 번 더 부탁해 모두 만든다`, async () => {
+      const project = await createApp(app, 'bad-end', ['users', 'orders', 'items']);
+      const first = `${answerFor(database, ['users'])}\n${withBadEnd(answerFor(database, ['orders', 'items']))}`;
+      const { code, output } = await generateSchema(app, project, { answers: [first, answerFor(database, ['orders', 'items'])] });
+      assert.equal(code, 0, output);
+      assert.deepEqual(detailsOf(app, project), newDetails(['users', 'orders', 'items']));
+      assert.doesNotMatch(output, /생성되지 않/);
+      const again = promptsOf(project)[1];
+      assert.ok(again.includes('] orders |') && again.includes(`<<<FILE ${folder}/items.md>>>`), again);
+      assert.equal(again.includes('users'), false, again);
+      assert.equal(callsOf(project).length, 3); // 배치, 다시 부탁, 목록
+    });
+
+    test(`${combo}: 두 번 모두 빠진 것은 마지막에 이름과 다시 만드는 방법을 알리고, 그대로 하면 만들어진다`, async () => {
+      const project = await createApp(app, 'twice', ['users', 'orders']);
+      const { code, output } = await generateSchema(app, project, { answers: [answerFor(database, ['users']), REFUSAL] });
+      assert.equal(code, 0, output);
+      assert.deepEqual(detailsOf(app, project), newDetails(['users']));
+      await followGuide(app, project, output);
+      assert.deepEqual(detailsOf(app, project), { ...newDetails(['users']), ...remade('orders') });
+    });
+
+    test(`${combo}: 묶음 하나를 끝내 못 읽어 옛 파일이 남아도, 안내대로 하면 새로 만든다`, async () => {
+      const names = numbered(11);
+      const project = await createApp(app, 'old-kept', names);
+      const { code, output } = await generateSchema(app, project, { answers: [answerFor(database, names.slice(0, 10)), REFUSAL, REFUSAL] });
+      assert.equal(code, 0, output);
+      assert.deepEqual(detailsOf(app, project), { ...newDetails(names.slice(0, 10)), ...oldDetails(['t11']) });
+      await followGuide(app, project, output);
+      assert.deepEqual(detailsOf(app, project), { ...newDetails(names.slice(0, 10)), ...remade('t11') });
+    });
+
+    test(`${combo}: 모든 묶음이 두 번 빈 답이면 이유를 알리고 실패로 끝나며, 목록을 그대로 둔다`, async () => {
+      const names = numbered(11);
+      const project = await createApp(app, 'blank-twice', names);
+      fs.writeFileSync(path.join(project, 'index.md'), '# 예전 목록\n');
+      const { code, output } = await generateSchema(app, project, { answers: ['', '', '', ''] });
+      assert.equal(code, 1, output);
+      assert.match(output, /하나도 만들지 못했습니다.*빈 답/);
+      assert.deepEqual(detailsOf(app, project), oldDetails(names));
+      assert.equal(fs.readFileSync(path.join(project, 'index.md'), 'utf8'), '# 예전 목록\n');
+      assert.equal(callsOf(project).length, 4);
+    });
+
+    test(`${combo}: 처음부터 바르게 답하면 묶음마다 한 번, 목록에 한 번만 부른다`, async () => {
+      const project = await createApp(app, 'calls', numbered(11));
+      const { code, output } = await generateSchema(app, project);
+      assert.equal(code, 0, output);
+      assert.equal(callsOf(project).length, 3);
+    });
+  }
+
+  for (const app of APPS.filter(({ database }) => database === 'mysql')) {
+    const { database, combo } = app;
+    const both = answerFor(database, ['users', 'orders']);
+    test(`${combo}: 묶음 전체의 끝 표시가 틀려도 모두 만든다`, async () => {
+      const project = await createApp(app, 'all-bad-end', ['users', 'orders']);
+      const { code, output } = await generateSchema(app, project, { answers: [withBadEnd(answerFor(database, ['users', 'orders']))] });
+      assert.equal(code, 0, output);
+      assert.deepEqual(detailsOf(app, project), { users: '# tables/users.md\n', orders: '# tables/orders.md\n' }, output);
+    });
+
+    const broken = {
+      'cut-off': `${answerFor(database, ['users'])}\n<<<FILE tables/orders.md>>>\n# 새 or`,
+      'no-end': both.replace('<<<END_FILE>>>\n', ''),
+      'odd-start': both.replace('<<<END_FILE>>>\n<<<FILE ', `${BAD_END}\n>>>FILE `),
+    };
+    for (const [reason, answer] of Object.entries(broken)) {
+      test(`${combo}: 끊기거나 다음 파일이 섞인 답(${reason})은 저장하지 않는다`, async () => {
+        const project = await createApp(app, reason, ['users', 'orders', 'items']);
+        const { output } = await generateSchema(app, project, { answers: [answerFor(database, ['items']), answer] });
+        const { users, orders } = detailsOf(app, project);
+        assert.ok([undefined, '# 새 users\n'].includes(users) && [undefined, '# 새 orders\n'].includes(orders), output);
+        assert.match(output, /생성되지 않은 테이블 \d개: /);
+      });
+    }
+
+    test(`${combo}: 다시 부탁하다 CLI 가 실패하면 바로 실패로 끝난다`, async () => {
+      const project = await createApp(app, 'retry-failed', ['users', 'orders']);
+      const { code, output } = await generateSchema(app, project, { error: NOT_LOGGED_IN, okCalls: 1, answers: [answerFor(database, ['users'])] });
+      assert.equal(code, 1, output);
+      assert.ok(output.includes('배치 1 오류') && output.includes(NOT_LOGGED_IN), output);
+      assert.equal(callsOf(project).length, 2);
+    });
+
+    test(`${combo}: 답에 있지만 저장하지 못한 것은 다시 부탁하지 않고 마지막에 알린다`, async () => {
+      const project = await createApp(app, 'not-asked', ['a:b', 'users']);
+      const { code, output } = await generateSchema(app, project);
+      assert.equal(code, 0, output);
+      assert.match(output, /생성되지 않은 테이블 1개: a:b\r?\n.*\s*$/);
+      assert.equal(callsOf(project).length, 2);
+    });
+
+    test(`${combo}: 목록 단계가 실패로 끝나도 빠진 이름을 마지막에 알린다`, async () => {
+      const project = await createApp(app, 'index-failed', ['users', 'orders']);
+      const { code, output } = await generateSchema(app, project, { error: NOT_LOGGED_IN, okCalls: 2, answers: [answerFor(database, ['users']), ''] });
+      assert.equal(code, 1, output);
+      assert.match(output, /최종 단계 오류[^]*생성되지 않은 테이블 1개: orders\r?\n.*\s*$/);
     });
   }
 });

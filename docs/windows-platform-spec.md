@@ -146,7 +146,7 @@ Windows 템플릿은 반드시 `scripts/generate-schema.ts` 를 포함해야 한
 
 1. 대화형 AI 모델 선택 + 업데이트 범위 선택
 2. `scripts/extract-schema.ts` 로 DB 스키마 추출 (`runTsx()` — `shell: true` + npx 경유)
-3. 배치 분할 후 `findCli()` 로 찾은 CLI 를 직접 실행 (`shell: false`, §1). 배치의 옛 상세 파일은 LLM 의 답을 읽은 뒤에 지운다. 먼저 지우면 호출이 실패했을 때 있던 문서를 잃는다
+3. 배치 분할 후 `findCli()` 로 찾은 CLI 를 직접 실행 (`shell: false`, §1). 배치의 옛 상세 파일은 LLM 의 답을 읽은 뒤에 지운다. 먼저 지우면 호출이 실패했을 때 있던 문서를 잃는다. Claude 와 Codex 는 답에서 읽지 못한 상세 파일만 한 번 더 부탁하고, 그래도 빠진 것은 마지막에 이름을 알린다
 4. MongoDB 는 전체 업데이트에서 상세 파일을 모두 만들었으면 `scripts/remove-dropped.ts` 로 DB 에서 지운 컬렉션의 상세 파일 삭제. 목록을 `collections/*.md` 로 만들기 때문이다
 5. `scripts/generate-index.ts` 로 index.md · collection-mapping.md 생성
 
